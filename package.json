@@ -1,0 +1,22 @@
+{
+  "name": "tailoring-clothes-plugin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "裁片工坊插件 V2",
+  "engines": {
+    "node": ">=16.20"
+  },
+  "scripts": {
+    "check": "node scripts/check-project.mjs",
+    "check:agents": "node scripts/sync-agent-assets.mjs --check",
+    "sync:agents": "node scripts/sync-agent-assets.mjs",
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "check:materials": "node scripts/check-release-materials.mjs --allow-todo",
+    "tenant:smoke": "node scripts/tenant-boundary.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "js-yaml": "^4.1.0"
+  }
+}

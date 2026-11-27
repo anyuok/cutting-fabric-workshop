@@ -1,0 +1,45 @@
+# 契约唯一声明位。字段以 contracts/platform/manifest.schema.json 为准。
+# 本文件只描述平台接缝，不约束后端语言、前端框架或依赖管理器。
+manifestVersion: "1.0"
+id: "com.jomall.tailoring-clothes"
+name: "裁片工坊插件 V2"
+version: "0.1.0"
+type: "app"
+owner: "platform"
+services:
+  - { name: "api", runtime: "service", entry: "/api/v1/tailoring-clothes" }
+  - { name: "web", runtime: "frontend", entry: "/tailoring-clothes" }
+compatibility:
+  platform: ">=1.0.0"
+  erp: ">=2026.10"
+capabilities:
+  - { code: "tailoringclothes.item", name: "裁片工坊插件 V2能力", kind: "normal" }
+permissions:
+  - "tailoring-clothes:read"
+  - "tailoring-clothes:write"
+# 如需调用 EAG，取消注释并精确声明 method（禁通配）：
+# externalCalls:
+#   - { method: "erp.order.get", reason: "读取订单" }
+contracts:
+  apis:
+    spec: "contracts/openapi.yaml"
+  # 有 ERP 回写时启用；字段级契约只增不改：
+  # writeback:
+  #   - name: "demo.status"
+  #     version: "1.0.0"
+  #     target: "erp.demo.status"
+  #     semanticOwner: "erp"
+  #     idempotency: "{bizNo}+{seq}"
+  #     fields:
+  #       - { name: "bizNo", type: "string", required: true, owner: "erp" }
+ui:
+  routes:
+    - { path: "/tailoring-clothes", component: "main" }
+# 默认不向 Agent 暴露操作；接口与风险评审完成后再显式开放。
+aiCapabilities:
+  exposed: false
+# 需要插件私有表时启用（表由平台统一建，插件不得自行跑 DDL）：
+# pluginData:
+#   - table: "pd_tailoring_clothes_example"
+#     fields:
+#       name: { type: "string", length: 128, nullable: false }

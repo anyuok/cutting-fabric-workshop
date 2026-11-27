@@ -1,0 +1,163 @@
+{
+  "version": "0.1.0",
+  "updated": "2026-11-08",
+  "source": [
+    "docs/02-设计/supplements/10ERP授权与双令牌流程设计-v0.2.md §6",
+    "docs/03-技术/07插件工程设计与工程规范-v1.0.md §4.1",
+    "docs/02-设计/supplements/11外部系统访问代理设计-v0.1.md §5"
+  ],
+  "envelope": {
+    "code": "string",
+    "message": "string",
+    "data": "object|null",
+    "requestId": "string"
+  },
+  "errors": [
+    {
+      "code": "SESSION_EXPIRED",
+      "http": 401,
+      "layer": "L1",
+      "meaning": "平台会话失效（退出/吊销/闲置超期）",
+      "frontend": "整页跳授权，当前路由作为 returnTo",
+      "source": "docs/02-设计/supplements/10ERP授权与双令牌流程设计-v0.2.md §6.1"
+    },
+    {
+      "code": "ERP_REAUTH_REQUIRED",
+      "http": 428,
+      "layer": "L2",
+      "meaning": "平台会话有效，但当前用户的 ERP 凭证不可用",
+      "frontend": "原地触发增量授权，完成后回原页继续",
+      "source": "docs/02-设计/supplements/10ERP授权与双令牌流程设计-v0.2.md §6.1/§6.3",
+      "reasons": [
+        "TTL_EXPIRED",
+        "REJECTED_BY_ERP",
+        "TOKEN_REVOKED",
+        "SCOPE_INSUFFICIENT",
+        "NEVER_AUTHORIZED",
+        "ENTERPRISE_DISABLED",
+        "USER_DISABLED"
+      ],
+      "mustBubbleUp": true
+    },
+    {
+      "code": "ERP_PERMISSION_DENIED",
+      "http": 403,
+      "layer": "权限",
+      "meaning": "身份有效，但 ERP 侧没有该数据的权限",
+      "frontend": "提示并联系管理员，禁止跳授权",
+      "source": "docs/02-设计/supplements/10ERP授权与双令牌流程设计-v0.2.md §6.1"
+    },
+    {
+      "code": "PLUGIN_PERMISSION_DENIED",
+      "http": 403,
+      "layer": "权限",
+      "meaning": "插件 scope 校验未通过",
+      "frontend": "提示无权限，禁止跳授权",
+      "source": "docs/02-设计/supplements/10ERP授权与双令牌流程设计-v0.2.md §6.1；docs/03-技术/07插件工程设计与工程规范-v1.0.md §4.7"
+    },
+    {
+      "code": "PLUGIN_METHOD_NOT_DECLARED",
+      "http": 403,
+      "layer": "权限",
+      "meaning": "调用了 manifest externalCalls 未声明的 EAG method",
+      "frontend": "提示配置错误",
+      "source": "docs/02-设计/supplements/11外部系统访问代理设计-v0.1.md §5.2"
+    },
+    {
+      "code": "VALIDATION_FAILED",
+      "http": 400,
+      "layer": "输入",
+      "meaning": "请求参数或业务前置校验失败",
+      "frontend": "展示 message",
+      "source": "docs/03-技术/07插件工程设计与工程规范-v1.0.md §4.1"
+    },
+    {
+      "code": "IDEMPOTENCY_CONFLICT",
+      "http": 409,
+      "layer": "写入",
+      "meaning": "同一幂等键对应的请求体不一致",
+      "frontend": "提示勿重复提交",
+      "source": "docs/03-技术/07插件工程设计与工程规范-v1.0.md §4.1 F-09b"
+    },
+    {
+      "code": "STATE_CONFLICT",
+      "http": 409,
+      "layer": "状态机",
+      "meaning": "当前状态下不允许该状态迁移",
+      "frontend": "刷新后重试",
+      "source": "2026-11-11 业务确认：状态机迁移冲突 409（app-center 安装生命周期已实现并 E2E 验证）"
+    },
+    {
+      "code": "CATALOG_PRODUCT_NOT_FOUND",
+      "http": 404,
+      "layer": "业务",
+      "meaning": "商品或库存不存在",
+      "frontend": "提示对象不存在",
+      "source": "docs/01-需求/ERP商品查询工具-试点PRD-v0.1.md §4.2/§4.3"
+    },
+    {
+      "code": "RESOURCE_NOT_FOUND",
+      "http": 404,
+      "layer": "业务",
+      "meaning": "通用资源不存在（插件/安装/租户/账单/版本/Provider/方法等对象不存在）",
+      "frontend": "提示对象不存在",
+      "source": "docs/03-技术/V1.0全量接口人工评审稿-v0.1.md 第 3 章；D1-09 契约缺口 §7.1 收敛 404 映射"
+    },
+    {
+      "code": "PLATFORM_PERMISSION_DENIED",
+      "http": 403,
+      "layer": "权限",
+      "meaning": "运营后台身份有效，但该账号没有此操作权限（platform_admin 角色/权限不足）",
+      "frontend": "提示无权限，禁止跳授权",
+      "source": "docs/03-技术/V1.0全量接口人工评审稿-v0.1.md 第 3 章（TEN/PLG/BOP/EOP 统一 403）"
+    },
+    {
+      "code": "GATE_NOT_PASSED",
+      "http": 409,
+      "layer": "状态机",
+      "meaning": "上架/发布闸门未全部通过，禁止执行该动作",
+      "frontend": "提示闸门校验未过，查看 gates 明细",
+      "source": "docs/03-技术/V1.0全量接口人工评审稿-v0.1.md PLG-14/PLG-17"
+    },
+    {
+      "code": "VERSION_CONFLICT",
+      "http": 409,
+      "layer": "写入",
+      "meaning": "乐观锁版本号不匹配（expectedVersion 与当前不一致），需刷新后重试",
+      "frontend": "提示数据已变更，刷新后重试",
+      "source": "docs/03-技术/V1.0全量接口人工评审稿-v0.1.md PLG-05/PLG-06/PLG-07/EOP-03/EOP-07"
+    },
+    {
+      "code": "RATE_LIMITED",
+      "http": 429,
+      "layer": "流量",
+      "meaning": "租户或用户维度触发限流",
+      "frontend": "稍后重试",
+      "source": "docs/02-设计/supplements/10ERP授权与双令牌流程设计-v0.2.md §5"
+    },
+    {
+      "code": "UPSTREAM_REJECTED",
+      "http": 502,
+      "layer": "上游",
+      "meaning": "EAG 上游系统拒绝（含 ERP code=402 需付费）；不可归类时禁止触发重授权",
+      "frontend": "提示上游拒绝，稍后重试或联系管理员",
+      "source": "docs/02-设计/supplements/11外部系统访问代理设计-v0.1.md §8.2"
+    },
+    {
+      "code": "UPSTREAM_UNAVAILABLE",
+      "http": 503,
+      "layer": "上游",
+      "meaning": "EAG 上游系统不可用（429/5xx/超时）；不触发重授权",
+      "frontend": "稍后重试",
+      "source": "docs/02-设计/supplements/11外部系统访问代理设计-v0.1.md §8.2"
+    },
+    {
+      "code": "INTERNAL_ERROR",
+      "http": 500,
+      "layer": "系统",
+      "meaning": "未预期异常",
+      "frontend": "提示稍后重试",
+      "source": "docs/03-技术/07插件工程设计与工程规范-v1.0.md §4.1"
+    }
+  ]
+}

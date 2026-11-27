@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jomall.com/contracts/tailoring-clothes/writeback.schema.json",
+  "title": "裁片工坊插件 V2 回写字段契约",
+  "description": "回写字段只增不改；启用回写时在 manifest.yaml 的 contracts.writeback 中登记。",
+  "type": "object",
+  "required": [
+    "bizNo",
+    "seq",
+    "status"
+  ],
+  "properties": {
+    "bizNo": {
+      "type": "string",
+      "description": "业务单号，与 seq 组成幂等键"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "同一业务单号的顺序号"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "success",
+        "failed"
+      ],
+      "description": "回写状态"
+    }
+  },
+  "additionalProperties": false
+}

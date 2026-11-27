@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Adversarial review findings",
+  "type": "object",
+  "required": ["reviewId", "role", "findings"],
+  "properties": {
+    "reviewId": { "type": "string", "minLength": 1 },
+    "role": { "enum": ["proposer", "critic", "judge"] },
+    "target": { "type": "object" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "ruleId", "severity", "file", "line", "claim", "evidence", "status"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "ruleId": { "type": "string", "minLength": 1 },
+          "severity": { "enum": ["P0", "P1", "P2", "P3"] },
+          "file": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "claim": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "string", "minLength": 1 },
+          "repro": { "type": "string" },
+          "suggestion": { "type": "string" },
+          "status": { "enum": ["open", "fixed", "rejected", "false_positive", "accepted_risk", "advisory"] },
+          "verifiedBy": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "responses": { "type": "array" }
+  },
+  "additionalProperties": true
+}

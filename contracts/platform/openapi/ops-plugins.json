@@ -1,0 +1,1102 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Jomall Plugin Store — Ops Plugins API",
+    "version": "1.0.0",
+    "description": "运营后台插件登记、版本与上下架（PLG-01~PLG-19）。事实源：D1-10 评审稿 v0.3。admin_jwt 仅含 adminId/roles/permissions，不含 tenantId claim；不接收 Tenant-Id Header。"
+  },
+  "servers": [
+    { "url": "https://{host}", "variables": { "host": { "default": "localhost:8080" } } }
+  ],
+  "security": [{ "adminJwt": [] }],
+  "tags": [
+    { "name": "ops-plugins", "description": "运营后台插件登记、版本与上下架" }
+  ],
+  "paths": {
+    "/api/v1/ops/plugins/id-availability": {
+      "get": {
+        "operationId": "checkPluginIdAvailability",
+        "tags": ["ops-plugins"],
+        "summary": "登记时 ID 查重",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "code", "in": "query", "required": true, "description": "唯一编码，1~64 字符", "schema": { "type": "string", "minLength": 1, "maxLength": 64 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "插件编码可用性",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PluginIdAvailabilityResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins": {
+      "get": {
+        "operationId": "listOpsPlugins",
+        "tags": ["ops-plugins"],
+        "summary": "插件列表",
+        "x-required-scope": "ops:plugin",
+        "x-paginated": true,
+        "parameters": [
+          { "name": "keyword", "in": "query", "required": false, "description": "搜索关键词", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "required": false, "description": "分类", "schema": { "type": "string" } },
+          { "name": "form", "in": "query", "required": false, "description": "插件形态", "schema": { "type": "string" } },
+          { "name": "shelfStatus", "in": "query", "required": false, "description": "上架状态", "schema": { "type": "string" } },
+          { "name": "runtimeStatus", "in": "query", "required": false, "description": "运行状态", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "插件分页列表",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PluginListPage" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "post": {
+        "operationId": "createOpsPlugin",
+        "tags": ["ops-plugins"],
+        "summary": "插件登记",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateOpsPluginRequest" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已登记插件",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CreateOpsPluginResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}": {
+      "get": {
+        "operationId": "getOpsPlugin",
+        "tags": ["ops-plugins"],
+        "summary": "插件编辑总览",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "插件全量聚合",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OpsPluginOverview" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "patch": {
+        "operationId": "patchOpsPlugin",
+        "tags": ["ops-plugins"],
+        "summary": "修改基本资料",
+        "description": "乐观锁更新；已锁定 code 不可改。并发冲突返回 VERSION_CONFLICT，幂等冲突返回 IDEMPOTENCY_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "name": "If-Match", "in": "header", "required": true, "description": "乐观锁版本；必须与读取到的资源版本一致。", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PatchOpsPluginRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已更新基本资料",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PatchOpsPluginResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/VersionConflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/terms": {
+      "put": {
+        "operationId": "putPluginTerms",
+        "tags": ["ops-plugins"],
+        "summary": "维护租户开通条款",
+        "description": "条款版本递增；并发冲突返回 VERSION_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "name": "If-Match", "in": "header", "required": true, "description": "乐观锁版本；必须与读取到的资源版本一致。", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PutPluginTermsRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "条款已保存",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PutPluginTermsResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/VersionConflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/tiers": {
+      "put": {
+        "operationId": "putPluginTiers",
+        "tags": ["ops-plugins"],
+        "summary": "一次保存 1~3 档计费",
+        "description": "catalog_item、计费规则、审计；不进 Manifest。并发冲突返回 VERSION_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "name": "If-Match", "in": "header", "required": true, "description": "乐观锁版本；必须与读取到的资源版本一致。", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PutPluginTiersRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "计费档位已保存",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PutPluginTiersResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/VersionConflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/pricing-audit": {
+      "get": {
+        "operationId": "listPluginPricingAudit",
+        "tags": ["ops-plugins"],
+        "summary": "计费配置审计",
+        "x-required-scope": "ops:plugin",
+        "x-paginated": true,
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "计费配置审计分页",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PricingAuditPage" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/manifest/validate": {
+      "post": {
+        "operationId": "validatePluginManifest",
+        "tags": ["ops-plugins"],
+        "summary": "Manifest、能力、暴露面校验",
+        "description": "依据 manifest.schema.json、能力唯一索引、EAG method 注册表校验。状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ValidatePluginManifestRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "校验结果",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ValidatePluginManifestResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/versions": {
+      "get": {
+        "operationId": "listPluginVersions",
+        "tags": ["ops-plugins"],
+        "summary": "版本列表",
+        "x-required-scope": "ops:plugin",
+        "x-paginated": true,
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "name": "status", "in": "query", "required": false, "description": "版本状态", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "版本分页列表",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PluginVersionPage" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "post": {
+        "operationId": "uploadPluginVersion",
+        "tags": ["ops-plugins"],
+        "summary": "上传 JAR/前端制品",
+        "description": "multipart/form-data：metadata 为 JSON 对象，backendArtifact/frontendArtifact/manifest/signature 为文件。状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": { "schema": { "$ref": "#/components/schemas/UploadPluginVersionRequest" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "版本已上传",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/UploadPluginVersionResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/versions/{versionId}": {
+      "get": {
+        "operationId": "getPluginVersion",
+        "tags": ["ops-plugins"],
+        "summary": "版本详情/CI 结果",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "name": "versionId", "in": "path", "required": true, "description": "插件版本主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "版本详情",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PluginVersionDetail" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/versions/{versionId}/ci-check": {
+      "post": {
+        "operationId": "triggerPluginCi",
+        "tags": ["ops-plugins"],
+        "summary": "触发发布前 CI",
+        "description": "CI Runner、契约校验、签名服务。状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "name": "versionId", "in": "path", "required": true, "description": "插件版本主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TriggerPluginCiRequest" } }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "CI 任务已受理",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TriggerPluginCiResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/versions/{versionId}/publish": {
+      "post": {
+        "operationId": "publishPluginVersion",
+        "tags": ["ops-plugins"],
+        "summary": "canary 后发布为唯一运行版本",
+        "description": "CI 结果、签名、部署平台、健康检查、路由。闸门未过返回 GATE_NOT_PASSED，状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "name": "versionId", "in": "path", "required": true, "description": "插件版本主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PublishPluginVersionRequest" } }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "发布任务已受理",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PublishPluginVersionResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/GateNotPassed" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/versions/{versionId}/rollback": {
+      "post": {
+        "operationId": "rollbackPluginVersion",
+        "tags": ["ops-plugins"],
+        "summary": "回滚应用版本，不回滚 DB",
+        "description": "历史制品、部署平台、Expand-only DB 约束。状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "name": "versionId", "in": "path", "required": true, "description": "插件版本主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RollbackPluginVersionRequest" } }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "回滚任务已受理",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/RollbackPluginVersionResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/gates": {
+      "get": {
+        "operationId": "getPluginGates",
+        "tags": ["ops-plugins"],
+        "summary": "查看五项上架闸门",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "五项上架闸门状态",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PluginGatesResponse" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/shelf": {
+      "post": {
+        "operationId": "shelfPlugin",
+        "tags": ["ops-plugins"],
+        "summary": "上架商城",
+        "description": "前置：PLG-16 五项闸门全部通过。闸门未过返回 GATE_NOT_PASSED，状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ShelfPluginRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已上架",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ShelfPluginResponse" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/GateNotPassed" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/delist": {
+      "post": {
+        "operationId": "delistPlugin",
+        "tags": ["ops-plugins"],
+        "summary": "普通下架，停止新购",
+        "description": "商城缓存、存量策略、租户公告、审计。状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DelistPluginRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已下架",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DelistPluginResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/ops/plugins/{pluginId}/emergency-delist": {
+      "post": {
+        "operationId": "emergencyDelistPlugin",
+        "tags": ["ops-plugins"],
+        "summary": "紧急下架",
+        "description": "高风险确认；网关熔断/路由、通知、审计。状态冲突返回 STATE_CONFLICT。",
+        "x-required-scope": "ops:plugin",
+        "parameters": [
+          { "name": "pluginId", "in": "path", "required": true, "description": "插件主键", "schema": { "type": "integer", "format": "int64", "minimum": 1 } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/EmergencyDelistPluginRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已紧急下架",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EmergencyDelistPluginResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "adminJwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "运营后台独立 admin_jwt：仅含 adminId/roles/permissions，不含 tenantId claim；不接收 Tenant-Id Header。"
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "PageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 20 }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "格式 {短名}:{业务类型}:{业务键}；最大 128 字符。",
+        "schema": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "会话失效：SESSION_EXPIRED",
+        "x-error-code": "SESSION_EXPIRED",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Forbidden": {
+        "description": "权限不足：PLATFORM_PERMISSION_DENIED",
+        "x-error-code": "PLATFORM_PERMISSION_DENIED",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "资源不存在：RESOURCE_NOT_FOUND",
+        "x-error-code": "RESOURCE_NOT_FOUND",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "ValidationError": {
+        "description": "参数或业务前置校验失败：VALIDATION_FAILED",
+        "x-error-code": "VALIDATION_FAILED",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Conflict": {
+        "description": "状态迁移冲突：STATE_CONFLICT",
+        "x-error-code": "STATE_CONFLICT",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "VersionConflict": {
+        "description": "乐观锁版本冲突：VERSION_CONFLICT",
+        "x-error-code": "VERSION_CONFLICT",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "GateNotPassed": {
+        "description": "上架/发布闸门未通过：GATE_NOT_PASSED",
+        "x-error-code": "GATE_NOT_PASSED",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "RateLimited": {
+        "description": "触发限流：RATE_LIMITED",
+        "x-error-code": "RATE_LIMITED",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "InternalError": {
+        "description": "未预期异常：INTERNAL_ERROR",
+        "x-error-code": "INTERNAL_ERROR",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message", "requestId"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "data": { "type": ["object", "null"] },
+          "requestId": { "type": "string" },
+          "traceId": { "type": "string" }
+        }
+      },
+      "PageMeta": {
+        "type": "object",
+        "required": ["page", "pageSize", "total"],
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 200 },
+          "total": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "PluginIdAvailabilityResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "available"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "available": { "type": "number", "minimum": 0 },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 255 }
+        }
+      },
+      "PluginListItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "code", "name", "category", "form", "shelfStatus", "runtimeStatus", "currentVersion", "tenantCount"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "category": { "type": "string" },
+          "form": { "type": "string" },
+          "shelfStatus": { "type": "string" },
+          "runtimeStatus": { "type": "string" },
+          "currentVersion": { "type": "string" },
+          "tenantCount": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "PluginListPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page", "items"],
+        "properties": {
+          "page": { "$ref": "#/components/schemas/PageMeta" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PluginListItem" } }
+        }
+      },
+      "CreateOpsPluginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "name", "categoryId", "techType", "form", "summary", "icon"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "categoryId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "techType": { "type": "string" },
+          "form": { "type": "string" },
+          "summary": { "type": "string", "maxLength": 500 },
+          "icon": { "type": "string", "format": "uri", "maxLength": 2048 }
+        }
+      },
+      "CreateOpsPluginResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "plugin", "version"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "plugin": { "type": "object", "additionalProperties": true },
+          "version": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "OpsPluginOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["plugin", "tiers", "capabilities", "terms", "versions", "gates", "runtime"],
+        "properties": {
+          "plugin": { "type": "object", "additionalProperties": true },
+          "tiers": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "capabilities": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "terms": { "type": "object", "additionalProperties": true },
+          "versions": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "gates": { "type": "object", "additionalProperties": true },
+          "runtime": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "PatchOpsPluginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "categoryId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "summary": { "type": "string", "maxLength": 500 },
+          "icon": { "type": "string", "format": "uri", "maxLength": 2048 },
+          "techType": { "type": "string" }
+        }
+      },
+      "PatchOpsPluginResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "updated", "version"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "updated": { "type": "string" },
+          "version": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "PutPluginTermsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["content", "expectedVersion"],
+        "properties": {
+          "content": { "type": "string" },
+          "expectedVersion": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "PutPluginTermsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "termsVersion", "content", "updatedAt", "auditId"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "termsVersion": { "type": "integer", "format": "int64", "minimum": 1 },
+          "content": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "auditId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "TierInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "billingType", "price"],
+        "properties": {
+          "catalogId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "billingType": { "type": "string" },
+          "price": { "type": "number", "minimum": 0 },
+          "cycle": { "type": "string" },
+          "metricCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "unitSize": { "type": "integer", "minimum": 0 },
+          "unitLabel": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      },
+      "PutPluginTiersRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tiers", "expectedVersion"],
+        "properties": {
+          "tiers": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/components/schemas/TierInput" } },
+          "expectedVersion": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "PutPluginTiersResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "tiers", "version", "auditId"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "tiers": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "version": { "type": "integer", "format": "int64", "minimum": 1 },
+          "auditId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "PricingAuditEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "actor", "before", "after", "occurredAt"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64", "minimum": 1 },
+          "actor": { "type": "string" },
+          "before": { "type": "object", "additionalProperties": true },
+          "after": { "type": "object", "additionalProperties": true },
+          "occurredAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PricingAuditPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page", "items"],
+        "properties": {
+          "page": { "$ref": "#/components/schemas/PageMeta" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PricingAuditEntry" } }
+        }
+      },
+      "ValidatePluginManifestRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["manifest", "artifactId"],
+        "properties": {
+          "manifest": { "type": "object", "additionalProperties": true },
+          "artifactId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "ManifestValidationIssue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "code", "message"],
+        "properties": {
+          "path": { "type": "string" },
+          "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "message": { "type": "string" }
+        }
+      },
+      "ValidatePluginManifestResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["valid", "errors", "warnings", "capabilities", "exposures"],
+        "properties": {
+          "valid": { "type": "boolean" },
+          "errors": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestValidationIssue" } },
+          "warnings": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestValidationIssue" } },
+          "capabilities": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "exposures": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+        }
+      },
+      "PluginVersionListItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["versionId", "version", "sha256", "signatureStatus", "ciStatus", "publishedAt"],
+        "properties": {
+          "versionId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "version": { "type": "integer", "format": "int64", "minimum": 1 },
+          "sha256": { "type": "string" },
+          "signatureStatus": { "type": "string" },
+          "ciStatus": { "type": "string" },
+          "publishedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PluginVersionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page", "items"],
+        "properties": {
+          "page": { "$ref": "#/components/schemas/PageMeta" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PluginVersionListItem" } }
+        }
+      },
+      "UploadPluginVersionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["metadata", "manifest"],
+        "properties": {
+          "metadata": { "type": "object", "additionalProperties": true, "description": "版本元数据 JSON 对象（multipart 中的 JSON part）" },
+          "backendArtifact": { "type": "string", "format": "binary", "description": "后端 JAR 制品" },
+          "frontendArtifact": { "type": "string", "format": "binary", "description": "前端制品" },
+          "manifest": { "type": "string", "format": "binary", "description": "manifest 文件" },
+          "signature": { "type": "string", "format": "binary", "description": "签名文件" }
+        }
+      },
+      "PluginArtifact": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "sha256", "size"],
+        "properties": {
+          "type": { "type": "string" },
+          "sha256": { "type": "string" },
+          "size": { "type": "integer", "format": "int64", "minimum": 0 }
+        }
+      },
+      "UploadPluginVersionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["versionId", "version", "artifacts"],
+        "properties": {
+          "versionId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "version": { "type": "integer", "format": "int64", "minimum": 1 },
+          "artifacts": { "type": "array", "items": { "$ref": "#/components/schemas/PluginArtifact" } }
+        }
+      },
+      "PluginVersionDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "artifacts", "manifest", "ciChecks", "signature", "canary", "publishHistory"],
+        "properties": {
+          "version": { "type": "integer", "format": "int64", "minimum": 1 },
+          "artifacts": { "type": "array", "items": { "$ref": "#/components/schemas/PluginArtifact" } },
+          "manifest": { "type": "object", "additionalProperties": true },
+          "ciChecks": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "signature": { "type": "object", "additionalProperties": true },
+          "canary": { "type": "object", "additionalProperties": true },
+          "publishHistory": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+        }
+      },
+      "TriggerPluginCiRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["compile", "dependency", "contract", "capability", "sha256", "signature"],
+        "properties": {
+          "checks": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "compile": { "type": "string" },
+          "dependency": { "type": "string" },
+          "contract": { "type": "string" },
+          "capability": { "type": "string" },
+          "sha256": { "type": "string" },
+          "signature": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "TriggerPluginCiResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["taskId"],
+        "properties": {
+          "taskId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "PublishPluginVersionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "canaryPercent": { "type": "integer", "format": "int32", "minimum": 0 },
+          "observationMinutes": { "type": "integer", "format": "int32", "minimum": 0 },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 255 }
+        }
+      },
+      "PublishPluginVersionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["taskId", "toVersionId"],
+        "properties": {
+          "taskId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "fromVersionId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "toVersionId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "RollbackPluginVersionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason", "confirmedPluginCode"],
+        "properties": {
+          "reason": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "confirmedPluginCode": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      },
+      "RollbackPluginVersionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["taskId", "fromVersionId", "toVersionId"],
+        "properties": {
+          "taskId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "fromVersionId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "toVersionId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "PluginGateItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "name", "passed", "evidence", "checkedAt"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "passed": { "type": "boolean" },
+          "evidence": { "type": "string" },
+          "checkedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PluginGatesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["allPassed", "gates"],
+        "properties": {
+          "allPassed": { "type": "boolean" },
+          "gates": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/PluginGateItem" } }
+        }
+      },
+      "ShelfPluginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": { "type": "string", "minLength": 1, "maxLength": 255 }
+        }
+      },
+      "ShelfPluginResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "shelfStatus", "on", "gates", "auditId"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "shelfStatus": { "type": "string" },
+          "on": { "type": "string" },
+          "gates": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/PluginGateItem" } },
+          "auditId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "DelistPluginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason", "stockPolicy", "announcement"],
+        "properties": {
+          "reason": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "stockPolicy": { "type": "string" },
+          "announcement": { "type": "string" }
+        }
+      },
+      "DelistPluginResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "shelfStatus", "off", "stockPolicy", "auditId"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "shelfStatus": { "type": "string" },
+          "off": { "type": "string" },
+          "stockPolicy": { "type": "string" },
+          "auditId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      },
+      "EmergencyDelistPluginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason", "confirmedPluginCode", "disableRuntime"],
+        "properties": {
+          "reason": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "confirmedPluginCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "disableRuntime": { "type": "boolean" }
+        }
+      },
+      "EmergencyDelistPluginResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "shelfStatus", "runtimeStatus", "auditId"],
+        "properties": {
+          "pluginId": { "type": "integer", "format": "int64", "minimum": 1 },
+          "shelfStatus": { "type": "string" },
+          "runtimeStatus": { "type": "string" },
+          "auditId": { "type": "integer", "format": "int64", "minimum": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "version": "0.1.0",
+  "updated": "2026-11-08",
+  "format": "{resource}:{action}",
+  "source": [
+    "docs/03-技术/07插件工程设计与工程规范-v1.0.md §4.7",
+    "docs/03-技术/15插件Manifest规范-v1.0.md §4.3"
+  ],
+  "scopes": [
+    {
+      "code": "market:read",
+      "description": "查看应用中心、插件详情与我的插件",
+      "owner": "platform"
+    },
+    {
+      "code": "market:install",
+      "description": "开通插件、退订后再开通",
+      "owner": "platform"
+    },
+    {
+      "code": "market:operate",
+      "description": "启用 / 停用已开通插件",
+      "owner": "platform"
+    },
+    {
+      "code": "market:uninstall",
+      "description": "退订插件",
+      "owner": "platform"
+    },
+    {
+      "code": "catalog:read",
+      "description": "查看商品档位与计费方式",
+      "owner": "platform"
+    },
+    {
+      "code": "plugin:manage",
+      "description": "运营后台登记、上架、下架插件",
+      "owner": "platform"
+    },
+    {
+      "code": "billing:read",
+      "description": "查看订阅与账单",
+      "owner": "platform"
+    },
+    {
+      "code": "pattern:read",
+      "description": "打板管理：读取打版需求单",
+      "owner": "plugin"
+    },
+    {
+      "code": "pattern:write",
+      "description": "打板管理：创建与推进打版需求单",
+      "owner": "plugin"
+    },
+    {
+      "code": "product:read",
+      "description": "查询 ERP 商品与库存（erp-catalog-tool）",
+      "owner": "plugin"
+    },
+    {
+      "code": "session:authorize",
+      "description": "ERP 授权入口与回调（登录前例外，不读取 tenantId）",
+      "owner": "platform"
+    },
+    {
+      "code": "session:read",
+      "description": "查看当前登录人/租户/角色（session/me）",
+      "owner": "platform"
+    },
+    {
+      "code": "session:write",
+      "description": "退出登录",
+      "owner": "platform"
+    },
+    {
+      "code": "workspace:read",
+      "description": "工作台宿主：bootstrap / 菜单 / 运行时入口",
+      "owner": "platform"
+    },
+    {
+      "code": "ops:tenant",
+      "description": "运营后台：租户治理（列表/详情/冻结/回收/租户插件）",
+      "owner": "platform"
+    },
+    {
+      "code": "ops:plugin",
+      "description": "运营后台：插件登记/版本/上架下架",
+      "owner": "platform"
+    },
+    {
+      "code": "ops:billing",
+      "description": "运营后台：订阅/出账/跨租户账单查询",
+      "owner": "platform"
+    },
+    {
+      "code": "ops:eag",
+      "description": "运营后台：EAG Provider/方法注册与停用",
+      "owner": "platform"
+    },
+    {
+      "code": "ops:writeback",
+      "description": "运营后台：回传/outbox/死信查询与重放",
+      "owner": "platform"
+    },
+    {
+      "code": "ops:audit",
+      "description": "运营后台：审计日志查询/导出",
+      "owner": "platform"
+    },
+    {
+      "code": "internal:system",
+      "description": "平台内部服务身份（EAG/生命周期/计费/outbox/审计内部接口）",
+      "owner": "platform"
+    },
+    {
+      "code": "mcp:principal",
+      "description": "MCP：签发 Agent principal token",
+      "owner": "platform"
+    },
+    {
+      "code": "mcp:call",
+      "description": "MCP：JSON-RPC tools/list 与只读工具调用",
+      "owner": "platform"
+    }
+  ]
+}

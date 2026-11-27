@@ -1,0 +1,12 @@
+{
+  "baseUrl": "http://localhost:8080",
+  "tenantA": {
+    "id": "1",
+    "token": "【待填】"
+  },
+  "tenantB": {
+    "id": "2",
+    "token": "【待填】"
+  },
+  "cases": []
+}

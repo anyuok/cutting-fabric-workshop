@@ -1,0 +1,47 @@
+openapi: 3.1.0
+info:
+  title: "裁片工坊插件 V2 API"
+  version: "0.1.0"
+  description: >
+    本插件接口契约。字段、状态与错误码以此文件为准；
+    权限与入口以 manifest.yaml 为准；平台契约见 contracts/platform/。
+servers:
+  - url: /api/v1/tailoring-clothes
+paths:
+  /items:
+    get:
+      summary: 示例查询接口（待按 PRD 替换）
+      operationId: listItems
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Item'
+        '401':
+          description: 平台会话失效，交给平台会话流程
+        '403':
+          description: 无权限
+        '428':
+          description: 需补充授权，交给平台 ERP 补授权流程
+components:
+  schemas:
+    Item:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: 资源 ID
+        name:
+          type: string
+        status:
+          type: string
+          description: 状态语义在契约中定义，不在页面重复

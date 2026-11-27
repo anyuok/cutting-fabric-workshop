@@ -1,0 +1,24 @@
+{
+  "plugin": "com.jomall.tailoring-clothes",
+  "name": "裁片工坊插件 V2",
+  "version": "0.1.0",
+  "updatedAt": "2026-11-27",
+  "hasPage": "是",
+  "hasApi": "是",
+  "requirements": [
+    {
+      "id": "R-01",
+      "title": "【待填】第一条需求",
+      "source": "docs/01-需求/PRD-v0.1.md",
+      "status": "draft",
+      "acceptance": [
+        "【待填】可测试的验收标准"
+      ],
+      "impact": [
+        "docs/01-需求/PRD-v0.1.md",
+        "manifest.yaml"
+      ],
+      "todo": "TODO:Q1:待确认"
+    }
+  ]
+}

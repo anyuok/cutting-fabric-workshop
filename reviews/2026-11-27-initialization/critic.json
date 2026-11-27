@@ -1,0 +1,8 @@
+{
+  "reviewId": "2026-11-27-initialization",
+  "role": "critic",
+  "target": {
+    "scope": "插件初始化、对抗性评审门禁与模型路线文档"
+  },
+  "findings": []
+}

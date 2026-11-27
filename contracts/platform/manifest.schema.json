@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jomall.local/schemas/plugin-manifest-1.0.json",
+  "title": "Jomall Plugin Manifest",
+  "description": "插件契约的唯一声明位。来源：docs/03-技术/15插件Manifest规范-v1.0.md。严格模式，未知字段拒绝。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifestVersion",
+    "id",
+    "name",
+    "version",
+    "type",
+    "services",
+    "compatibility",
+    "capabilities",
+    "permissions"
+  ],
+  "properties": {
+    "manifestVersion": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "结构版本，向后兼容"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^com\\.jomall\\.[a-z0-9-]+$",
+      "description": "全局唯一标识；短名用于服务名、路由前缀与 API 路径"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$",
+      "description": "SemVer；不兼容变更升 major"
+    },
+    "type": {
+      "enum": ["app", "tool"],
+      "description": "业务形态。service 不是插件类型，见 capabilities[].kind"
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "^(platform|tenant:[0-9]+)$"
+    },
+    "distribution": {
+      "type": "array",
+      "items": { "enum": ["platform", "standalone"] },
+      "uniqueItems": true
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "runtime", "entry"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+          "runtime": { "enum": ["service", "frontend"] },
+          "entry": { "type": "string", "pattern": "^/" }
+        }
+      }
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^com\\.jomall\\.[a-z0-9-]+$" },
+          "version": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform"],
+      "properties": {
+        "platform": { "type": "string", "minLength": 1 },
+        "erp": { "type": "string", "minLength": 1 }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpu": { "type": "string" },
+        "mem": { "type": "string" },
+        "db": { "type": "string" }
+      }
+    },
+    "config": { "type": "object" },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "name"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9-]*$",
+            "description": "域.动作，全局唯一；改名 = 新能力 + 旧能力退役"
+          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "description": { "type": "string", "maxLength": 255 },
+          "kind": { "enum": ["normal", "service"], "default": "normal" }
+        }
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*:[a-z][a-z0-9_-]*$"
+      },
+      "description": "逐项声明；申请未用即拦（F-14）"
+    },
+    "externalCalls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["method", "reason"],
+        "properties": {
+          "method": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9]*\\.[a-zA-Z0-9]+$",
+            "description": "精确匹配 {provider}.{domain}.{action}，禁通配"
+          },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 255 }
+        }
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["spec"],
+          "properties": { "spec": { "type": "string", "pattern": "^contracts/" } }
+        },
+        "writeback": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version", "target", "semanticOwner", "fields"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "version": { "type": "string", "minLength": 1 },
+              "target": { "type": "string", "minLength": 1 },
+              "semanticOwner": { "enum": ["erp", "plugin", "platform"] },
+              "idempotency": { "type": "string", "minLength": 1 },
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required", "owner"],
+                  "properties": {
+                    "name": { "type": "string", "minLength": 1 },
+                    "type": { "enum": ["string", "int", "number", "boolean", "enum", "date", "datetime"] },
+                    "required": { "type": "boolean" },
+                    "owner": { "enum": ["erp", "plugin", "platform"] },
+                    "enum": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                    "min": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["routes"],
+      "properties": {
+        "routes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "component"],
+            "properties": {
+              "path": { "type": "string", "pattern": "^/" },
+              "component": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "aiCapabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exposed"],
+      "properties": {
+        "exposed": { "type": "boolean" },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "risk"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "risk": { "enum": ["read", "write"] },
+              "scope": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "pluginData": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["table", "fields"],
+        "properties": {
+          "table": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "fields": { "type": "object", "minProperties": 1 },
+          "indexes": { "type": "array", "items": { "type": "object" } },
+          "uniques": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": { "pattern": "^x-" },
+      "description": "插件私有扩展，x- 前缀，治理库登记"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "capabilities": {
+            "contains": {
+              "properties": { "kind": { "const": "service" } },
+              "required": ["kind"]
+            }
+          }
+        },
+        "required": ["capabilities"]
+      },
+      "then": { "required": ["contracts"] }
+    },
+    {
+      "if": {
+        "properties": {
+          "services": {
+            "contains": {
+              "properties": { "runtime": { "const": "frontend" } },
+              "required": ["runtime"]
+            }
+          }
+        },
+        "required": ["services"]
+      },
+      "then": { "required": ["ui"] }
+    }
+  ]
+}
