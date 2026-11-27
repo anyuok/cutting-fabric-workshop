@@ -28,11 +28,12 @@ function readJson(file, label) {
   }
 }
 
-function validate(doc, label) {
+function validate(doc, label, expectedRole) {
   const problems = [];
   if (!doc.reviewId) problems.push('缺少 reviewId');
-  if (!doc.role) problems.push('缺少 role');
-  if (doc.findings !== undefined && !Array.isArray(doc.findings)) problems.push('findings 必须是数组');
+  if (doc.role !== expectedRole) problems.push(`role 必须为 ${expectedRole}`);
+  if (!doc.identity) problems.push('缺少 identity');
+  if (!Array.isArray(doc.findings)) problems.push('findings 必须是数组');
   if (doc.responses !== undefined && !Array.isArray(doc.responses)) problems.push('responses 必须是数组');
   for (const [index, item] of (doc.findings ?? []).entries()) {
     const at = `${label}.findings[${index}]`;
@@ -41,6 +42,11 @@ function validate(doc, label) {
     }
     if (item.severity && !(item.severity in SEVERITY_ORDER)) problems.push(`${at} severity 非法：${item.severity}`);
     if (item.status && !STATUSES.has(item.status)) problems.push(`${at} status 非法：${item.status}`);
+    if (item.status === 'accepted_risk') {
+      for (const key of ['approvedBy', 'approvalEvidence', 'mitigation', 'rollbackPlan']) {
+        if (!item[key]) problems.push(`${at} accepted_risk 缺少 ${key}`);
+      }
+    }
   }
   return problems;
 }
@@ -65,8 +71,9 @@ function main() {
   const critic = readJson(args.critic, '--critic');
   const proposer = args.proposer ? readJson(args.proposer, '--proposer') : null;
 
-  const problems = validate(critic, 'critic');
-  if (proposer) problems.push(...validate(proposer, 'proposer'));
+  const problems = validate(critic, 'critic', 'critic');
+  if (proposer) problems.push(...validate(proposer, 'proposer', 'proposer'));
+  if (proposer && critic.identity === proposer.identity) problems.push('critic 与 proposer identity 不得相同');
   if (problems.length) {
     console.error('[FAIL] 评审产物不合规：');
     for (const problem of problems) console.error(`  - ${problem}`);
@@ -81,8 +88,10 @@ function main() {
     .map((item) => ({ ...item, response: item.response ?? responses.get(item.id)?.response }))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.file.localeCompare(b.file));
 
-  const blocking = findings.filter((item) => BLOCKING.has(item.severity) && item.status === 'open');
-  const pendingReview = findings.filter((item) => item.status === 'fixed' && item.verifiedBy === undefined);
+  const pendingReview = findings.filter((item) => item.status === 'fixed' && item.verifiedBy !== critic.identity);
+  const blocking = findings.filter((item) => BLOCKING.has(item.severity) && (
+    item.status === 'open' || pendingReview.includes(item)
+  ));
   const counts = findings.reduce((acc, item) => ({ ...acc, [item.severity]: (acc[item.severity] ?? 0) + 1 }), {});
   const verdict = blocking.length ? 'BLOCK' : 'PASS';
 

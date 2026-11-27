@@ -10,7 +10,7 @@
 
 | 角色 | 能做什么 | 权限点 |
 |---|---|---|
-| 【待填】 | 【待填】 | `tailoring-clothes:read` |
+| 打版人员 | 查看、确认和导出裁片 | `pattern:read`、`pattern:write` |
 
 ## 3. 功能范围
 

@@ -1,8 +1,75 @@
 {
   "reviewId": "2026-11-27-initialization",
   "role": "critic",
+  "identity": "critic:/root/adversarial_critic",
   "target": {
-    "scope": "插件初始化、对抗性评审门禁与模型路线文档"
+    "scope": "插件初始化、对抗性评审门禁与模型路线文档（第 2 轮：仅复核 F-01 至 F-05）"
   },
-  "findings": []
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "review-fixed-must-be-verified",
+      "severity": "P1",
+      "file": "scripts/adversarial-review.mjs",
+      "line": 91,
+      "claim": "未由 Critic 复核的 fixed P0/P1 不得生成 PASS。",
+      "evidence": "复核 scripts/adversarial-review.mjs:91-96：verifiedBy 不等于 critic.identity 的 fixed finding 进入 pendingReview 和 blocking；node --test tests/adversarial-review.test.mjs 通过“blocks an unverified fixed P1 finding”。",
+      "repro": "已用对应自动化用例复核。",
+      "suggestion": "已修复。",
+      "status": "fixed",
+      "verifiedBy": "critic:/root/adversarial_critic"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "review-role-separation",
+      "severity": "P1",
+      "file": "scripts/adversarial-review.mjs",
+      "line": 74,
+      "claim": "--critic 输入必须为 Critic，并与 Proposer 使用不同 identity。",
+      "evidence": "复核 scripts/adversarial-review.mjs:31-36、74-76：强制 expectedRole、identity，并拒绝 critic/proposer identity 相同；node --test tests/adversarial-review.test.mjs 通过“rejects a non-critic document”和“rejects a proposer that claims the critic identity”。",
+      "repro": "已用对应自动化用例复核。",
+      "suggestion": "已修复。",
+      "status": "fixed",
+      "verifiedBy": "critic:/root/adversarial_critic"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "accepted-risk-human-approval",
+      "severity": "P1",
+      "file": "scripts/adversarial-review.mjs",
+      "line": 45,
+      "claim": "accepted_risk 必须附人工批准证据、缓解措施和回退计划。",
+      "evidence": "复核 scripts/adversarial-review.mjs:45-49 逐项要求 approvedBy、approvalEvidence、mitigation、rollbackPlan；contracts/review-findings.schema.json:29-34 同步要求字段；node --test tests/adversarial-review.test.mjs 通过 accepted_risk 缺项阻断与完整项允许用例。",
+      "repro": "已用对应自动化用例复核。",
+      "suggestion": "已修复。",
+      "status": "fixed",
+      "verifiedBy": "critic:/root/adversarial_critic"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "review-findings-schema-enforcement",
+      "severity": "P1",
+      "file": "scripts/adversarial-review.mjs",
+      "line": 36,
+      "claim": "Critic 文档缺少 findings 时必须失败，不能以空数组兜底生成 PASS。",
+      "evidence": "复核 scripts/adversarial-review.mjs:35-37：findings 非数组（包括 undefined）即记录错误；contracts/review-findings.schema.json:5 将 findings 列为 required；node --test tests/adversarial-review.test.mjs 通过“rejects a critic document without findings”。",
+      "repro": "已用对应自动化用例复核。",
+      "suggestion": "已修复。",
+      "status": "fixed",
+      "verifiedBy": "critic:/root/adversarial_critic"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "unregistered-permission",
+      "severity": "P1",
+      "file": "manifest.yaml",
+      "line": 18,
+      "claim": "manifest 权限必须使用平台快照中已登记的权限。",
+      "evidence": "复核 manifest.yaml:18-19 已改为 pattern:read、pattern:write；contracts/platform/permissions.json:46-53 登记了这两个 plugin owner scope；node scripts/validate-manifest.mjs --strict-warnings 通过。",
+      "repro": "已用清单交叉核对和 manifest 严格校验复核。",
+      "suggestion": "已修复。",
+      "status": "fixed",
+      "verifiedBy": "critic:/root/adversarial_critic"
+    }
+  ]
 }

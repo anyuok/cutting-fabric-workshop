@@ -15,8 +15,8 @@ compatibility:
 capabilities:
   - { code: "tailoringclothes.item", name: "裁片工坊插件 V2能力", kind: "normal" }
 permissions:
-  - "tailoring-clothes:read"
-  - "tailoring-clothes:write"
+  - "pattern:read"
+  - "pattern:write"
 # 如需调用 EAG，取消注释并精确声明 method（禁通配）：
 # externalCalls:
 #   - { method: "erp.order.get", reason: "读取订单" }
