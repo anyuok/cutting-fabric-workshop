@@ -1,0 +1,30 @@
+// Fixture candidates test confirmation/state, not garment model accuracy.
+const assert=require('node:assert/strict'),{chromium}=require('C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+(async()=>{const browser=await chromium.launch({channel:'chrome',headless:true});try{
+ const page=await browser.newPage({viewport:{width:1500,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.TRIAL_URL||'http://127.0.0.1:8765/');
+ assert.equal(await page.locator('#semanticTool').count(),1,'应有独立候选选片入口');
+ assert.equal(await page.locator('#semanticModel option[value=partglee]').count(),1,'应能明确选择PartGLEE');
+ await page.route('**/api/foreground',r=>r.fulfill({json:{mask:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8WQAAAAASUVORK5CYII='}}));
+ await page.setInputFiles('#file','reference/back-hoodie/source.png');await page.waitForFunction(()=>image&&!busy);
+ const choices=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1000;const x=c.getContext('2d');return[100,200].map((size,i)=>{x.fillStyle='black';x.fillRect(0,0,1000,1000);x.fillStyle='white';x.fillRect(400,400,size,size);return{mask:c.toDataURL(),paths:[],token:i}})});
+ let release;const requests=[];await page.route('**/api/semantic/candidates',async r=>{requests.push(r.request().postDataJSON());if(release)await release;await r.fulfill({json:{candidates:choices}})});
+ await page.click('#semanticTool');const original=await page.evaluate(()=>maskURL());
+ await page.evaluate(()=>semanticAsk([450,450],false));assert.equal(await page.evaluate(()=>maskURL()),original);assert(await page.locator('#semanticConfirm').isDisabled());
+ assert.equal(requests.at(-1).model,'semantic-sam');
+ await page.locator('#semanticGrid button').first().click();assert.equal(await page.evaluate(()=>maskURL()),original,'缩略图只预览');
+ await page.click('#semanticClose');assert.equal(await page.evaluate(()=>maskURL()),original);
+ await page.evaluate(()=>semanticAsk([450,450],false));await page.locator('#semanticGrid button').first().click();await page.click('#semanticConfirm');await page.waitForFunction(()=>!busy&&!semanticDialog.open);
+ assert.equal(await page.evaluate(()=>currentPixels().data[(450*1000+450)*4+3]),255);
+ await page.evaluate(()=>semanticAsk([450,450],false));await page.locator('#semanticGrid button').nth(1).click();await page.click('#semanticConfirm');await page.waitForFunction(()=>!busy&&!semanticDialog.open);
+ assert.equal(await page.evaluate(()=>currentPixels().data[(550*1000+550)*4+3]),255,'保留应累加');
+ await page.evaluate(()=>semanticAsk([450,450],true));await page.locator('#semanticGrid button').first().click();await page.click('#semanticConfirm');await page.waitForFunction(()=>!busy&&!semanticDialog.open);
+ assert.equal(await page.evaluate(()=>currentPixels().data[(450*1000+450)*4+3]),0);assert.equal(await page.evaluate(()=>currentPixels().data[(550*1000+550)*4+3]),255,'去除不影响其他区域');
+ await page.evaluate(()=>$('undo').onclick());assert.equal(await page.evaluate(()=>currentPixels().data[(450*1000+450)*4+3]),255);
+ const before=await page.evaluate(()=>maskURL());await page.evaluate(()=>semanticAsk([450,450],false));await page.locator('#semanticGrid button').first().click();await page.evaluate(()=>{mc.clearRect(0,0,mask.width,mask.height)});await page.click('#semanticConfirm');assert.equal(await page.evaluate(()=>currentPixels().data[(450*1000+450)*4+3]),0,'过期候选不可覆盖新选区');await page.click('#semanticClose');
+ await page.evaluate(()=>{recognitionRange={type:'polygon',points:[[400,400],[600,400],[400,600]]};rangeSync()});await page.evaluate(()=>semanticAsk([450,450],false));await page.locator('#semanticGrid button').nth(1).click();await page.click('#semanticConfirm');await page.waitForFunction(()=>!busy&&!semanticDialog.open);assert.equal(await page.evaluate(()=>currentPixels().data[(550*1000+550)*4+3]),0,'范围必须按多边形裁剪');
+ await page.selectOption('#semanticModel','partglee');await page.evaluate(()=>semanticAsk([450,450],false));assert.equal(requests.at(-1).model,'partglee');assert((await page.locator('#semanticTitle').textContent()).includes('PartGLEE'));const modelBase=await page.evaluate(()=>maskURL());await page.locator('#semanticGrid button').first().click();await page.evaluate(()=>{$('semanticModel').value='semantic-sam';$('semanticModel').onchange()});assert.equal(await page.evaluate(()=>semanticDialog.open),false);assert.equal(await page.evaluate(()=>maskURL()),modelBase,'换模型不能应用旧预览');
+ let finishPaths;const pendingPaths=new Promise(r=>finishPaths=r);await page.route('**/api/paths',async r=>{await pendingPaths;await r.fulfill({json:{paths:[]}})});
+ await page.evaluate(()=>semanticAsk([450,450],false));await page.locator('#semanticGrid button').first().click();await page.click('#semanticConfirm');await page.waitForFunction(()=>busy);await page.click('#semanticClose');assert.equal(await page.evaluate(()=>busy),false,'确认期间取消也必须释放工具');finishPaths();await page.unroute('**/api/paths');
+ await page.route('**/api/semantic/status/*',r=>r.fulfill({json:{active:true,stage:'encoding_image'}}));await page.route('**/api/semantic/cancel',r=>r.fulfill({json:{cancelled:true}}));let resolve;release=new Promise(r=>resolve=r);await page.evaluate(()=>{semanticAsk([450,450],false)});await page.waitForFunction(()=>busy);assert.equal(await page.locator('#semanticLoading').getAttribute('aria-busy'),'true');assert.match(requests.at(-1).request_id,/^[0-9a-f]{32}$/);await page.waitForFunction(()=>$('semanticLoading').textContent.includes('已等待'));const cancellation=page.waitForRequest(r=>r.url().endsWith('/api/semantic/cancel'));await page.click('#semanticClose');assert.equal((await cancellation).postDataJSON().request_id,requests.at(-1).request_id);resolve();release=null;await page.waitForFunction(()=>!busy);assert.deepEqual(errors,[]);
+ console.log('PASS: preview/confirm/cancel, cumulative keep/remove, undo, polygon scope, stale state and loading');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

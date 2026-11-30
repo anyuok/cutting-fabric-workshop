@@ -41,7 +41,7 @@
 - [ ] Add P-07 to the task board and map P-01–P-07 exactly once.
 - [ ] Re-run `node --test tests/project-progress.test.mjs` and commit `feat: validate progress roadmap inputs`.
 
-### Task 2: 离线总控图生成与筛选
+### Task 2: 离线总控图画布、连线与筛选
 
 **Files:**
 - Create: `scripts/generate-progress-dashboard.mjs`
@@ -49,9 +49,9 @@
 - Create: `docs/07-计划/项目进度总控图.html`
 - Modify: `package.json`
 
-- [ ] Write failing tests asserting escaped task content, status totals, all task IDs once, no network URL, and static filter controls.
+- [ ] Write failing tests asserting escaped task content, status totals, all task IDs once, no network URL, stage cards, explicit SVG dependency edges, grid canvas, and static filter controls.
 - [ ] Run `node --test tests/project-progress-dashboard.test.mjs` and observe failure because the generator is absent.
-- [ ] Implement `npm run progress:report` to generate the documented HTML using an optional `--generated-at` argument for deterministic output.
+- [ ] Implement `npm run progress:report` to generate the documented HTML using an optional `--generated-at` argument for deterministic output; use inline CSS/SVG only and derive every edge from the roadmap.
 - [ ] Re-run both progress test files plus `npm.cmd run check`, then commit `feat: generate offline progress dashboard`.
 
 ### Task 3: 对抗性评审与项目证据

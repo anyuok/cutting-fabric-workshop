@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),P=require('../app/joint_prompts.js');
+let s=P.add({positive:[],negative:[]},[[20,20]],false);
+s=P.add(s,[[70,20]],true);s=P.add(s,[[20,70]],false);
+assert.deepEqual(s.positive,[[20,20],[20,70]],'去除后追加保留应记住之前的保留点');
+assert.deepEqual(s.negative,[[70,20]],'追加保留不能丢弃排除点');
+s=P.add(s,[[70,20]],false);assert.equal(s.negative.length,0,'同一位置的最后一次意图覆盖旧意图');
+const rgba=new Uint8ClampedArray(100*100*4);for(let i=0;i<10000;i++)rgba[i*4]=255;
+assert(!P.satisfied(rgba,100,100,{positive:[[20,20]],negative:[[70,20]]}),'高分结果也不能违反排除点');
+rgba[(20*100+70)*4]=0;assert(P.satisfied(rgba,100,100,{positive:[[20,20]],negative:[[70,20]]}));
+const original={positive:[[20,20]],negative:[]};P.add(original,[[70,20]],true);assert.equal(original.negative.length,0,'提示历史应可独立撤销');
+assert(P.satisfied(rgba,100,100,{positive:[[99.8,99.8]],negative:[]}), '图片末行末列的小数坐标不能读到越界像素');
+console.log('PASS: cumulative keep/remove constraints, conflicting intent replacement and mask validation');

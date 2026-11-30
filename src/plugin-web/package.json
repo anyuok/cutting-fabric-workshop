@@ -1,0 +1,6 @@
+{
+  "name": "tailoring-clothes-plugin-web",
+  "private": true,
+  "type": "commonjs",
+  "description": "旧工坊页面脚本保持 CommonJS，避免被仓库根 package.json 的 type=module 影响。"
+}

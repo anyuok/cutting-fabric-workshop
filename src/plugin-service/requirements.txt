@@ -1,0 +1,7 @@
+Flask>=3.1,<4
+numpy>=2,<3
+Pillow>=11,<13
+opencv-python-headless>=4.10,<5
+onnxruntime>=1.20,<2
+psd-tools>=1.26,<2
+psutil>=7.2,<8

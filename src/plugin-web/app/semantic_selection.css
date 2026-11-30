@@ -1,0 +1,18 @@
+#semanticDialog{width:min(1000px,94vw);max-height:90dvh;padding:0;border:1px solid #c6d6cc;border-radius:12px;color:#294636;background:#fcfdfc;overflow:auto}
+#semanticDialog::backdrop{background:#162b2470}
+#contextToolbar .semanticModelLabel{display:inline-flex;align-items:center;gap:6px;width:auto;font-size:12px;white-space:nowrap}
+#contextToolbar .semanticModelLabel[hidden]{display:none}
+#semanticModel{width:155px;margin:0;padding:5px;font-size:12px}
+#semanticDialog .previewHead{position:sticky;top:0;z-index:1;background:white}
+#semanticDialog button{width:auto;margin:0}
+#semanticLoading{padding:12px 18px;margin:0;font-size:13px;line-height:1.6;white-space:pre-line}
+#semanticLoading[aria-busy=true]::before{content:'';display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid #c9dfd1;border-top-color:#24784e;border-radius:50%;vertical-align:middle;animation:semantic-spin 1s linear infinite}
+@keyframes semantic-spin{to{transform:rotate(360deg)}}
+#semanticGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 18px 14px}
+#semanticGrid button{padding:6px;border:2px solid #dbe4df;border-radius:8px;background:white;min-width:0;color:#365c46}
+#semanticGrid button.active{border-color:#24784e;background:#e9f6ed}
+#semanticGrid canvas{position:static;width:100%;height:auto;background:repeating-conic-gradient(#e6eae5 0% 25%,#fafcf9 0% 50%) 0/12px 12px}
+#semanticGrid span{display:block;padding:5px;font-size:12px}
+.semanticActions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-top:1px solid #dbe4df;position:sticky;bottom:0;background:white}
+.semanticActions span{font-size:12px;color:#62776a}
+@media(max-width:650px){#semanticGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.semanticActions{flex-wrap:wrap}}

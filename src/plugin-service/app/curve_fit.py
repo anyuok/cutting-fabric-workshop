@@ -1,0 +1,497 @@
+"""Fit editable cubic paths to pixel outlines without rounding detected corners."""
+import cv2
+import numpy as np
+
+
+def _unit(v):
+    length=np.linalg.norm(v)
+    return v/length if length>1e-9 else np.array([1.,0.])
+
+
+def _smooth_closed(points,radius=2):
+    """Average a closed ring so 1px alpha stairs do not become hard corners."""
+    points=np.asarray(points,dtype=float)
+    n=len(points)
+    if radius<1 or n<max(12,radius*6):return points
+    idx=np.arange(-radius,radius+1)
+    return np.mean(points[(np.arange(n)[:,None]+idx)%n],axis=1)
+
+
+def _smooth_open(points,radius=3):
+    """Smooth one edge without pulling its corner endpoints."""
+    points=np.asarray(points,dtype=float)
+    n=len(points)
+    if radius<1 or n<radius*2+2:return points
+    out=np.empty_like(points)
+    for i in range(n):
+        out[i]=points[max(0,i-radius):min(n,i+radius+1)].mean(0)
+    out[0]=points[0];out[-1]=points[-1]
+    return out
+
+
+def _sideways(points,start,end):
+    chord=end-start;chord_len=float(np.linalg.norm(chord))
+    if chord_len<=1e-9:return 0.,0.
+    rel=points-start
+    return chord_len,float(np.max(np.abs(chord[0]*rel[:,1]-chord[1]*rel[:,0])/chord_len))
+
+
+def _outward_dt(mask):
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    return cv2.distanceTransform(255-binary,cv2.DIST_L2,cv2.DIST_MASK_PRECISE),binary
+
+
+def _sample_outside(outside,p):
+    """Bilinear DT sample — nearest-pixel rounding false-flags boundary-hugging curves."""
+    height,width=outside.shape
+    x=float(p[0]);y=float(p[1])
+    if x<-.5 or y<-.5 or x>width-.5 or y>height-.5:return 1e9
+    x0=int(np.floor(x));y0=int(np.floor(y))
+    x1=min(x0+1,width-1);y1=min(y0+1,height-1)
+    x0=max(0,x0);y0=max(0,y0)
+    fx=x-x0;fy=y-y0
+    v00=float(outside[y0,x0]);v10=float(outside[y0,x1])
+    v01=float(outside[y1,x0]);v11=float(outside[y1,x1])
+    return (1-fy)*((1-fx)*v00+fx*v10)+fy*((1-fx)*v01+fx*v11)
+
+
+def _segment_escapes(outside,a,b,c,d,max_out=0.75,samples=20):
+    """True if the cubic (or chord) goes further outside the solid than max_out."""
+    for t in np.linspace(0,1,samples):
+        u=1-t
+        p=u*u*u*np.asarray(a,float)+3*u*u*t*np.asarray(b,float)+3*u*t*t*np.asarray(c,float)+t*t*t*np.asarray(d,float)
+        if _sample_outside(outside,p)>max_out:return True
+    return False
+
+
+def _project_inside(outside,binary,p,max_out=0.75):
+    """Pull a point that sits outside the solid back onto the boundary band."""
+    p=np.asarray(p,dtype=float)
+    if _sample_outside(outside,p)<=max_out:return p
+    height,width=outside.shape
+    x=int(np.clip(round(float(p[0])),0,width-1));y=int(np.clip(round(float(p[1])),0,height-1))
+    cy,cx=y,x
+    for _ in range(32):
+        if binary[cy,cx]>0 and float(outside[cy,cx])<=max_out:break
+        patch=outside[max(0,cy-1):cy+2,max(0,cx-1):cx+2]
+        if patch.size==0:break
+        dy,dx=np.unravel_index(int(np.argmin(patch)),patch.shape)
+        ny=max(0,cy-1)+int(dy);nx=max(0,cx-1)+int(dx)
+        if (ny,nx)==(cy,cx):break
+        cy,cx=ny,nx
+    return np.array([float(cx),float(cy)])
+
+
+def _fit(points,left,right,tolerance,depth=0,outside=None,max_out=0.75):
+    if len(points)==2:
+        return [(points[0],points[0],points[-1],points[-1])]
+    distances=np.linalg.norm(np.diff(points,axis=0),axis=1)
+    total=float(distances.sum())
+    if total<=1e-9:
+        return [(points[0],points[0],points[-1],points[-1])]
+    # Near-linear spans, including 1px alpha stairs, collapse to one chord.
+    # A stair's lateral jitter is about 1px; that must not become a chain of kinks.
+    if len(points)>=4:
+        chord_len,bulge=_sideways(points,points[0],points[-1])
+        chord=(points[0],points[0],points[-1],points[-1])
+        if chord_len>1e-9 and bulge<=max(tolerance,1.25) and total<=chord_len*1.08+tolerance:
+            if outside is None or not _segment_escapes(outside,*chord,max_out=max(max_out,1.0)):
+                return [chord]
+    u=np.r_[0.,np.cumsum(distances)];u/=u[-1]
+    split=len(points)//2
+    for attempt in range(10):
+        v=1-u
+        b=np.array([v**3,3*v*v*u,3*v*u*u,u**3]).T
+        residual=points-(b[:,0]+b[:,1])[:,None]*points[0]-(b[:,2]+b[:,3])[:,None]*points[-1]
+        a=np.stack([b[:,1,None]*left,b[:,2,None]*right],axis=2).reshape(-1,2)
+        lengths=np.linalg.lstsq(a,residual.reshape(-1),rcond=None)[0]
+        chord=np.linalg.norm(points[-1]-points[0])
+        if np.any(lengths<1e-6) or np.any(lengths>chord*3):
+            lengths=np.array([chord/3,chord/3])
+        lengths=np.minimum(lengths,max(chord/3,1.))
+        controls=np.array([points[0],points[0]+left*lengths[0],points[-1]+right*lengths[1],points[-1]])
+        fitted=b@controls;delta=fitted-points
+        errors=np.linalg.norm(delta,axis=1);split=int(np.argmax(errors))
+        escapes=outside is not None and _segment_escapes(outside,*controls,max_out=max_out)
+        if errors[split]<=tolerance and not escapes:
+            return [tuple(controls)]
+        if errors[split]<=tolerance and escapes:
+            shrunk=_shrink_outside_cubic(*controls,outside,max_out=max_out)
+            if not _segment_escapes(outside,*shrunk,max_out=max_out):
+                return [shrunk]
+            if len(points)>3 and depth<32:break
+        if len(points)<=3 or depth>=32:
+            mid=points[len(points)//2]
+            if len(points)<=3:
+                return [(points[0],points[0],mid,mid),(mid,mid,points[-1],points[-1])] if len(points)==3 else [(points[0],points[0],points[-1],points[-1])]
+            break
+        if errors[split]>tolerance*8:break
+        # Newton projection removes chord-parameter bias on long smooth arcs.
+        first=3*(v*v)[:,None]*(controls[1]-controls[0])+6*(v*u)[:,None]*(controls[2]-controls[1])+3*(u*u)[:,None]*(controls[3]-controls[2])
+        second=6*v[:,None]*(controls[2]-2*controls[1]+controls[0])+6*u[:,None]*(controls[3]-2*controls[2]+controls[1])
+        denominator=np.sum(first*first+delta*second,axis=1)
+        step=np.divide(np.sum(delta*first,axis=1),denominator,out=np.zeros_like(u),where=np.abs(denominator)>1e-9)
+        updated=np.clip(u-step,0,1);updated[0]=0;updated[-1]=1
+        if np.any(np.diff(updated)<=0):break
+        u=updated
+    split=max(1,min(len(points)-2,split))
+    tangent=_unit(points[max(0,split-10)]-points[min(len(points)-1,split+10)])
+    return _fit(points[:split+1],left,tangent,tolerance,depth+1,outside,max_out)+_fit(points[split:],-tangent,right,tolerance,depth+1,outside,max_out)
+
+
+def _merge_segments(segments,tolerance,outside=None,max_out=0.75):
+    """Join consecutive near-colinear / tiny spans so edges are not a dense zigzag."""
+    if len(segments)<2:return segments
+    out=[segments[0]]
+    for seg in segments[1:]:
+        a0,b0,c0,d0=out[-1]
+        a1,b1,c1,d1=seg
+        pts=np.stack([a0,d0,a1,d1])
+        _,bulge=_sideways(pts,a0,d1)
+        turn=_unit(d0-a0)@_unit(d1-a1)
+        short=min(np.linalg.norm(d0-a0),np.linalg.norm(d1-a1))<=max(8.,tolerance*6)
+        left_flat=np.linalg.norm(b0-a0)<=1e-6 and np.linalg.norm(c0-d0)<=1e-6
+        right_flat=np.linalg.norm(b1-a1)<=1e-6 and np.linalg.norm(c1-d1)<=1e-6
+        merged=(a0,a0,d1,d1)
+        # Flat+nearly colinear only. Short+sharp merges used to cut corners outside the ink.
+        if left_flat and right_flat and bulge<=tolerance and turn>=.985:
+            if outside is None or not _segment_escapes(outside,*merged,max_out=max_out):
+                out[-1]=merged
+                continue
+        elif left_flat and right_flat and short and turn>=.995 and bulge<=tolerance*.5:
+            if outside is None or not _segment_escapes(outside,*merged,max_out=max_out):
+                out[-1]=merged
+                continue
+        out.append(seg)
+    return out
+
+
+def _sharp_corners(points):
+    """Real pattern corners. approxPolyDP drops 1px stairs before the turn test."""
+    n=len(points)
+    if n<12:return []
+    coarse=cv2.approxPolyDP(np.asarray(points,np.float32),2.,True).reshape(-1,2)
+    if len(coarse)<3:return []
+    found=[]
+    for i,p in enumerate(coarse):
+        turn=float(_unit(p-coarse[i-1])@_unit(coarse[(i+1)%len(coarse)]-p))
+        if turn>=.5:continue
+        index=int(np.argmin(np.linalg.norm(points-p,axis=1)))
+        found.append((index,np.asarray(p,float)))
+    if not found:return []
+    found.sort(key=lambda item:item[0])
+    deduped=[found[0]]
+    for item in found[1:]:
+        if item[0]-deduped[-1][0]<=6:continue
+        deduped.append(item)
+    if len(deduped)>1 and (deduped[0][0]-deduped[-1][0])%n<=6:deduped.pop()
+    return deduped
+
+
+def _polyline_keep(points,max_err=0.6,max_turn=0.999):
+    """Anchors of a finished pen: zero-handle chords, turn about 2°, stay within max_err of the outline."""
+    points=np.asarray(points,float)
+    n=len(points)
+    if n<=2:return points
+    keep=[0]
+    i=1
+    while i<n-1:
+        start=keep[-1]
+        nxt=min(n-1,i+1)
+        _,bulge=_sideways(points[start:nxt+1],points[start],points[nxt])
+        turn_ok=True
+        if len(keep)>=2 and float(np.linalg.norm(points[nxt]-points[start]))>1e-6:
+            prev=_unit(points[start]-points[keep[-2]])
+            if float(prev@_unit(points[nxt]-points[start]))<max_turn:turn_ok=False
+        if bulge>max_err or not turn_ok:
+            if i>start:keep.append(i)
+            else:keep.append(nxt);i+=1
+        i+=1
+    if keep[-1]!=n-1:keep.append(n-1)
+    return points[np.array(keep)]
+
+
+def _chord_segments(samples,closed):
+    samples=np.asarray(samples,float)
+    n=len(samples)
+    if n<2:return []
+    segs=[]
+    steps=n if closed else n-1
+    for i in range(steps):
+        a=samples[i];d=samples[(i+1)%n]
+        if float(np.linalg.norm(d-a))<0.4:continue
+        segs.append((a,a.copy(),d,d.copy()))
+    return segs
+
+
+def _simplify(points,closed,epsilon=0.35):
+    """Drop stair noise. epsilon is the max distance from the pen to this outline."""
+    points=np.asarray(points,np.float32)
+    if len(points)<3:return np.asarray(points,float)
+    poly=cv2.approxPolyDP(points,epsilon,closed).reshape(-1,2)
+    return np.asarray(poly,float)
+
+
+def _span_segments(span,outside,max_out,closed=False):
+    span=np.asarray(span,float)
+    if len(span)<2:return []
+    if not closed:
+        _,bulge=_sideways(span,span[0],span[-1])
+        arc=float(np.linalg.norm(np.diff(span,axis=0),axis=1).sum())
+        chord_len=float(np.linalg.norm(span[-1]-span[0]))
+        # Straight side, including a 1px stair after smoothing. A real bow fails this.
+        if bulge<=0.85 and arc<=chord_len*1.02+1.5:
+            chord=(span[0],span[0].copy(),span[-1],span[-1].copy())
+            if outside is None or not _segment_escapes(outside,*chord,max_out=max(max_out,1.)):
+                return [chord]
+        return _chord_segments(_simplify(span,False),False)
+    simplified=_simplify(span,True)
+    if len(simplified)>=2 and np.linalg.norm(simplified[0]-simplified[-1])<1e-3:simplified=simplified[:-1]
+    return _chord_segments(simplified,True)
+
+
+def _shrink_outside_cubic(a,b,c,d,outside,max_out=0.75):
+    """Shorten handles until the cubic stays inside.
+
+    If even the chord leaves the solid (concave notch mouth), keep the least-bad
+    shrink — never invent a longer outside cut.
+    """
+    a=np.asarray(a,float);b=np.asarray(b,float);c=np.asarray(c,float);d=np.asarray(d,float)
+    best=(a,b,c,d);best_peak=1e9
+    for scale in (1.,.85,.7,.55,.4,.25,.1,0.):
+        bb=a+(b-a)*scale;cc=d+(c-d)*scale
+        peak=0.
+        for t in np.linspace(0,1,16):
+            u=1-t;p=u*u*u*a+3*u*u*t*bb+3*u*t*t*cc+t*t*t*d
+            peak=max(peak,_sample_outside(outside,p))
+        if peak<=max_out:return (a,bb,cc,d)
+        if peak<best_peak:best_peak=peak;best=(a,bb,cc,d)
+    return best
+
+
+def _clamp_segments(segments,outside,binary,max_out=0.75):
+    """Project anchors that sit outside, then shrink handles that still escape."""
+    if outside is None or not segments:return segments
+    clamped=[]
+    for a,b,c,d in segments:
+        a=_project_inside(outside,binary,a,max_out)
+        d=_project_inside(outside,binary,d,max_out)
+        clamped.append(_shrink_outside_cubic(a,b,c,d,outside,max_out=max_out))
+    return clamped
+
+
+def contour_path(contour,tolerance=1.,mask=None,max_out=1.):
+    """Match finished pens: zero-handle anchors, ~2° turns, sharp only at real corners.
+
+    Bezier handles were bowing off the ink. Finished paths keep the handle on the
+    anchor and stay smooth by placing the next point before the line visibly turns.
+    """
+    raw=np.asarray(contour,dtype=float).reshape(-1,2)
+    if len(raw)<3:return []
+    outside=None
+    if mask is not None:outside,_=_outward_dt(mask)
+    # Corners come from the raw outline so smoothing cannot round them off.
+    corners=_sharp_corners(raw)
+    if len(corners)<2:
+        segments=_span_segments(_smooth_closed(raw,radius=4),outside,max_out,closed=True)
+    else:
+        segments=[]
+        count=len(raw)
+        for i,(start,start_xy) in enumerate(corners):
+            end,end_xy=corners[(i+1)%len(corners)]
+            indices=np.arange(start,end+1 if end>start else end+count+1)%count
+            span=_smooth_open(raw[indices],radius=6)
+            span[0]=start_xy;span[-1]=end_xy
+            segments.extend(_span_segments(span,outside,max_out,closed=False))
+    if len(segments)<2:return []
+    nodes=[]
+    for i,(a,b,c,d) in enumerate(segments):
+        incoming=segments[i-1][2]
+        nodes.append([*a,*incoming,*b])
+    return [[round(float(v),5) for v in n] for n in nodes]
+
+
+def _square_notch_cut(mask,void_xy,bridge_xy,mouth_pad=4.):
+    """Replace a jagged ink-capped notch void with a clean rectangle.
+
+    Only called for voids that prepare_pattern_alpha already verified as grey-capped
+    positioning notches — never for arbitrary convexity defects (sleeve tips / armholes).
+    """
+    coords=np.asarray(void_xy,dtype=float).reshape(-1,2)
+    bridge=np.asarray(bridge_xy,dtype=float).reshape(-1,2)
+    if len(coords)<4 or len(bridge)<1:return mask
+    center=coords.mean(0)
+    outward=_unit(bridge.mean(0)-center);into=-outward
+    along=np.array([-into[1],into[0]])
+    depths=np.concatenate([coords,bridge])-center;depths=depths@into
+    across=(coords-center)@along
+    d_ext=float(np.percentile(depths,5));d_inn=float(np.percentile((coords-center)@into,95))
+    if d_inn-d_ext<4:return mask
+    half_w=float(max(2.5,(np.percentile(across,90)-np.percentile(across,10))/2))
+    height,width=mask.shape
+    fill=np.zeros_like(mask)
+    for x,y in np.round(np.concatenate([coords,bridge])).astype(np.int32):
+        if 0<=y<height and 0<=x<width:fill[y,x]=1
+    mask=mask.copy();mask[cv2.dilate(fill,np.ones((2,2),np.uint8))>0]=255
+    mouth=d_ext-mouth_pad
+    c0=center+into*mouth-along*half_w
+    c1=center+into*d_inn-along*half_w
+    c2=center+into*d_inn+along*half_w
+    c3=center+into*mouth+along*half_w
+    cv2.fillPoly(mask,[np.round(np.stack([c0,c1,c2,c3])).astype(np.int32).reshape(-1,1,2)],0)
+    outward_strip=np.round(np.stack([c0+outward*3,c3+outward*3,c3,c0])).astype(np.int32)
+    cv2.fillPoly(mask,[outward_strip.reshape(-1,1,2)],0)
+    return mask
+
+
+def prepare_pattern_alpha(mask,rgb=None,max_gap=3):
+    """Open ink-capped edge notches; square only those confirmed voids.
+
+    Never bridge across opaque white material. Do not reshape unrelated
+    convexity (armholes, pointed tips) — that regresses outer contours.
+    """
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    if rgb is None:return binary,0
+    curves,hierarchy=cv2.findContours(binary,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_SIMPLE)
+    if hierarchy is None:return binary,0
+    candidates=[]
+    for i,c in enumerate(curves):
+        x,y,w,h=cv2.boundingRect(c)
+        if hierarchy[0,i,3]>=0 and cv2.contourArea(c)>=12 and min(w,h)>=3 and max(w,h)<=100:
+            candidates.append((c,x,y,w,h))
+    if not candidates:return binary,0
+    solid=np.zeros_like(binary)
+    cv2.drawContours(solid,[c for i,c in enumerate(curves) if hierarchy[0,i,3]<0],-1,255,-1)
+    distance=cv2.distanceTransform(np.pad(solid,1),cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    result=binary.copy();count=0;height,width=binary.shape
+    for c,x,y,w,h in candidates:
+        local=np.zeros((h,w),np.uint8);cv2.drawContours(local,[c-[x,y]],-1,1,-1)
+        void=(local>0)&(binary[y:y+h,x:x+w]==0)
+        local_distance=distance[y+1:y+h+1,x+1:x+w+1]
+        starts=np.argwhere(void&(local_distance<=max_gap+1))
+        if not len(starts):continue
+        bridge=set()
+        for dy,dx in starts:
+            py,px=int(y+dy+1),int(x+dx+1)
+            for _ in range(max_gap+3):
+                if distance[py,px]<=0:break
+                if 0<py<=height and 0<px<=width and binary[py-1,px-1]:bridge.add((py-1,px-1))
+                neighborhood=distance[py-1:py+2,px-1:px+2]
+                # On flat edges, equally short routes must go straight through the
+                # cap instead of drifting diagonally into adjacent white material.
+                shortest=neighborhood==neighborhood.min()
+                step_cost=np.array([[2,1,2],[1,0,1],[2,1,2]])
+                row,col=np.unravel_index(np.argmin(np.where(shortest,step_cost,9)),neighborhood.shape)
+                ny,nx=py+int(row)-1,px+int(col)-1
+                if distance[ny,nx]>=distance[py,px]:break
+                py,px=ny,nx
+        if not bridge:continue
+        yy,xx=np.array(list(bridge)).T
+        if np.mean(np.mean(np.asarray(rgb)[yy,xx,:3],axis=1)<245)<.7:continue
+        result[yy,xx]=0;count+=1
+        vys,vxs=np.where(void)
+        result=_square_notch_cut(result,np.stack([vxs+x,vys+y],1),np.array([[px,py] for py,px in bridge],float))
+    return result,count
+
+
+def _bridge_small_edge_notches(mask,max_depth=24.,max_width=36.):
+    """Fill isolated tiny edge bites so pens skim past them like finished paths.
+
+    Uses morphological close to find notch pockets, then keeps periodic scallops:
+    a filled pocket with two similar neighbors is left alone.
+    """
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    kw=int(max_width)//2*2+1;kd=int(max_depth)//2*2+1
+    closed=cv2.morphologyEx(binary,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_RECT,(kw,kd)))
+    added=((closed>0)&(binary==0)).astype(np.uint8)
+    count,labels,stats,_=cv2.connectedComponentsWithStats(added)
+    pockets=[]
+    for i in range(1,count):
+        w=int(stats[i,cv2.CC_STAT_WIDTH]);h=int(stats[i,cv2.CC_STAT_HEIGHT]);area=int(stats[i,cv2.CC_STAT_AREA])
+        if area<4 or w>max_width+6 or h>max_depth+6 or area>max_width*max_depth:continue
+        cx=stats[i,cv2.CC_STAT_LEFT]+w/2;cy=stats[i,cv2.CC_STAT_TOP]+h/2
+        pockets.append((i,cx,cy,w,h))
+    result=binary.copy()
+    for i,cx,cy,w,h in pockets:
+        neighbors=0
+        for j,cx2,cy2,w2,h2 in pockets:
+            if i==j:continue
+            if (cx-cx2)**2+(cy-cy2)**2<=(max(48.,2.8*max(w,w2)))**2 and abs(h-h2)<=10 and abs(w-w2)<=14:
+                neighbors+=1
+        if neighbors>=2:continue
+        result[labels==i]=255
+    return result
+
+
+def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.):
+    """Return outer curves plus meaningful holes, excluding tiny alpha pinholes.
+
+    By default small isolated edge notches are bridged so the pen skims past them
+    (finished collar paths). Pass bridge_notches=False to keep opened notch geometry.
+    Paths are constrained not to leave the solid by more than max_out pixels.
+    """
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    if bridge_notches:binary=_bridge_small_edge_notches(binary)
+    curves,hierarchy=cv2.findContours(binary,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
+    if hierarchy is None:return []
+    paths=[]
+    for i,c in enumerate(curves):
+        if hierarchy[0,i,3]>=0 or cv2.contourArea(c)<64:continue
+        paths.append(contour_path(c,tolerance,mask=binary,max_out=max_out))
+        child=hierarchy[0,i,2]
+        minimum=max(16.,cv2.contourArea(c)*.0005)
+        while child>=0:
+            x,y,w,h=cv2.boundingRect(curves[child])
+            if cv2.contourArea(curves[child])>=minimum and min(w,h)>=6:
+                paths.append(contour_path(curves[child],tolerance,mask=binary,max_out=max_out))
+            child=hierarchy[0,child,0]
+    return [p for p in paths if len(p)>=2]
+
+
+def path_outward_error(mask,paths,padding=24):
+    """Max distance (px) that stroked cubics sit outside the solid mask."""
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    outside=cv2.distanceTransform(255-binary,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    worst=0.
+    for path in paths:
+        if len(path)<2:continue
+        for i,node in enumerate(path):
+            nxt=path[(i+1)%len(path)]
+            if len(node)<6 or len(nxt)<6:continue
+            p0=np.array(node[:2],float);p1=np.array(node[4:6],float);p2=np.array(nxt[2:4],float);p3=np.array(nxt[:2],float)
+            for t in np.linspace(0,1,20,endpoint=False):
+                u=1-t;p=u*u*u*p0+3*u*u*t*p1+3*u*t*t*p2+t*t*t*p3
+                worst=max(worst,_sample_outside(outside,p) if _sample_outside(outside,p)<1e8 else 8.)
+    return worst
+
+
+def path_boundary_error(mask,paths,padding=24):
+    """Max bidirectional distance (px) between mask contours and stroked cubic paths."""
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    target=np.zeros((binary.shape[0]+padding*2,binary.shape[1]+padding*2),np.uint8)
+    curves,hierarchy=cv2.findContours(binary,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
+    if hierarchy is None:return 0.
+    for i,c in enumerate(curves):
+        parent=hierarchy[0,i,3]
+        if parent<0:
+            if cv2.contourArea(c)>=64:cv2.drawContours(target,[c+padding],-1,255,1)
+        elif cv2.contourArea(c)>=max(16.,cv2.contourArea(curves[parent])*.0005) and min(cv2.boundingRect(c)[2:])>=6:
+            cv2.drawContours(target,[c+padding],-1,255,1)
+    traced=np.zeros_like(target)
+    for path in paths:
+        if len(path)<2:continue
+        samples=[]
+        for i,node in enumerate(path):
+            nxt=path[(i+1)%len(path)]
+            if len(node)>=6 and len(nxt)>=6:
+                p0=np.array(node[:2],float);p1=np.array(node[4:6],float);p2=np.array(nxt[2:4],float);p3=np.array(nxt[:2],float)
+                for t in np.linspace(0,1,12,endpoint=False):
+                    u=1-t;samples.append(u*u*u*p0+3*u*u*t*p1+3*u*t*t*p2+t*t*t*p3)
+            else:
+                samples.append(node[:2])
+        pts=np.rint(samples).astype(np.int32)+padding
+        if len(pts)>=2:cv2.polylines(traced,[pts],True,255,1)
+    if not target.any() or not traced.any():return 0.
+    dt=cv2.distanceTransform(255-target,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    dr=cv2.distanceTransform(255-traced,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    return float(max(dt[traced>0].max(),dr[target>0].max()))

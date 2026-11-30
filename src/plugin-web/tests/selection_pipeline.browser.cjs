@@ -1,0 +1,30 @@
+// Interaction fixtures only. Real model quality is measured in the isolated experiment.
+const assert=require('node:assert/strict');
+const {chromium}=require('C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{
+ const p=await b.newPage({viewport:{width:1500,height:1050}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:8765/');
+ await p.route('**/api/foreground',r=>r.fulfill({json:{mask:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8WQAAAAASUVORK5CYII='}}));
+ await p.setInputFiles('#file','reference/back-hoodie/source.png');await p.waitForFunction(()=>image&&!busy);
+ const masks=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1000;const x=c.getContext('2d');return[100,130].map(size=>{x.fillStyle='black';x.fillRect(0,0,1000,1000);x.fillStyle='white';x.fillRect(300,300,size,size);return c.toDataURL()})});
+ let request;await p.route('**/api/semantic/candidates',r=>{request=r.request().postDataJSON();return r.fulfill({json:{candidates:masks.map((mask,token)=>({mask,paths:[],token}))}})});
+ await p.click('#semanticTool');await p.evaluate(()=>{recognitionRange={type:'polygon',points:[[200,200],[700,200],[200,700]]};rangeSync();negative=[[700,700]]});
+ await p.evaluate(()=>semanticAsk([350,350],false));assert(request.foreground,'候选必须携带前景');assert(request.scope,'候选必须携带已有部位范围');assert.deepEqual(request.negative,[[700,700]]);
+ await p.locator('#semanticGrid button').first().click();await p.click('#semanticConfirm');await p.waitForFunction(()=>!busy&&!semanticDialog.open);
+ assert.deepEqual(await p.evaluate(()=>positive),[[350,350]],'确认候选后保留正点供精修使用');
+ const before=await p.evaluate(()=>maskURL());let refineRequest;
+ await p.route('**/api/refine',r=>{refineRequest=r.request().postDataJSON();return r.fulfill({json:{mask:masks[1],paths:[],refinement:{radius:6,changed_pixels:6900}}})});
+ await p.click('#refineSelection');await p.waitForFunction(()=>semanticDialog.open&&!busy);
+ assert.equal(await p.evaluate(()=>maskURL()),before,'精修只能预览，不能直接覆盖');assert.deepEqual(refineRequest.positive,[[350,350]]);assert(refineRequest.scope);assert(refineRequest.foreground);
+ assert.equal(await p.locator('#semanticGrid button').count(),2);await p.click('#semanticClose');assert.equal(await p.evaluate(()=>maskURL()),before);
+ await p.click('#refineSelection');await p.waitForFunction(()=>semanticDialog.open&&!busy);await p.locator('#semanticGrid button').nth(1).click();await p.click('#semanticConfirm');await p.waitForFunction(()=>!busy&&!semanticDialog.open);
+ assert.equal(await p.evaluate(()=>currentPixels().data[(420*1000+350)*4+3]),255,'精修确认后替换选区');await p.evaluate(()=>$('undo').onclick());assert.equal(await p.evaluate(()=>maskURL()),before,'撤销恢复精修前选区');
+ await p.click('#refineSelection');await p.waitForFunction(()=>semanticDialog.open&&!busy);await p.locator('#semanticGrid button').first().click();const appHistory=await p.evaluate(()=>history.length);await p.click('#semanticConfirm');await p.waitForFunction(()=>!semanticDialog.open);assert.equal(await p.evaluate(()=>history.length),appHistory,'选择原选区不增加撤销记录');
+ await p.evaluate(()=>semanticAsk([350,350],false));await p.locator('#semanticGrid button').first().click();await p.evaluate(()=>{foreground=null});await p.click('#semanticConfirm');assert.equal(await p.evaluate(()=>maskURL()),before,'前景变化后不应用旧结果');await p.click('#semanticClose');
+ const partial=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');x.fillStyle='rgba(255,255,255,0.5)';x.fillRect(0,0,20,20);const rgba=c.toDataURL();x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,20,20);return {rgba,mask:c.toDataURL()}});
+ await p.unroute('**/api/foreground');await p.route('**/api/foreground',r=>r.fulfill({json:{mask:partial.mask,source_alpha:true}}));await p.evaluate(url=>loadImage(url),partial.rgba);
+ assert.equal(await p.evaluate(()=>cutout.getContext('2d').getImageData(10,10,1,1).data[3]),128,'原生alpha不能与自身再次相乘');
+ await p.evaluate(()=>rebuildCutout());assert.equal(await p.evaluate(()=>cutout.getContext('2d').getImageData(10,10,1,1).data[3]),128,'恢复工程/完成背景修正也不能重复相乘alpha');
+ await p.evaluate(async()=>{const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,20,20);await setMask(c.toDataURL());const pixels=currentPixels();pixels.data[(1*20+1)*4+3]=64;mc.putImageData(pixels,0,0);positive=[[10,10]];negative=[[1,1]];recognitionRange=null});
+ const partialBase=await p.evaluate(()=>maskURL());await p.unroute('**/api/refine');await p.route('**/api/refine',r=>r.fulfill({json:{mask:partialBase,paths:[],refinement:{radius:2}}}));await p.click('#refineSelection');await p.waitForFunction(()=>semanticDialog.open&&!busy);await p.locator('#semanticGrid button').nth(1).click();await p.click('#semanticConfirm');await p.waitForFunction(()=>!busy&&!semanticDialog.open);assert.equal(await p.evaluate(()=>currentPixels().data[(10*20+10)*4+3]),128,'精修预览与确认保留半透明蒙版强度');assert.deepEqual(await p.evaluate(()=>negative),[[1,1]],'alpha64仍属于未选区，精修确认不能丢失其负提示');
+ await p.evaluate(()=>{$('preview').checked=true;render()});assert.equal(await p.evaluate(()=>ctx.getImageData(15,15,1,1).data[3]),128,'仅看抠图也应保留原生透明度，不能再次相乘');assert.deepEqual(errors,[]);console.log('PASS candidate constraints/prompts; refine preview/cancel/confirm/undo; stale foreground; PNG alpha');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

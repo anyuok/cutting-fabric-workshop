@@ -3,45 +3,520 @@ info:
   title: "裁片工坊插件 V2 API"
   version: "0.1.0"
   description: >
-    本插件接口契约。字段、状态与错误码以此文件为准；
-    权限与入口以 manifest.yaml 为准；平台契约见 contracts/platform/。
+    裁片原件、光栅选区、可编辑闭合路径、质量检查与人工确认的最小契约。
+    字段、状态与错误码以本文件为准；权限与入口以 manifest.yaml 为准；
+    平台错误码来源为 contracts/platform/errors.json。
 servers:
   - url: /api/v1/tailoring-clothes
 paths:
-  /items:
-    get:
-      summary: 示例查询接口（待按 PRD 替换）
-      operationId: listItems
+  /workspaces:
+    post:
+      summary: 上传未处理原件并创建工作区
+      operationId: createWorkspace
+      description: >
+        仅接收 PSD 分层文件或服装效果图，保留调用方声明且经校验的输入类型。
+        文件非法、过大或不可解析时返回 VALIDATION_FAILED，且不得产生工作区或已确认结果。
+        以租户上下文和 Idempotency-Key 去重：同键同请求返回首次成功结果，
+        同键不同请求返回 IDEMPOTENCY_CONFLICT。
+      security:
+        - platformSession: [pattern:write]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [inputType, file]
+              properties:
+                inputType:
+                  $ref: '#/components/schemas/InputType'
+                file:
+                  type: string
+                  format: binary
+                  description: 未处理原件；不得传 base64 内容或本地文件路径。
       responses:
-        '200':
-          description: 查询成功
+        '201':
+          description: 原件校验通过，工作区已创建，可进入后续人工流程
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Item'
-        '401':
-          description: 平台会话失效，交给平台会话流程
-        '403':
-          description: 无权限
-        '428':
-          description: 需补充授权，交给平台 ERP 补授权流程
+                $ref: '#/components/schemas/Workspace'
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/SessionExpired' }
+        '403': { $ref: '#/components/responses/PluginPermissionDenied' }
+        '409': { $ref: '#/components/responses/WriteConflict' }
+        '428': { $ref: '#/components/responses/ErpReauthRequired' }
+  /workspaces/{workspaceId}/parts/{partId}/selection:
+    put:
+      summary: 保存光栅选区
+      operationId: putRasterSelection
+      description: >
+        单独保存候选或手工圈选形成的光栅掩码，不写入钢笔路径，也不改变已确认结果。
+        候选失败、超时或未通过许可时，调用方仍可用 MANUAL 来源保存选区。
+        以租户上下文和 Idempotency-Key 去重：同键同请求返回首次成功结果，
+        同键不同请求返回 IDEMPOTENCY_CONFLICT；不允许的状态迁移返回 STATE_CONFLICT。
+      security:
+        - platformSession: [pattern:write]
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PartId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutRasterSelectionRequest'
+      responses:
+        '200':
+          description: 光栅选区已保存，已确认结果保持不变
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RasterSelection'
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/SessionExpired' }
+        '403': { $ref: '#/components/responses/PluginPermissionDenied' }
+        '404': { $ref: '#/components/responses/ResourceNotFound' }
+        '409': { $ref: '#/components/responses/WriteConflict' }
+        '428': { $ref: '#/components/responses/ErpReauthRequired' }
+  /workspaces/{workspaceId}/parts/{partId}/path:
+    put:
+      summary: 保存可编辑闭合路径
+      operationId: putEditablePath
+      description: >
+        单独保存钢笔路径，不写入光栅选区，也不改变已确认结果。
+        相邻部位的重合边界通过 sharedEdgeId 引用同一条共享边；禁止复制成两条独立边。
+        以租户上下文和 Idempotency-Key 去重：同键同请求返回首次成功结果，
+        同键不同请求返回 IDEMPOTENCY_CONFLICT；不允许的状态迁移返回 STATE_CONFLICT。
+      security:
+        - platformSession: [pattern:write]
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PartId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutEditablePathRequest'
+      responses:
+        '200':
+          description: 可编辑路径已保存，已确认结果保持不变
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EditablePath'
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/SessionExpired' }
+        '403': { $ref: '#/components/responses/PluginPermissionDenied' }
+        '404': { $ref: '#/components/responses/ResourceNotFound' }
+        '409': { $ref: '#/components/responses/WriteConflict' }
+        '428': { $ref: '#/components/responses/ErpReauthRequired' }
+  /workspaces/{workspaceId}/quality-checks:
+    post:
+      summary: 检查路径质量
+      operationId: createQualityCheck
+      description: >
+        检查闭合、曲线连续、直线段、角点、节点数和未共用边，不定义毫米公差。
+        检查只产生报告，不改变光栅选区、路径或已确认结果。
+        以租户上下文和 Idempotency-Key 去重：同键同请求返回首次成功结果，
+        同键不同请求返回 IDEMPOTENCY_CONFLICT。
+      security:
+        - platformSession: [pattern:write]
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [partIds]
+              properties:
+                partIds:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { type: string, minLength: 1 }
+      responses:
+        '201':
+          description: 检查报告已生成，无确认副作用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityReport'
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/SessionExpired' }
+        '403': { $ref: '#/components/responses/PluginPermissionDenied' }
+        '404': { $ref: '#/components/responses/ResourceNotFound' }
+        '409': { $ref: '#/components/responses/WriteConflict' }
+        '428': { $ref: '#/components/responses/ErpReauthRequired' }
+  /workspaces/{workspaceId}/confirmations:
+    post:
+      summary: 显式确认可导出结果
+      operationId: createConfirmation
+      description: >
+        只有本操作可改变工作区的可导出确认结果。确认固定指定版本的光栅选区与闭合路径；
+        后续手工圈选、修边或候选变化不得覆盖该确认快照。
+        以租户上下文和 Idempotency-Key 去重：同键同请求返回首次成功结果，
+        同键不同请求返回 IDEMPOTENCY_CONFLICT；版本或状态已变化返回 STATE_CONFLICT。
+      security:
+        - platformSession: [pattern:write]
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConfirmationRequest'
+      responses:
+        '201':
+          description: 人工确认快照已创建，并成为当前可导出结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Confirmation'
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/SessionExpired' }
+        '403': { $ref: '#/components/responses/PluginPermissionDenied' }
+        '404': { $ref: '#/components/responses/ResourceNotFound' }
+        '409': { $ref: '#/components/responses/WriteConflict' }
+        '428': { $ref: '#/components/responses/ErpReauthRequired' }
+  /workspaces/{workspaceId}/exports:
+    post:
+      summary: 从确认结果生成裁片排料图
+      operationId: createLayoutExport
+      description: >
+        仅从指定人工确认快照生成裁片排料图，并由程序生成缝份虚线、布纹线和刀口。
+        输出不是训练样本。以租户上下文和 Idempotency-Key 去重：同键同请求返回首次成功结果，
+        同键不同请求返回 IDEMPOTENCY_CONFLICT；确认快照不可导出时返回 STATE_CONFLICT。
+      security:
+        - platformSession: [pattern:write]
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirmationId]
+              properties:
+                confirmationId: { type: string, minLength: 1 }
+      responses:
+        '201':
+          description: 裁片排料图导出资源已生成
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayoutExport'
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/SessionExpired' }
+        '403': { $ref: '#/components/responses/PluginPermissionDenied' }
+        '404': { $ref: '#/components/responses/ResourceNotFound' }
+        '409': { $ref: '#/components/responses/WriteConflict' }
+        '428': { $ref: '#/components/responses/ErpReauthRequired' }
 components:
+  securitySchemes:
+    platformSession:
+      type: oauth2
+      description: 平台注入并校验的会话与权限上下文；插件不得信任客户端自报租户。
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /oauth/token
+          scopes:
+            pattern:read: 查看裁片工作区
+            pattern:write: 编辑、确认和导出裁片
+  parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1 }
+    PartId:
+      name: partId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >
+        调用方为一次业务意图生成的不透明唯一键。作用域为可信租户上下文加当前操作；
+        同键同请求重放返回首次成功结果，同键不同请求返回 IDEMPOTENCY_CONFLICT。
+        保留时长见 TODO:Q7:待确认。
+      schema: { type: string, minLength: 1, maxLength: 128 }
   schemas:
-    Item:
+    InputType:
+      type: string
+      enum: [PSD, EFFECT_IMAGE]
+    Workspace:
       type: object
-      required:
-        - id
+      additionalProperties: false
+      required: [id, inputType, inputState, confirmedResult]
       properties:
-        id:
+        id: { type: string }
+        inputType: { $ref: '#/components/schemas/InputType' }
+        inputState:
           type: string
-          description: 资源 ID
-        name:
+          enum: [ACCEPTED]
+        confirmedResult:
+          oneOf:
+            - { $ref: '#/components/schemas/Confirmation' }
+            - { type: 'null' }
+    PutRasterSelectionRequest:
+      type: object
+      additionalProperties: false
+      required: [source, mask]
+      properties:
+        source:
           type: string
-        status:
+          enum: [CANDIDATE, MANUAL]
+        mask:
+          $ref: '#/components/schemas/RasterMask'
+    RasterMask:
+      type: object
+      additionalProperties: false
+      required: [width, height, encoding, data]
+      properties:
+        width: { type: integer, minimum: 1 }
+        height: { type: integer, minimum: 1 }
+        encoding:
           type: string
-          description: 状态语义在契约中定义，不在页面重复
+          enum: [RLE]
+        data:
+          type: array
+          description: 行优先的游程长度；契约不接收 base64 图片体。
+          minItems: 1
+          items: { type: integer, minimum: 0 }
+    RasterSelection:
+      type: object
+      additionalProperties: false
+      required: [id, partId, version, source, mask]
+      properties:
+        id: { type: string }
+        partId: { type: string }
+        version: { type: integer, minimum: 1 }
+        source: { type: string, enum: [CANDIDATE, MANUAL] }
+        mask: { $ref: '#/components/schemas/RasterMask' }
+    PutEditablePathRequest:
+      type: object
+      additionalProperties: false
+      required: [closed, segments]
+      properties:
+        closed: { type: boolean, const: true }
+        segments:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/PathSegment' }
+    EditablePath:
+      type: object
+      additionalProperties: false
+      required: [id, partId, version, closed, segments]
+      properties:
+        id: { type: string }
+        partId: { type: string }
+        version: { type: integer, minimum: 1 }
+        closed: { type: boolean, const: true }
+        segments:
+          type: array
+          items: { $ref: '#/components/schemas/PathSegment' }
+    PathSegment:
+      type: object
+      additionalProperties: false
+      required: [id, kind, nodes]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [LINE, BEZIER] }
+        sharedEdgeId:
+          type: [string, 'null']
+          description: 相邻部位重合边必须引用同一共享边标识；非共享边为 null。
+        nodes:
+          type: array
+          minItems: 2
+          items: { $ref: '#/components/schemas/PathNode' }
+    PathNode:
+      type: object
+      additionalProperties: false
+      required: [x, y, corner]
+      properties:
+        x: { type: number }
+        y: { type: number }
+        corner: { type: boolean }
+        controlIn: { $ref: '#/components/schemas/Point' }
+        controlOut: { $ref: '#/components/schemas/Point' }
+    Point:
+      type: object
+      additionalProperties: false
+      required: [x, y]
+      properties:
+        x: { type: number }
+        y: { type: number }
+    QualityReport:
+      type: object
+      additionalProperties: false
+      required: [id, checks, unsharedEdges]
+      properties:
+        id: { type: string }
+        checks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [partId, kind, passed]
+            properties:
+              partId: { type: string }
+              kind:
+                type: string
+                enum: [CLOSED, CURVE_CONTINUITY, STRAIGHT_SEGMENT, CORNER, NODE_COUNT]
+              passed: { type: boolean }
+        unsharedEdges:
+          type: array
+          description: 应共用但未引用同一 sharedEdgeId 的边。
+          items:
+            type: object
+            additionalProperties: false
+            required: [partId, segmentId, adjacentPartId, adjacentSegmentId]
+            properties:
+              partId: { type: string }
+              segmentId: { type: string }
+              adjacentPartId: { type: string }
+              adjacentSegmentId: { type: string }
+    CreateConfirmationRequest:
+      type: object
+      additionalProperties: false
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [partId, selectionId, selectionVersion, pathId, pathVersion]
+            properties:
+              partId: { type: string }
+              selectionId: { type: string }
+              selectionVersion: { type: integer, minimum: 1 }
+              pathId: { type: string }
+              pathVersion: { type: integer, minimum: 1 }
+    Confirmation:
+      type: object
+      additionalProperties: false
+      required: [id, parts, confirmedAt]
+      properties:
+        id: { type: string }
+        parts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [partId, selectionId, selectionVersion, pathId, pathVersion]
+            properties:
+              partId: { type: string }
+              selectionId: { type: string }
+              selectionVersion: { type: integer }
+              pathId: { type: string }
+              pathVersion: { type: integer }
+        confirmedAt: { type: string, format: date-time }
+    LayoutExport:
+      type: object
+      additionalProperties: false
+      required: [id, confirmationId, artifactType, generatedMarks]
+      properties:
+        id: { type: string }
+        confirmationId: { type: string }
+        artifactType: { type: string, const: LAYOUT_IMAGE }
+        generatedMarks:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [SEAM_ALLOWANCE_DASH, GRAINLINE, NOTCH]
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [code, message, data, requestId]
+      properties:
+        code:
+          type: string
+          enum:
+            - VALIDATION_FAILED
+            - SESSION_EXPIRED
+            - PLUGIN_PERMISSION_DENIED
+            - ERP_REAUTH_REQUIRED
+            - RESOURCE_NOT_FOUND
+            - IDEMPOTENCY_CONFLICT
+            - STATE_CONFLICT
+        message: { type: string }
+        data: { type: [object, 'null'] }
+        requestId: { type: string }
+  responses:
+    ValidationFailed:
+      description: 输入、文件大小、格式或可解析性校验失败；code 固定为 VALIDATION_FAILED，message 应能定位失败原因
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties: { code: { const: VALIDATION_FAILED } }
+    SessionExpired:
+      description: 平台会话失效；code 固定为 SESSION_EXPIRED，必须原样返回给平台，不得由插件吞掉或自行跳转登录
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties: { code: { const: SESSION_EXPIRED } }
+    PluginPermissionDenied:
+      description: 插件权限不足；code 固定为 PLUGIN_PERMISSION_DENIED，必须原样返回给平台，不得由插件吞掉或自行跳转登录
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties: { code: { const: PLUGIN_PERMISSION_DENIED } }
+    ResourceNotFound:
+      description: 工作区、部位、选区、路径或确认快照不存在；code 固定为 RESOURCE_NOT_FOUND
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties: { code: { const: RESOURCE_NOT_FOUND } }
+    WriteConflict:
+      description: code 为 IDEMPOTENCY_CONFLICT 或 STATE_CONFLICT
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties:
+                  code: { enum: [IDEMPOTENCY_CONFLICT, STATE_CONFLICT] }
+    ErpReauthRequired:
+      description: 平台要求 ERP 补授权；code 固定为 ERP_REAUTH_REQUIRED，必须原样返回给平台，不得由插件吞掉或自行跳转登录
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ErrorEnvelope'
+              - type: object
+                properties: { code: { const: ERP_REAUTH_REQUIRED } }

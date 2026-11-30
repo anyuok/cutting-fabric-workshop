@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{
+ const p=await b.newPage({viewport:{width:1600,height:1050}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto('http://127.0.0.1:8765/');
+ const input=process.env.PSD_AUTO_SOURCE;assert(input,'Set PSD_AUTO_SOURCE to the original PSD');
+ const response=p.waitForResponse(r=>r.url().endsWith('/api/psd/import'),{timeout:120000});
+ await p.setInputFiles('#psdRegionsFile',input);const result=await(await response).json();assert.equal(result.regions.length,14);assert.equal(result.auto_count,14);
+ await p.waitForFunction(()=>image&&!busy&&importedPsd?.regions.length===14,null,{timeout:120000});
+ const original=await p.evaluate(async()=>{const r=importedPsd.regions[0];await selectPsdRegion(r);return JSON.stringify(paths)});
+ await p.evaluate(async()=>await selectPsdRegion(importedPsd.regions[0]));
+ assert.equal(await p.evaluate(()=>JSON.stringify(paths)),original,'Repeated keep must retain original Bezier paths');
+ await p.evaluate(async()=>{await selectPsdRegion(importedPsd.regions[1]);await selectPsdRegion(importedPsd.regions[1],'remove')});
+ assert.equal(await p.evaluate(()=>JSON.stringify(paths)),original,'Removing another piece must retain first piece curves');
+ await p.evaluate(()=>$('clear').click());
+ await p.locator('[data-tool="seamPoint"]').first().click();
+ const click=await p.evaluate(()=>{const region=importedPsd.regions[0],shape=new Path2D();for(const c of region.paths)drawPath(shape,c);let minX=Math.min(...region.paths[0].map(n=>n[0])),maxX=Math.max(...region.paths[0].map(n=>n[0])),minY=Math.min(...region.paths[0].map(n=>n[1])),maxY=Math.max(...region.paths[0].map(n=>n[1]));const x=(minX+maxX)/2,y=(minY+maxY)/2;if(!ctx.isPointInPath(shape,x,y,'evenodd'))throw Error('Test point outside piece');const rect=canvas.getBoundingClientRect();return{x:rect.left+x*zoom,y:rect.top+y*zoom}});
+ await p.mouse.click(click.x,click.y);await p.waitForFunction(()=>!busy&&paths.length>0,null,{timeout:30000});
+ assert.equal(await p.evaluate(()=>JSON.stringify(paths)),original,'Normal keep tool must use known PSD paths');
+ await p.locator('[data-tool="node"]').first().click();
+ const start=await p.evaluate(()=>({node:paths[0][0].slice(),screen:{x:canvas.getBoundingClientRect().left+paths[0][0][0]*zoom,y:canvas.getBoundingClientRect().top+paths[0][0][1]*zoom},zoom}));
+ await p.mouse.move(start.screen.x,start.screen.y);await p.mouse.down();await p.mouse.move(start.screen.x+8,start.screen.y+6,{steps:4});await p.mouse.up();
+ assert.notEqual(await p.evaluate(()=>JSON.stringify(paths[0][0])),JSON.stringify(start.node),'Anchor drag must edit geometry');
+ await p.evaluate(()=>commit());assert.equal(await p.evaluate(()=>pieces.length),1);
+ const download=p.waitForEvent('download',{timeout:120000});await p.click('#psd');const file=await download;assert(file.suggestedFilename().endsWith('.psd'));
+ await file.saveAs(path.resolve('local_data/validation/2026-11-18-psd-auto/browser-export.psd'));
+ await p.screenshot({path:'local_data/validation/2026-11-18-psd-auto/browser.png'});assert.deepEqual(errors,[]);
+ console.log('PASS: real PSD import, 14 auto pieces, duplicate keep, combined removal, keep-tool click, anchor editing, PSD export, no JS errors');
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),G=require('../app/range_edit_geometry.js'),R=require('../app/range_geometry.js');
+const nodes=[[100,100,100,100,160,180],[300,100],[300,300],[100,300]];
+const points=G.flatten(nodes);
+assert(R.valid(points)&&points.length<=512,'曲线范围必须成为有效、有界的采样多边形');
+assert(!R.contains(points,[180,110]),'点内判断必须按曲线弯曲边界，而非锚点直线');
+assert(R.contains(points,[180,200]));
+const hit=G.nearest(nodes,[200,300]);assert(hit&&hit.index===2&&hit.distance<.01,'能找到闭合边线上的插点位置');
+assert(G.validNodes(nodes,400,400));assert(!G.validNodes([[NaN,0],[1,0],[0,1]],400,400));
+const straight=G.flatten([[0,0],[100,0],[100,100],[0,100]]);assert.equal(straight.length,4,'直线范围不增加无用节点');
+assert(G.flatten([[100,100,100,100,160,40],[100,100,160,100,100,100],[200,200],[100,200]]).some(p=>p[0]>110&&p[1]<100),'同位置端点的曲线也不能被当作直线丢弃');
+console.log('PASS: editable curve flattening, containment, closed edge hit and node validation');

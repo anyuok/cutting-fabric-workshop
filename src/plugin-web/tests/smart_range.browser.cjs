@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{
+ const p=await b.newPage({viewport:{width:1700,height:1150}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto('http://127.0.0.1:8765/');await p.setInputFiles('#file','local_data/uploads/d31b794f3c2348949fd8e456431f2a8b/image.bin');await p.waitForFunction(()=>image&&!busy,null,{timeout:90000});
+ async function click(x,y){const pt=await p.evaluate(([x,y])=>{const r=canvas.getBoundingClientRect();return[r.left+x*zoom,r.top+y*zoom]},[x,y]);await p.mouse.click(...pt);await p.waitForFunction(()=>!busy)}
+ const blank=await p.evaluate(()=>maskURL());
+ await p.click('#smartRangeTool');await click(485,210);
+ const locked=await p.evaluate(()=>({range:recognitionRange,tool,mask:maskURL(),inside:rangeHas([485,210]),outside:rangeHas([335,250]),hood:rangeHas([500,40])}));
+ assert.equal(locked.range.type,'polygon');assert.equal(locked.tool,'seamPoint');assert(locked.inside&&!locked.outside&&!locked.hood);assert.equal(locked.mask,blank,'锁定范围不能直接生成或覆盖裁片蒙版');assert(locked.range.points.length<=64);
+ await p.screenshot({path:'reference/panel-review/smart-range-locked.png'});
+ await p.click('[data-tool=box]');const vertex=locked.range.points[0],screen=await p.evaluate(([x,y])=>{const r=canvas.getBoundingClientRect();return[r.left+x*zoom,r.top+y*zoom,zoom]},vertex);
+ await p.mouse.move(screen[0],screen[1]);await p.mouse.down();await p.mouse.move(screen[0]+5*screen[2],screen[1],{steps:3});await p.mouse.up();
+ assert(Math.abs((await p.evaluate(()=>recognitionRange.points[0][0]))-vertex[0]-5)<.1,'自动范围应能拖顶点修改');await p.evaluate(()=>$('undo').onclick());assert.deepEqual(await p.evaluate(()=>recognitionRange),locked.range);
+ await p.click('[data-tool=seamPoint]');
+ await click(335,250);assert.equal(await p.evaluate(()=>maskURL()),blank,'锁定后范围外不能起笔');
+ await p.evaluate(()=>$('undo').onclick());assert.equal(await p.evaluate(()=>recognitionRange),null,'撤销应恢复范围');
+ await p.evaluate(()=>{recognitionRange={type:'rect',points:RangeGeometry.rectangle([0,500,150,700])};rangeSync();render()});
+ await p.click('#smartRangeTool');await click(485,210);assert(await p.evaluate(()=>rangeHas([485,210])),'智能范围可替换旧范围，即使新点在旧范围外');
+ const scope=await p.evaluate(()=>structuredClone(recognitionRange));
+ await p.click('#smartRangeTool');await click(50,50);assert.deepEqual(await p.evaluate(()=>recognitionRange),scope,'识别失败不能破坏原范围');assert.equal(await p.evaluate(()=>maskURL()),blank);
+ await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>tool),'seamPoint');
+ await click(485,210);const selected=await p.evaluate(()=>maskURL());assert.notEqual(selected,blank,'锁定之后再保留应生成衣片');
+ const quality=await p.evaluate(async target=>{const c=document.createElement('canvas');c.width=c.height=1000;const x=c.getContext('2d');x.drawImage(await bitmap(target),0,0);const t=x.getImageData(0,0,1000,1000).data,d=currentPixels().data;let intersection=0,union=0;for(let i=0;i<1000000;i++){const a=d[i*4+3]>127,b=t[i*4]>127;if(a&&b)intersection++;if(a||b)union++}return intersection/union},'data:image/png;base64,'+fs.readFileSync('reference/panel-review/user-target.png').toString('base64'));
+ assert(quality>.8,'范围内的保留应接近衣身参考范围');await p.screenshot({path:'reference/panel-review/smart-range-retained.png'});
+ await p.click('#cancelBox');assert.equal(await p.evaluate(()=>recognitionRange),null);assert.equal(await p.evaluate(()=>maskURL()),selected,'取消范围要保留选区');
+ await p.evaluate(()=>$('undo').onclick());assert.deepEqual(await p.evaluate(()=>recognitionRange),scope);assert.equal(await p.evaluate(()=>maskURL()),selected);
+ const savedEvent=p.waitForEvent('download');await p.click('#save');const saved=await savedEvent;await saved.saveAs('reference/panel-review/smart-range-project.json');
+ await p.click('#cancelBox');await p.setInputFiles('#projectFile','reference/panel-review/smart-range-project.json');await p.waitForFunction(()=>!busy&&recognitionRange?.type==='polygon');assert.deepEqual(await p.evaluate(()=>recognitionRange),scope);assert.equal(await p.evaluate(()=>maskURL()),selected,'工程恢复应包含范围和裁片蒙版');
+ assert.deepEqual(errors,[]);console.log('PASS: smart range then retain, outside protection, replace, undo and cancel; IoU',quality);
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

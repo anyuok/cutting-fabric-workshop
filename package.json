@@ -13,7 +13,8 @@
     "sync:agents": "node scripts/sync-agent-assets.mjs",
     "validate:manifest": "node scripts/validate-manifest.mjs",
     "check:materials": "node scripts/check-release-materials.mjs --allow-todo",
-    "tenant:smoke": "node scripts/tenant-boundary.mjs"
+    "tenant:smoke": "node scripts/tenant-boundary.mjs",
+    "progress:report": "node scripts/generate-progress-dashboard.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
