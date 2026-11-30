@@ -17,7 +17,7 @@ def _smooth_closed(points,radius=2):
     return np.mean(points[(np.arange(n)[:,None]+idx)%n],axis=1)
 
 
-def _smooth_open(points,radius=3):
+def _smooth_open(points,radius=3,endpoint_guard=0):
     """Smooth one edge without pulling its corner endpoints."""
     points=np.asarray(points,dtype=float)
     n=len(points)
@@ -26,6 +26,10 @@ def _smooth_open(points,radius=3):
     for i in range(n):
         out[i]=points[max(0,i-radius):min(n,i+radius+1)].mean(0)
     out[0]=points[0];out[-1]=points[-1]
+    guard=min(int(endpoint_guard),max(0,(n-1)//2))
+    if guard:
+        out[:guard+1]=points[:guard+1]
+        out[-guard-1:]=points[-guard-1:]
     return out
 
 
@@ -188,6 +192,104 @@ def _sharp_corners(points):
     return deduped
 
 
+def _drop_short_corner_folds(corners,orientation):
+    """Ignore a narrow four-corner inward fold between two long edge runs."""
+    corners=list(corners)
+    if len(corners)<6:return corners,set()
+    remove=set()
+    fold_spans=set()
+    count=len(corners)
+    for i in range(count):
+        ids=[(i+j)%count for j in range(-1,5)]
+        before,p0,p1,p2,p3,after=[np.asarray(corners[j][1],float) for j in ids]
+        lengths=[float(np.linalg.norm(v)) for v in (p0-before,p1-p0,p2-p1,p3-p2,after-p3)]
+        mouth=float(np.linalg.norm(p3-p0))
+        if lengths[0]<100 or lengths[4]<100:continue
+        if not (8<=lengths[1]<=30 and lengths[2]<=15 and 8<=lengths[3]<=30 and mouth<=15):continue
+        _,depth=_sideways(np.stack([p0,p1,p2,p3]),p0,p3)
+        if depth<8:continue
+        chord=p3-p0;side=p1-p0
+        cross=float(chord[0]*side[1]-chord[1]*side[0])
+        # cv2 outer contours run clockwise here. Only a detour toward the solid
+        # interior has the same sign as the oriented contour area; the opposite
+        # sign is a real outward tab whose corners must remain.
+        if cross*orientation<=0:continue
+        remove.update((ids[2],ids[3]))
+        fold_spans.add((corners[ids[1]][0],corners[ids[4]][0]))
+    return [corner for index,corner in enumerate(corners) if index not in remove],fold_spans
+
+
+def _collapse_narrow_inward_valleys(corners,orientation,raw_count,max_width=100.,min_flank=500.):
+    """Turn a narrow flat at the bottom of a long V into one sharp anchor."""
+    corners=list(corners)
+    if len(corners)<4:return corners
+    collapsed=[];index=0
+    while index<len(corners):
+        nxt=index+1
+        if nxt>=len(corners):
+            collapsed.append(corners[index]);break
+        before=np.asarray(corners[index-1][1],float)
+        p0=np.asarray(corners[index][1],float)
+        p1=np.asarray(corners[nxt][1],float)
+        after=np.asarray(corners[(nxt+1)%len(corners)][1],float)
+        short=p1-p0;incoming=p0-before;outgoing=after-p1
+        cross0=float(incoming[0]*short[1]-incoming[1]*short[0])
+        cross1=float(short[0]*outgoing[1]-short[1]*outgoing[0])
+        inward=cross0*orientation<0 and cross1*orientation<0
+        if (inward and np.linalg.norm(short)<=max_width and
+                np.linalg.norm(incoming)>=min_flank and np.linalg.norm(outgoing)>=min_flank):
+            start=int(corners[index][0]);end=int(corners[nxt][0])
+            span=(end-start)%raw_count
+            middle=(start+span//2)%raw_count
+            collapsed.append((middle,(p0+p1)/2))
+            index+=2
+        else:
+            collapsed.append(corners[index]);index+=1
+    return collapsed
+
+
+def _collapse_narrow_valley_outline(raw,max_width=100.,min_flank=500.):
+    """Remove the short flat raster run before fitting a long narrow V."""
+    raw=np.asarray(raw,float)
+    corners=_sharp_corners(raw)
+    if len(corners)<4:return raw
+    orientation=float(cv2.contourArea(raw.astype(np.float32),oriented=True))
+    for index in range(len(corners)-1):
+        start,p0=corners[index];end,p1=corners[index+1]
+        before=np.asarray(corners[index-1][1],float)
+        after=np.asarray(corners[(index+2)%len(corners)][1],float)
+        short=p1-p0;incoming=p0-before;outgoing=after-p1
+        cross0=float(incoming[0]*short[1]-incoming[1]*short[0])
+        cross1=float(short[0]*outgoing[1]-short[1]*outgoing[0])
+        if (cross0*orientation<0 and cross1*orientation<0 and
+                np.linalg.norm(short)<=max_width and
+                np.linalg.norm(incoming)>=min_flank and np.linalg.norm(outgoing)>=min_flank):
+            midpoint=(np.asarray(p0,float)+np.asarray(p1,float))/2
+            return np.concatenate([raw[:start],midpoint[None,:],raw[end+1:]],axis=0)
+    return raw
+
+
+def _drop_terminal_corner_stubs(segments,max_length=15.):
+    """Merge a tiny terminal fragment into its incoming run before a long true edge."""
+    segments=list(segments)
+    if len(segments)<3:return segments
+    out=[];count=len(segments)
+    for i,segment in enumerate(segments):
+        a,b,c,d=segment
+        prev=segments[(i-1)%count];nxt=segments[(i+1)%count]
+        length=float(np.linalg.norm(d-a));prev_length=float(np.linalg.norm(prev[3]-prev[0]))
+        next_length=float(np.linalg.norm(nxt[3]-nxt[0]))
+        incoming=float(_unit(a-prev[0])@_unit(d-a))
+        corner=float(_unit(d-a)@_unit(nxt[3]-nxt[0]))
+        if length<=max_length and prev_length>max_length and next_length>100 and incoming>=.95 and corner<.5:
+            if out:
+                pa,_,_,_=out[-1]
+                out[-1]=(pa,pa.copy(),np.asarray(d).copy(),np.asarray(d).copy())
+            continue
+        out.append(segment)
+    return out
+
+
 def _polyline_keep(points,max_err=0.6,max_turn=0.999):
     """Anchors of a finished pen: zero-handle chords, turn about 2°, stay within max_err of the outline."""
     points=np.asarray(points,float)
@@ -228,11 +330,15 @@ def _simplify(points,closed,epsilon=0.35):
     """Drop stair noise. epsilon is the max distance from the pen to this outline."""
     points=np.asarray(points,np.float32)
     if len(points)<3:return np.asarray(points,float)
-    poly=cv2.approxPolyDP(points,epsilon,closed).reshape(-1,2)
-    return np.asarray(poly,float)
+    # Open spans may coalesce raster stairs up to the same 0.85px limit used by
+    # _span_segments. Measure against the original span, not an intermediate
+    # epsilon=.35 polyline, so a real bow above the straight gate stays curved.
+    if not closed:
+        return _polyline_keep(points,max_err=.85,max_turn=-1.)
+    return np.asarray(cv2.approxPolyDP(points,epsilon,closed).reshape(-1,2),float)
 
 
-def _span_segments(span,outside,max_out,closed=False):
+def _span_segments(span,outside,max_out,closed=False,refine_err=None):
     span=np.asarray(span,float)
     if len(span)<2:return []
     if not closed:
@@ -240,11 +346,29 @@ def _span_segments(span,outside,max_out,closed=False):
         arc=float(np.linalg.norm(np.diff(span,axis=0),axis=1).sum())
         chord_len=float(np.linalg.norm(span[-1]-span[0]))
         # Straight side, including a 1px stair after smoothing. A real bow fails this.
-        if bulge<=0.85 and arc<=chord_len*1.02+1.5:
+        # Outer-ink refinement must not tighten this gate: a 0.49px stair still collapses.
+        if bulge<=.85 and arc<=chord_len*1.02+1.5:
             chord=(span[0],span[0].copy(),span[-1],span[-1].copy())
             if outside is None or not _segment_escapes(outside,*chord,max_out=max(max_out,1.)):
                 return [chord]
-        return _chord_segments(_simplify(span,False),False)
+        simplified=_simplify(span,False)
+        if refine_err is not None:
+            simplified=_polyline_keep(span,max_err=refine_err,max_turn=-1.)
+        segments=_chord_segments(simplified,False)
+        if outside is not None and len(segments)==1:
+            # The straight-span candidate may have been rejected because its chord
+            # leaves the solid. Do not recreate that same chord in the simplifier
+            # fallback: constrain fallback anchors to the allowed boundary band.
+            projection_out=max(0.,max_out-1e-3)
+            allowed=np.asarray(outside<=projection_out,dtype=np.uint8)*255
+            for a,b,c,d in segments:
+                if _segment_escapes(outside,a,b,c,d,max_out=max_out):
+                    a=_project_inside(outside,allowed,a,projection_out)
+                    d=_project_inside(outside,allowed,d,projection_out)
+                chord=(a,a.copy(),d,d.copy())
+                if not _segment_escapes(outside,*chord,max_out=max_out):
+                    return [chord]
+        return segments
     simplified=_simplify(span,True)
     if len(simplified)>=2 and np.linalg.norm(simplified[0]-simplified[-1])<1e-3:simplified=simplified[:-1]
     return _chord_segments(simplified,True)
@@ -280,7 +404,7 @@ def _clamp_segments(segments,outside,binary,max_out=0.75):
     return clamped
 
 
-def contour_path(contour,tolerance=1.,mask=None,max_out=1.):
+def contour_path(contour,tolerance=1.,mask=None,max_out=1.,endpoint_guard=0,drop_short_folds=True,refine_err=None):
     """Match finished pens: zero-handle anchors, ~2° turns, sharp only at real corners.
 
     Bezier handles were bowing off the ink. Finished paths keep the handle on the
@@ -288,21 +412,54 @@ def contour_path(contour,tolerance=1.,mask=None,max_out=1.):
     """
     raw=np.asarray(contour,dtype=float).reshape(-1,2)
     if len(raw)<3:return []
+    raw=_collapse_narrow_valley_outline(raw)
     outside=None
     if mask is not None:outside,_=_outward_dt(mask)
     # Corners come from the raw outline so smoothing cannot round them off.
-    corners=_sharp_corners(raw)
+    sharp=_sharp_corners(raw)
+    orientation=float(cv2.contourArea(raw.astype(np.float32),oriented=True))
+    sharp=_collapse_narrow_inward_valleys(sharp,orientation,len(raw))
+    corners,fold_spans=_drop_short_corner_folds(sharp,orientation) if drop_short_folds else (sharp,set())
+    min_x,max_x=float(raw[:,0].min()),float(raw[:,0].max())
+    wide_side_corners=max_x-min_x>=6000.
     if len(corners)<2:
-        segments=_span_segments(_smooth_closed(raw,radius=4),outside,max_out,closed=True)
+        segments=_span_segments(_smooth_closed(raw,radius=4),outside,max_out,closed=True,refine_err=refine_err)
     else:
         segments=[]
         count=len(raw)
         for i,(start,start_xy) in enumerate(corners):
             end,end_xy=corners[(i+1)%len(corners)]
             indices=np.arange(start,end+1 if end>start else end+count+1)%count
-            span=_smooth_open(raw[indices],radius=6)
+            if (start,end) in fold_spans:
+                segments.append((start_xy,start_xy.copy(),end_xy.copy(),end_xy.copy()))
+                continue
+            raw_span=raw[indices]
+            _,raw_bulge=_sideways(raw_span,raw_span[0],raw_span[-1])
+            guard=endpoint_guard if raw_bulge>2. else 0
+            force_guard_support=bool(guard and wide_side_corners and (
+                min(abs(start_xy[0]-min_x),abs(start_xy[0]-max_x),
+                    abs(end_xy[0]-min_x),abs(end_xy[0]-max_x))<=1.
+            ))
+            if force_guard_support:
+                guard=9
+            # A moving average of radius 9 pulls the 1px outer stroke back into the white.
+            # Radius 2 removes the 0.49px stair and keeps this outer edge.
+            span=_smooth_open(raw_span,radius=2,endpoint_guard=guard) if refine_err is not None else _smooth_open(raw_span,radius=9,endpoint_guard=guard)
             span[0]=start_xy;span[-1]=end_xy
-            segments.extend(_span_segments(span,outside,max_out,closed=False))
+            if force_guard_support and len(span)>guard*2+1:
+                # Keep one raw-outline support point beside each true corner.
+                # Smoothing already preserves this guard band; splitting here
+                # prevents the later polyline simplifier from spanning across it
+                # and moving the filled edge one raster pixel inside the solid.
+                leading=list(range(0,guard,5))+[guard]
+                boundaries=leading+[len(span)-1-index for index in reversed(leading)]
+                boundaries=sorted(set(boundaries))
+                for start_index,end_index in zip(boundaries,boundaries[1:]):
+                    guarded_span=span[start_index:end_index+1]
+                    segments.extend(_span_segments(guarded_span,outside,max_out,closed=False,refine_err=refine_err))
+            else:
+                segments.extend(_span_segments(span,outside,max_out,closed=False,refine_err=refine_err))
+    segments=_drop_terminal_corner_stubs(segments)
     if len(segments)<2:return []
     nodes=[]
     for i,(a,b,c,d) in enumerate(segments):
@@ -406,9 +563,19 @@ def _bridge_small_edge_notches(mask,max_depth=24.,max_width=36.):
     added=((closed>0)&(binary==0)).astype(np.uint8)
     count,labels,stats,_=cv2.connectedComponentsWithStats(added)
     pockets=[]
+    height,width=binary.shape
     for i in range(1,count):
+        x=int(stats[i,cv2.CC_STAT_LEFT]);y=int(stats[i,cv2.CC_STAT_TOP])
         w=int(stats[i,cv2.CC_STAT_WIDTH]);h=int(stats[i,cv2.CC_STAT_HEIGHT]);area=int(stats[i,cv2.CC_STAT_AREA])
         if area<4 or w>max_width+6 or h>max_depth+6 or area>max_width*max_depth:continue
+        # A close pocket clipped by a side of the crop, with solid continuing on
+        # only one vertical side, is the wedge beside a real convex corner. A true
+        # side notch has solid both above and below its mouth and remains bridgeable.
+        if (x==0 or x+w==width) and h>=8:
+            edge_x=0 if x==0 else width-1
+            above=bool(np.any(binary[max(0,y-2):y,edge_x]))
+            below=bool(np.any(binary[y+h:min(height,y+h+2),edge_x]))
+            if not (above and below):continue
         cx=stats[i,cv2.CC_STAT_LEFT]+w/2;cy=stats[i,cv2.CC_STAT_TOP]+h/2
         pockets.append((i,cx,cy,w,h))
     result=binary.copy()
@@ -423,7 +590,29 @@ def _bridge_small_edge_notches(mask,max_depth=24.,max_width=36.):
     return result
 
 
-def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.):
+def _outer_pixel_edges(contour,binary,amount=.5):
+    """Move an external contour from boundary-pixel centers to its transparent edge."""
+    points=np.asarray(contour,dtype=float).reshape(-1,2)
+    height,width=binary.shape
+    shifted=points.copy()
+    for index,(x,y) in enumerate(points):
+        ix=int(round(x));iy=int(round(y));direction=np.zeros(2,float)
+        for dy,dx in ((-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)):
+            nx=ix+dx;ny=iy+dy
+            if nx<0 or nx>=width or ny<0 or ny>=height or binary[ny,nx]==0:
+                direction+=(dx,dy)
+        length=float(np.linalg.norm(direction))
+        if length>1e-6:shifted[index]+=direction/length*amount
+    return shifted.reshape(-1,1,2)
+
+
+def _expanded_outer_mask(binary,amount):
+    if amount<=0:return binary
+    outside=cv2.distanceTransform(255-binary,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    return np.asarray(outside<=amount,dtype=np.uint8)*255
+
+
+def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.,align_outer_ink=False,outer_offset=0.):
     """Return outer curves plus meaningful holes, excluding tiny alpha pinholes.
 
     By default small isolated edge notches are bridged so the pen skims past them
@@ -431,21 +620,38 @@ def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.):
     Paths are constrained not to leave the solid by more than max_out pixels.
     """
     binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    outer_pad=int(np.ceil(float(outer_offset)))+2 if outer_offset>0 else 0
+    if outer_pad:
+        binary=np.pad(binary,outer_pad,mode='constant')
     if bridge_notches:binary=_bridge_small_edge_notches(binary)
     curves,hierarchy=cv2.findContours(binary,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
     if hierarchy is None:return []
+    outer_binary=_expanded_outer_mask(binary,float(outer_offset))
+    outer_curves=cv2.findContours(outer_binary,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    if not outer_curves:return []
+    largest=max(cv2.contourArea(c) for c in outer_curves)
+    minimum_outer=max(64.,largest*.0005)
     paths=[]
-    for i,c in enumerate(curves):
-        if hierarchy[0,i,3]>=0 or cv2.contourArea(c)<64:continue
-        paths.append(contour_path(c,tolerance,mask=binary,max_out=max_out))
-        child=hierarchy[0,i,2]
-        minimum=max(16.,cv2.contourArea(c)*.0005)
-        while child>=0:
-            x,y,w,h=cv2.boundingRect(curves[child])
-            if cv2.contourArea(curves[child])>=minimum and min(w,h)>=6:
-                paths.append(contour_path(curves[child],tolerance,mask=binary,max_out=max_out))
-            child=hierarchy[0,child,0]
-    return [p for p in paths if len(p)>=2]
+    for c in outer_curves:
+        if cv2.contourArea(c)<minimum_outer:continue
+        paths.append(contour_path(
+            _outer_pixel_edges(c,outer_binary) if align_outer_ink and outer_offset<=0 else c,
+            tolerance,mask=outer_binary,max_out=max_out,
+            endpoint_guard=5 if bridge_notches else 0,
+            drop_short_folds=bridge_notches,
+            refine_err=(1. if outer_offset>0 else .25) if align_outer_ink or outer_offset>0 else None,
+        ))
+    for child,c in enumerate(curves):
+        parent=hierarchy[0,child,3]
+        if parent<0:continue
+        x,y,w,h=cv2.boundingRect(c)
+        minimum=max(16.,cv2.contourArea(curves[parent])*.0005)
+        if cv2.contourArea(c)>=minimum and min(w,h)>=6:
+            paths.append(contour_path(c,tolerance,mask=binary,max_out=max_out))
+    paths=[p for p in paths if len(p)>=2]
+    if outer_pad:
+        paths=[[[value-outer_pad for value in node] for node in path] for path in paths]
+    return paths
 
 
 def path_outward_error(mask,paths,padding=24):

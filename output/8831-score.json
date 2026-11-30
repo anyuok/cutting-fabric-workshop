@@ -1,0 +1,1131 @@
+{
+  "summary": {
+    "paired_files": 29,
+    "failed_to_read": [],
+    "unpaired": [
+      "款式2-1794464725272577160\\未制作\\领子\\领-2XL-new.psd"
+    ],
+    "file_pass": 25,
+    "file_shape_pass": 26,
+    "file_line_pass": 28,
+    "reference_pieces": 92,
+    "pieces_iou_0_90": 87,
+    "pieces_iou_0_985": 87,
+    "pixel_recall": 0.9866513782286346,
+    "pixel_iou": 0.9860960416909254,
+    "stair_edges": 1,
+    "straight_edges": 1
+  },
+  "rows": [
+    {
+      "file": "款式1-1792648484524466607\\未制作\\5XL.psd",
+      "work_size": [
+        3735,
+        4095
+      ],
+      "original_size": [
+        6299,
+        6906
+      ],
+      "tool_pieces": 9,
+      "reference_pieces": 10,
+      "matched": 9,
+      "reached_0_90": 9,
+      "reached_0_985": 9,
+      "missed": [
+        "组 7"
+      ],
+      "extra": [],
+      "worst": {
+        "reference": "组 6 拷贝",
+        "tool": "门襟里-5XL 拷贝",
+        "iou": 0.9904,
+        "inter": 150696,
+        "union": 152154,
+        "reference_area": 151235
+      },
+      "inter": 11881760,
+      "union": 11959970,
+      "reference_area": 11952007,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": false,
+      "line_ok": true,
+      "pass": false,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式1-1792648484524466607\\未制作\\XS.psd",
+      "work_size": [
+        4096,
+        3261
+      ],
+      "original_size": [
+        6299,
+        5015
+      ],
+      "tool_pieces": 9,
+      "reference_pieces": 10,
+      "matched": 9,
+      "reached_0_90": 9,
+      "reached_0_985": 9,
+      "missed": [
+        "组 7"
+      ],
+      "extra": [],
+      "worst": {
+        "reference": "组 6",
+        "tool": "门襟外-XS",
+        "iou": 0.9906,
+        "inter": 181108,
+        "union": 182818,
+        "reference_area": 181781
+      },
+      "inter": 9417189,
+      "union": 9508239,
+      "reference_area": 9499447,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": false,
+      "line_ok": true,
+      "pass": false,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\2XL.psd",
+      "work_size": [
+        4096,
+        3077
+      ],
+      "original_size": [
+        6299,
+        4732
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5 拷贝",
+        "tool": "右袖-2XL",
+        "iou": 0.9986,
+        "inter": 1478651,
+        "union": 1480686,
+        "reference_area": 1480461
+      },
+      "inter": 8835615,
+      "union": 8846494,
+      "reference_area": 8841608,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\3XL.psd",
+      "work_size": [
+        4096,
+        3235
+      ],
+      "original_size": [
+        6299,
+        4976
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5",
+        "tool": "右袖-3XL",
+        "iou": 0.9982,
+        "inter": 1534780,
+        "union": 1537481,
+        "reference_area": 1536792
+      },
+      "inter": 9318747,
+      "union": 9331030,
+      "reference_area": 9326531,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\4XL.psd",
+      "work_size": [
+        4096,
+        3341
+      ],
+      "original_size": [
+        6299,
+        5138
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5 拷贝",
+        "tool": "右袖-4XL",
+        "iou": 0.9982,
+        "inter": 1591518,
+        "union": 1594335,
+        "reference_area": 1593668
+      },
+      "inter": 9812429,
+      "union": 9824471,
+      "reference_area": 9819493,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\5XL.psd",
+      "work_size": [
+        4096,
+        3461
+      ],
+      "original_size": [
+        6299,
+        5323
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5",
+        "tool": "右袖-5XL",
+        "iou": 0.9981,
+        "inter": 1649085,
+        "union": 1652225,
+        "reference_area": 1651609
+      },
+      "inter": 10318669,
+      "union": 10332090,
+      "reference_area": 10327548,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\L.psd",
+      "work_size": [
+        4096,
+        2893
+      ],
+      "original_size": [
+        6299,
+        4449
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 3",
+        "tool": "前片-L",
+        "iou": 0.9983,
+        "inter": 2411984,
+        "union": 2416171,
+        "reference_area": 2414192
+      },
+      "inter": 7908573,
+      "union": 7920090,
+      "reference_area": 7916410,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\M.psd",
+      "work_size": [
+        4096,
+        2800
+      ],
+      "original_size": [
+        6299,
+        4307
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 4",
+        "tool": "后片-M",
+        "iou": 0.9985,
+        "inter": 2579004,
+        "union": 2582974,
+        "reference_area": 2580356
+      },
+      "inter": 7462159,
+      "union": 7471152,
+      "reference_area": 7466198,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\S.psd",
+      "work_size": [
+        4096,
+        2808
+      ],
+      "original_size": [
+        6299,
+        4319
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5 拷贝",
+        "tool": "左袖-S",
+        "iou": 0.9979,
+        "inter": 1264907,
+        "union": 1267561,
+        "reference_area": 1267186
+      },
+      "inter": 7106013,
+      "union": 7118060,
+      "reference_area": 7114206,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\XL.psd",
+      "work_size": [
+        4096,
+        3021
+      ],
+      "original_size": [
+        6299,
+        4646
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5",
+        "tool": "右袖-XL",
+        "iou": 0.9986,
+        "inter": 1424506,
+        "union": 1426503,
+        "reference_area": 1425655
+      },
+      "inter": 8367110,
+      "union": 8376772,
+      "reference_area": 8371875,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\拼版\\XS.psd",
+      "work_size": [
+        4096,
+        2790
+      ],
+      "original_size": [
+        6299,
+        4291
+      ],
+      "tool_pieces": 4,
+      "reference_pieces": 4,
+      "matched": 4,
+      "reached_0_90": 4,
+      "reached_0_985": 4,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5 拷贝",
+        "tool": "右袖-XS",
+        "iou": 0.9985,
+        "inter": 1214644,
+        "union": 1216508,
+        "reference_area": 1215839
+      },
+      "inter": 6761127,
+      "union": 6770075,
+      "reference_area": 6765481,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\2XL.psd",
+      "work_size": [
+        4096,
+        801
+      ],
+      "original_size": [
+        6299,
+        1232
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 7",
+        "tool": "图层 1-2",
+        "iou": 0.9956,
+        "inter": 224110,
+        "union": 225090,
+        "reference_area": 225090
+      },
+      "inter": 1564755,
+      "union": 1566715,
+      "reference_area": 1566715,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\3XL.psd",
+      "work_size": [
+        4096,
+        801
+      ],
+      "original_size": [
+        6299,
+        1232
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 7",
+        "tool": "图层 1-3",
+        "iou": 0.9969,
+        "inter": 233600,
+        "union": 234330,
+        "reference_area": 233965
+      },
+      "inter": 1637755,
+      "union": 1642787,
+      "reference_area": 1641692,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\4XL.psd",
+      "work_size": [
+        4096,
+        801
+      ],
+      "original_size": [
+        6299,
+        1232
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 7",
+        "tool": "图层 1-2",
+        "iou": 0.9928,
+        "inter": 242725,
+        "union": 244486,
+        "reference_area": 243756
+      },
+      "inter": 1710755,
+      "union": 1713182,
+      "reference_area": 1712452,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\5XL.psd",
+      "work_size": [
+        4096,
+        801
+      ],
+      "original_size": [
+        6299,
+        1232
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 5",
+        "tool": "图层 1-1",
+        "iou": 0.9973,
+        "inter": 1278960,
+        "union": 1282464,
+        "reference_area": 1282464
+      },
+      "inter": 1783755,
+      "union": 1787989,
+      "reference_area": 1787989,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\L.psd",
+      "work_size": [
+        4096,
+        801
+      ],
+      "original_size": [
+        6299,
+        1232
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 2",
+        "tool": "图层 1-2",
+        "iou": 0.9973,
+        "inter": 205860,
+        "union": 206424,
+        "reference_area": 206424
+      },
+      "inter": 1421102,
+      "union": 1423740,
+      "reference_area": 1423740,
+      "straight_edges": 1,
+      "stair_edges": 1,
+      "shape_ok": true,
+      "line_ok": false,
+      "pass": false,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\M.psd",
+      "work_size": [
+        4096,
+        409
+      ],
+      "original_size": [
+        6299,
+        630
+      ],
+      "tool_pieces": 0,
+      "reference_pieces": 3,
+      "matched": 0,
+      "reached_0_90": 0,
+      "reached_0_985": 0,
+      "missed": [
+        "组 1",
+        "组 2",
+        "组 3"
+      ],
+      "extra": [],
+      "worst": null,
+      "inter": 0,
+      "union": 1347215,
+      "reference_area": 1347215,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": false,
+      "line_ok": true,
+      "pass": false,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\S.psd",
+      "work_size": [
+        4096,
+        409
+      ],
+      "original_size": [
+        6299,
+        630
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 3",
+        "tool": "图层 1-2",
+        "iou": 0.9961,
+        "inter": 186880,
+        "union": 187610,
+        "reference_area": 187245
+      },
+      "inter": 1290275,
+      "union": 1291735,
+      "reference_area": 1291005,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\XL.psd",
+      "work_size": [
+        4096,
+        801
+      ],
+      "original_size": [
+        6299,
+        1232
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 3",
+        "tool": "图层 1-1",
+        "iou": 0.9939,
+        "inter": 214985,
+        "union": 216305,
+        "reference_area": 215940
+      },
+      "inter": 1492485,
+      "union": 1494759,
+      "reference_area": 1494029,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\罗纹拼版\\XS.psd",
+      "work_size": [
+        4096,
+        409
+      ],
+      "original_size": [
+        6299,
+        630
+      ],
+      "tool_pieces": 3,
+      "reference_pieces": 3,
+      "matched": 3,
+      "reached_0_90": 3,
+      "reached_0_985": 3,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 2",
+        "tool": "图层 1-2",
+        "iou": 0.9979,
+        "inter": 177390,
+        "union": 177755,
+        "reference_area": 177755
+      },
+      "inter": 1234065,
+      "union": 1234795,
+      "reference_area": 1234795,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口",
+        "检测到合并拼版图层，已按连通域拆成 3 片"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-2XL.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9976,
+        "inter": 940205,
+        "union": 942480,
+        "reference_area": 942027
+      },
+      "inter": 940205,
+      "union": 942480,
+      "reference_area": 942027,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-3XL.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9977,
+        "inter": 947019,
+        "union": 949199,
+        "reference_area": 948789
+      },
+      "inter": 947019,
+      "union": 949199,
+      "reference_area": 948789,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-4XL.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9996,
+        "inter": 953990,
+        "union": 954419,
+        "reference_area": 954110
+      },
+      "inter": 953990,
+      "union": 954419,
+      "reference_area": 954110,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-5XL.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9996,
+        "inter": 960853,
+        "union": 961263,
+        "reference_area": 960908
+      },
+      "inter": 960853,
+      "union": 961263,
+      "reference_area": 960908,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-L.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9947,
+        "inter": 925094,
+        "union": 930013,
+        "reference_area": 928251
+      },
+      "inter": 925094,
+      "union": 930013,
+      "reference_area": 928251,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-M.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9976,
+        "inter": 919623,
+        "union": 921800,
+        "reference_area": 921310
+      },
+      "inter": 919623,
+      "union": 921800,
+      "reference_area": 921310,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-S.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9948,
+        "inter": 911437,
+        "union": 916243,
+        "reference_area": 914511
+      },
+      "inter": 911437,
+      "union": 916243,
+      "reference_area": 914511,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-XL.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9962,
+        "inter": 933404,
+        "union": 936937,
+        "reference_area": 936568
+      },
+      "inter": 933404,
+      "union": 936937,
+      "reference_area": 936568,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    },
+    {
+      "file": "款式2-1794464725272577160\\未制作\\领子\\领-XS.psd",
+      "work_size": [
+        4096,
+        340
+      ],
+      "original_size": [
+        6299,
+        524
+      ],
+      "tool_pieces": 1,
+      "reference_pieces": 1,
+      "matched": 1,
+      "reached_0_90": 1,
+      "reached_0_985": 1,
+      "missed": [],
+      "extra": [],
+      "worst": {
+        "reference": "组 1",
+        "tool": "图层 1",
+        "iou": 0.9977,
+        "inter": 905917,
+        "union": 908045,
+        "reference_area": 907655
+      },
+      "inter": 905917,
+      "union": 908045,
+      "reference_area": 907655,
+      "straight_edges": 0,
+      "stair_edges": 0,
+      "shape_ok": true,
+      "line_ok": true,
+      "pass": true,
+      "warnings": [
+        "预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件",
+        "自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口"
+      ]
+    }
+  ]
+}

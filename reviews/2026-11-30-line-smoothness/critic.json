@@ -1,0 +1,48 @@
+{
+  "reviewId": "2026-11-30-line-smoothness",
+  "role": "critic",
+  "identity": "critic:independent-line-smoothness",
+  "target": {
+    "scope": "curve_fit._simplify 的未闭合二次简化，以及 test_bag_straight_edge_does_not_keep_raster_stair_anchors",
+    "checkedDimensions": {
+      "正确性": "见 F-01",
+      "数据与租户": "已核对，不适用。curve_fit 与该回归测试没有租户、用户或缓存键。",
+      "并发与一致性": "已核对，不适用。contour_path / _simplify 无共享可变状态、无回源缓存。",
+      "契约": "已核对，不适用。diff 未改 contracts/、manifest.yaml、路径节点仍是 6 个数，手柄仍在锚点上。",
+      "安全": "已核对，不适用。无新鉴权、日志或外部输入解析。",
+      "兼容性": "已核对。节点结构未变；几何放宽记在 F-01，不单列。",
+      "可测试性": "见 F-02",
+      "范围": "已核对。git diff 中拟合逻辑只在 curve_fit.py 与 test_psd_contour_regression.py。P-09 在任务板仍为待开始。工作区另有 AGENTS.md、任务板、路线图改动，不改变拟合。"
+    }
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "open-span-bow-threshold",
+      "severity": "P1",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 251,
+      "claim": "未闭合的 _simplify 用 max_err=1.0 把凸出落在 (0.85, 1.0] 的浅弧收成一条弦，绕过 _span_segments 的 bulge<=0.85 直边门，而且这条失败路径不再做 _segment_escapes。",
+      "evidence": "第 2 轮。curve_fit.py:235 对 not closed 返回 _polyline_keep(points, max_err=.85, max_turn=-1.)，量的是传入 span，开段路径不再先 approxPolyDP。同形抛物线 y=4*s*x*(360-x)/360^2、600 点，_span_segments(..., outside=None, max_out=1, closed=False)：s=0.85 全段 bulge=0.849998，1 段；s=0.86 全段 bulge=0.859998，2 段，对原始采样的分段 bulge 为 0.84855 与 0.000038；s=1.0 全段 bulge=0.999997，2 段，分段 bulge 为 0.849228 与 0.006154。分段凸出不超过 0.85，(0.85, 1.0] 不再收成一条弦。整段收成弦仍不服从 _segment_escapes：:247-249 在 bulge<=0.85 时调用 _segment_escapes，返回 True 后并不停，:251 继续 _chord_segments(_simplify(span, False), False)。_polyline_keep(max_err=.85) 对 bulge<=0.85 的整段只留两个端点，再次产出同一条弦。探针：mask[30:70, 10:400]=255，span x=linspace(40,360,500)，y=27.2+0.4*sin(0..π)，bulge=0.399998，arc=320.0012≤chord*1.02+1.5，_segment_escapes 为 True，_span_segments 仍返回 1 段，且该弦 still_escapes 为 True。test_shallow_parabola_above_straight_gate_keeps_multiple_segments 只断言弓高 0.9 的段数>1，没有覆盖 escapes 为 True 仍收成一条弦。验收重跑：tests.test_pattern_notches tests.test_auto_psd 为 23 tests OK、退出码 0；tests.test_psd_contour_regression 为 4 tests OK、退出码 0，未跳过。",
+      "repro": "在 src/plugin-service 用 .venv\\Scripts\\python.exe。抛物线：y=4*s*x*(360-x)/360^2 的 600 点，_span_segments(span, outside=None, max_out=1, closed=False)。s=0.86 与 s=1.0 都返回 2 段。逃逸：实心矩形 mask[30:70, 10:400]，span 为 x=linspace(40,360,500)、y=27.2+0.4*sin(linspace(0,π,500))，_segment_escapes 为 True，_span_segments(span, outside, 1, closed=False) 仍返回 1 条端点弦，且该弦仍然 escapes。",
+      "suggestion": "未闭合二次简化的允许凸出不要高于 0.85，并且相对原始 span 采样而不是只相对 approxPolyDP 之后的顶点。整段被收成弦之前仍走 _segment_escapes。台阶合并与浅弧保留要能同时被一条凸出在 (0.85, 1.0] 的抛物线测试拦住。",
+      "response": "第 3 轮。用 src/plugin-service/.venv/Scripts/python.exe 重跑探针：mask[30:70, 10:400]=255，x=linspace(40,360,500)，y=27.2+0.4*sin(linspace(0,π,500))。原始端点 (40.0, 27.2) 与 (360.0, 27.2) 的弦 _segment_escapes(max_out=1) 为 True，bulge=0.3999980181613232，arc=320.00123369290793，chord_len=320.0。_span_segments(span, outside, 1, closed=False) 返回 1 段，端点 (37.0, 30.0) 与 (357.0, 30.0)，手柄与锚点重合，该弦 _segment_escapes(max_out=1) 为 False，不再是原端点弦。同形抛物线 600 点、outside=None、max_out=1、closed=False：s=0.86 全段 bulge=0.8599976031281966，2 段；s=1.0 全段 bulge=0.9999972129397632，2 段。(0.85, 1.0] 仍多于 1 段。curve_fit.py:252-264 在单段 fallback 仍 escapes 时把端点投影进 outside<=max_out-1e-3，再测 _segment_escapes，不过才返回。tests.test_pattern_notches tests.test_auto_psd：24 tests OK，退出码 0。tests.test_psd_contour_regression：4 tests OK，退出码 0；默认 2XL.psd 存在，未跳过。第 2 轮 open 的逃逸复现不再成立。",
+      "status": "fixed",
+      "verifiedBy": "critic:independent-line-smoothness"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "straight-edge-regression-too-narrow",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+      "line": 103,
+      "claim": "底边已改成按 y≥690 取整段，但真实左外弧仍用 anchors[1:8] 写死下标。这 7 个点只是角点 0 到角点 9 之间左外弧的中间段，丢掉下标 8 和最左角点 9；路径不少于 8 个锚点时 len==7 必然成立，拉直被丢掉的弧段也不会让这条断言失败。",
+      "evidence": "第 4 轮。test_psd_contour_regression.py 已无 anchors[1:8]。左外弧从 :103 turns=[] 起计算每个锚点的转折点积，:108 用转折 <0.5 取角点，:109-119 取包含全片最左锚点的相邻角点之间较长的一整段，不是写死下标。用 src/plugin-service/.venv/Scripts/python.exe 对默认 2XL.psd（与 DEFAULT_2XL 相同且文件存在）read_regions：袋-2XL 仅 1 片、1 条路径、43 个锚点。转折 <0.5 的角点下标为 [0, 9, 10, 13, 14, 18, 19, 22, 23, 32, 33, 42]。全片最左点是下标 9 (18.1857437688522, 585.0024003840614)，本身是角点；前一角点 0，后一角点 10。较长一侧 before_indices=[0,1,2,3,4,5,6,7,8,9]，after_indices=[9,10]，取到的弧段下标为 [0,1,2,3,4,5,6,7,8,9]。端点 (268.36259723765676, 152.88718194911186) 与 (18.1857437688522, 585.0024003840614)，包含最左点。两端 turn 为 0.12892245837372918 与 0.014424756446436593，均 <0.5。整段 bulge=25.141028201596164。相邻下标差均为 1，连续。下标 8 和最左角点 9 都在这段里。底边未重开。",
+      "repro": "在 src/plugin-service 用 .venv\\Scripts\\python.exe 打开默认 DEFAULT_2XL，read_regions 取袋-2XL 的 paths[0]。按 test_bag_straight_edge_does_not_keep_raster_stair_anchors 现在的左外弧代码：转折 <0.5 的角点里，包含全片最左点的较长角点段是下标 0..9。",
+      "suggestion": "左外弧按两端转折 <0.5 的角点取整段，不要写死 anchors[1:8]。整段 bulge 要保持现在这条弧的量级，并断言该段是全片最左的外弧。",
+      "response": "第 4 轮。左外弧不再写死 anchors[1:8]。test_psd_contour_regression.py:103-119 按转折 <0.5 取角点，并取包含全片最左点的相邻角点整段。默认 2XL.psd、袋-2XL、43 个锚点：弧段下标 [0,1,2,3,4,5,6,7,8,9]，端点 (268.36259723765676, 152.88718194911186) 与 (18.1857437688522, 585.0024003840614)，包含最左点下标 9，两端 turn 0.12892245837372918 与 0.014424756446436593，整段 bulge=25.141028201596164，连续。下标 8 和最左角点 9 都在内。上一轮丢失这两点的原因不再成立。",
+      "status": "fixed",
+      "verifiedBy": "critic:independent-line-smoothness"
+    }
+  ]
+}

@@ -4,7 +4,8 @@
     { "id": "scope", "title": "需求与契约", "order": 1, "tasks": ["P-01", "P-02"] },
     { "id": "model", "title": "模型与基准", "order": 2, "tasks": ["P-05", "P-05A", "P-05B"] },
     { "id": "delivery", "title": "页面与接口", "order": 3, "tasks": ["P-03", "P-04"] },
-    { "id": "governance", "title": "总控与发布", "order": 4, "tasks": ["P-07", "P-08", "P-06"] }
+    { "id": "governance", "title": "总控与发布", "order": 4, "tasks": ["P-07", "P-08", "P-06"] },
+    { "id": "local-code", "title": "本地生产效果", "order": 5, "tasks": ["P-09"] }
   ],
   "dependencies": [
     { "from": "P-01", "to": "P-02" },
@@ -16,6 +17,7 @@
     { "from": "P-03", "to": "P-06" },
     { "from": "P-04", "to": "P-06" },
     { "from": "P-01", "to": "P-07" },
-    { "from": "P-01", "to": "P-08" }
+    { "from": "P-01", "to": "P-08" },
+    { "from": "P-01", "to": "P-09" }
   ]
 }

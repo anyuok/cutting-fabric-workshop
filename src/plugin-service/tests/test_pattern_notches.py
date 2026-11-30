@@ -1,6 +1,6 @@
 import unittest
 import cv2,numpy as np
-from app.curve_fit import prepare_pattern_alpha,mask_paths,path_boundary_error,path_outward_error,_bridge_small_edge_notches
+from app.curve_fit import prepare_pattern_alpha,mask_paths,path_boundary_error,path_outward_error,_bridge_small_edge_notches,_span_segments,_outward_dt,_segment_escapes
 
 class NotchTests(unittest.TestCase):
     def test_ink_cap_opens_edge_notch_without_filling_internal_holes(self):
@@ -164,6 +164,43 @@ class ContourRegressionTests(unittest.TestCase):
         self.assertLessEqual(len(paths[0]),8)
         self.assertLessEqual(path_outward_error(mask,paths),1.0)
         self.assertFalse(_midedge_kinks(paths[0]))
+
+    def test_narrow_outward_tab_keeps_its_true_corners(self):
+        mask=np.zeros((220,420),np.uint8)
+        cv2.rectangle(mask,(20,50),(400,200),255,-1)
+        cv2.rectangle(mask,(150,30),(160,50),255,-1)
+        paths=mask_paths(mask,1.)
+        anchors=np.asarray(paths[0],float)[:,:2]
+        self.assertTrue(np.any(anchors[:,1]<=30),'narrow outward tab was removed')
+        self.assertLessEqual(path_boundary_error(mask,paths),2.5)
+        self.assertLessEqual(path_outward_error(mask,paths),1.0)
+
+    def test_shallow_parabola_above_straight_gate_keeps_multiple_segments(self):
+        x=np.linspace(0.,360.,600)
+        bulge=.9
+        y=4*bulge*x*(360.-x)/(360.*360.)
+        span=np.column_stack([x,y])
+        segments=_span_segments(span,outside=None,max_out=1.,closed=False)
+        self.assertGreater(
+            len(segments),1,
+            'A bow above the 0.85 straight-edge gate must not collapse to one chord',
+        )
+
+    def test_straight_candidate_rejected_for_escape_is_not_recreated(self):
+        mask=np.zeros((100,420),np.uint8)
+        mask[30:70,10:400]=255
+        outside,_=_outward_dt(mask)
+        x=np.linspace(40.,360.,500)
+        y=27.2+.4*np.sin(np.linspace(0.,np.pi,500))
+        span=np.column_stack([x,y])
+        rejected=(span[0],span[0],span[-1],span[-1])
+        self.assertTrue(_segment_escapes(outside,*rejected,max_out=1.))
+        segments=_span_segments(span,outside,1.,closed=False)
+        self.assertTrue(segments)
+        self.assertFalse(
+            any(_segment_escapes(outside,*segment,max_out=1.) for segment in segments),
+            'Fallback simplification must not recreate the same escaping endpoint chord',
+        )
 
     def test_gentle_curve_stays_sparse_within_pixel(self):
         mask=np.zeros((400,200),np.uint8)

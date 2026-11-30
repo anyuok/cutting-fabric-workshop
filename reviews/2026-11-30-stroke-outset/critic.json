@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F-01",
+    "ruleId": "stroke-master-switch",
+    "severity": "P1",
+    "file": "src/plugin-service/app/psd_import.py",
+    "line": 29,
+    "claim": "图层样式总开关关闭时，外描边仍被计入外扩。遍历 effects 时只看单条 effect.enabled，没有看 masterFXSwitch。",
+    "evidence": "psd_import.py:29-32 直接 for effect in effects，条件只有 effect.enabled。Effects.__iter__（.venv/Lib/site-packages/psd_tools/api/effects.py:196-197）返回 items，总开关只在 find() 的 effects.py:179-180 生效。命令输出：master_off 8.0 fx_enabled False；对照 stroke_off 0.0、outside 8.0。",
+    "repro": "组上挂 size=8、position=OUTSIDE 的描边，masterFXSwitch=False。_layer_outer_stroke_width(child) 返回 8，而 group.effects.enabled 为 False。",
+    "suggestion": "改为 effects.find('Stroke', enabled=True)。find 会同时丢掉总开关关闭的列表和单条未启用的描边。",
+    "status": "open"
+  },
+  {
+    "id": "F-02",
+    "ruleId": "stroke-position-reach",
+    "severity": "P1",
+    "file": "src/plugin-service/app/psd_import.py",
+    "line": 31,
+    "claim": "外扩只承认 position.name=='OUTSIDE'。居中描边应按半宽外扩，缺少位置应按外描边计全宽；这两种现在都是 0。",
+    "evidence": "psd_import.py:31。StrokePosition.CENTER.name 是 CENTER（psd_tools/constants.py:543）。Stroke.position 在没有 Style 时返回 None（psd_tools/api/effects.py:507-509），getattr(None,'name',None) 不是 'OUTSIDE'。命令输出：center 0.0；missing 0.0 pos [None]；对照 outside 8.0、inside 0.0。",
+    "repro": "组描边 size=8、position=CENTER，外扩应为 4，函数返回 0。去掉 Style 键后外扩应为 8，函数返回 0。",
+    "suggestion": "INSIDE 记 0，CENTER 记 size/2，其余位置（含 None）记 size，再对图层和祖先取最大外扩。",
+    "status": "open"
+  }
+]
