@@ -243,16 +243,18 @@ class RealXSOuterInkEdgeRegression(unittest.TestCase):
             region=by_name[name]
             layer=self.layers[name]
             rgba=np.asarray(layer.topil().convert('RGBA'))
-            white,_=prepare_pattern_alpha(rgba[:,:,3],rgba[:,:,:3])
-            binary=np.ascontiguousarray(white>127,dtype=np.uint8)*255
-            bridged=_bridge_small_edge_notches(binary)
-            padded=np.pad(bridged,FIT_PAD,mode='constant')
-            contours=cv2.findContours(padded,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+            # Judge the exported pen against the user-visible white piece, i.e.
+            # the layer's own alpha, not the bridged/opened working mask. Include
+            # hole walls (RETR_LIST) so an anchor cannot hide on the outside
+            # render stroke. Same 3px threshold as before; measured p95 is 1.0.
+            binary=np.ascontiguousarray(rgba[:,:,3]>127,dtype=np.uint8)*255
+            padded=np.pad(binary,FIT_PAD,mode='constant')
+            contours=cv2.findContours(padded,cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)[0]
             band=np.zeros_like(padded)
             cv2.drawContours(band,contours,-1,255,1)
             boundary_distance=cv2.distanceTransform(255-band,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
             nodes=np.asarray(region['paths'][0],float)
-            height,width=white.shape
+            height,width=binary.shape
             scale_x=imported['width']/imported['original_size'][0]
             scale_y=imported['height']/imported['original_size'][1]
             points=np.column_stack((

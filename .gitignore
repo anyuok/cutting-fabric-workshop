@@ -17,6 +17,8 @@ output/*.zip
 .codex/skills/
 .workbuddy/skills/
 .worktrees/
+.workbuddy/
+.cursor/
 
 # 旧工坊运行时数据与权重，不入库
 __pycache__/

@@ -126,6 +126,96 @@ def _merged_piece_alphas(alpha,min_area,pad=FIT_PAD):
         pieces.append((crop,x0,y0))
     return pieces
 
+def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True):
+    """Keep the finished pen on the user-visible white alpha, not the outer stroke.
+
+    Pens are fitted to the opened/bridged alpha. Where a pattern tip is clipped
+    by the layer bounds, the fitted outline runs along the crop edge and lands a
+    few pixels outside the original white piece; Photoshop then draws those
+    anchors on the outside stroke. Two small residuals remain after that fix:
+
+    * anchors up to ``max_gap`` px outside the white alpha (sub-pixel, but the
+      11px Photoshop stroke makes them visible at high zoom);
+    * a straight chord between two boundary anchors that bows 1-3 px outside a
+      slightly concave/slop edge.
+
+    Stage 1 moves every outside anchor onto the nearest pixel of the original
+    white-alpha boundary (all contours, hole walls included) with zero-length
+    handles. Stage 2 inserts one extra boundary anchor on such short chords so
+    the pen hugs the edge; deviations above 3 px are deliberate bridges over
+    notches/ink caps and are left alone. Anchor count grows by <10%.
+    """
+    # ``white`` may be a boolean mask or a 0/255 alpha; both must read as solid.
+    binary=np.ascontiguousarray(np.asarray(white)>0,np.uint8)*255
+    if not binary.any():return paths
+    height,width=binary.shape
+    contours=cv2.findContours(binary,cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)[0]
+    if not contours:return paths
+    band=np.zeros_like(binary)
+    cv2.drawContours(band,contours,-1,255,1)
+    dist,labels=cv2.distanceTransformWithLabels(
+        255-band,cv2.DIST_L2,cv2.DIST_MASK_PRECISE,labelType=cv2.DIST_LABEL_PIXEL)
+    ys,xs=np.nonzero(band)
+    if not len(xs):return paths
+    # External contour only: a chord refinement must never jump into a hole.
+    pad=FIT_PAD
+    padded=np.pad(binary,pad)
+    ext=cv2.findContours(padded,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    eband=np.zeros_like(padded)
+    cv2.drawContours(eband,ext,-1,255,1)
+    edist,elabels=cv2.distanceTransformWithLabels(
+        255-eband,cv2.DIST_L2,cv2.DIST_MASK_PRECISE,labelType=cv2.DIST_LABEL_PIXEL)
+    eys,exs=np.nonzero(eband)
+
+    def clipxy(x,y):
+        return (int(np.clip(round(float(x)),0,width-1)),
+                int(np.clip(round(float(y)),0,height-1)))
+
+    def pull_target(x,y):
+        lab=int(labels[y,x])
+        if 0<lab<=len(xs):return float(xs[lab-1]),float(ys[lab-1])
+        return None
+
+    def outer_target(x,y):
+        lab=int(elabels[y+pad,x+pad])
+        if 0<lab<=len(exs):return float(exs[lab-1])-pad,float(eys[lab-1])-pad
+        return None
+
+    result=[]
+    for path in paths:
+        nodes=[list(map(float,n)) for n in path]
+        # Stage 1: every anchor outside the white alpha goes onto its edge.
+        for n in nodes:
+            x,y=clipxy(n[0],n[1])
+            if binary[y,x]==0 and float(dist[y,x])>max_gap:
+                tgt=pull_target(x,y)
+                if tgt:n[:]=[tgt[0],tgt[1],tgt[0],tgt[1],tgt[0],tgt[1]]
+        # Stage 2: short chords that bow 1-3 px outside get one boundary knot.
+        if refine and edist.size:
+            for _ in range(2):
+                grown=[]
+                for i,a in enumerate(nodes):
+                    b=nodes[(i+1)%len(nodes)]
+                    grown.append(a)
+                    p0,p1=np.asarray(a[:2],float),np.asarray(a[4:6],float)
+                    p2,p3=np.asarray(b[2:4],float),np.asarray(b[:2],float)
+                    worst=None;worst_d=0.
+                    for t in np.linspace(0,1,24,endpoint=False):
+                        u=1-t
+                        pt=u**3*p0+3*u*u*t*p1+3*u*t*t*p2+t**3*p3
+                        x,y=clipxy(pt[0],pt[1])
+                        if binary[y,x]==0:
+                            d=float(edist[y+pad,x+pad])
+                            if d>worst_d:worst_d,worst=d,pt
+                    if worst is not None and 1.<worst_d<=3.:
+                        x,y=clipxy(worst[0],worst[1])
+                        tgt=outer_target(x,y)
+                        if tgt and np.linalg.norm(np.asarray(tgt)-p0)>2.:
+                            grown.append([tgt[0],tgt[1],tgt[0],tgt[1],tgt[0],tgt[1]])
+                nodes=grown
+        result.append(nodes)
+    return result
+
 def _append_region(regions,name,layer_index,origin,notch_count,paths):
     nodes=[n for curve in paths for n in curve]
     regions.append({
@@ -189,6 +279,8 @@ def read_regions(stream):
                         # render effect and is not added to the geometry.
                         for i,(piece,x0,y0) in enumerate(pieces,1):
                             piece_paths,_=snap_outlying_anchors(mask_paths(piece,1.),piece)
+                            piece_paths=_pull_anchors_to_white_alpha(
+                                piece_paths,opaque[y0:y0+piece.shape[0],x0:x0+piece.shape[1]])
                             piece_paths=_scale_paths(_offset_paths(piece_paths,x0,y0),sx,sy,l.left,l.top)
                             if not piece_paths:continue
                             _append_region(regions,f'{l.name}-{i}',layer_index,'alpha',0,piece_paths)
@@ -200,6 +292,7 @@ def read_regions(stream):
                         x1=min(alpha.shape[1],x+bw+FIT_PAD);y1=min(alpha.shape[0],y+bh+FIT_PAD)
                         crop=np.asarray(alpha)[y0:y1,x0:x1]
                         paths,_=snap_outlying_anchors(mask_paths(crop,1.),crop)
+                        paths=_pull_anchors_to_white_alpha(paths,opaque[y0:y1,x0:x1])
                         paths=_scale_paths(_offset_paths(paths,x0,y0),sx,sy,l.left,l.top)
                     else:paths=[]
                     origin='alpha'
