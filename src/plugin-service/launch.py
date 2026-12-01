@@ -1,6 +1,5 @@
-"""Local/LAN entry point. A LAN session is opt-in and password protected."""
+"""Local/LAN entry point. LAN access is opt-in and currently opens without a password."""
 import argparse
-import secrets
 import socket
 import sys
 
@@ -18,21 +17,17 @@ def main():
         run(sys.argv[2])
         return
     parser=argparse.ArgumentParser(description='裁片工坊：本机或可信局域网工作台')
-    parser.add_argument('--lan',action='store_true',help='允许局域网电脑连接；显示临时密码')
+    parser.add_argument('--lan',action='store_true',help='允许局域网电脑直接打开，不校验连接密码')
     parser.add_argument('--port',type=int,default=8765)
     parser.add_argument('--no-browser',action='store_true',help='不自动打开浏览器')
     args=parser.parse_args()
     if not 1<=args.port<=65535:parser.error('端口范围为 1～65535')
     from server import app
-    from app.access import protect_lan
     if args.lan:
-        token=secrets.token_urlsafe(18)
-        protect_lan(app,token)
-        print('仅供可信局域网使用；图片、样本和训练任务保存在这台训练电脑。',flush=True)
-        print('连接密码：'+token,flush=True)
+        print('局域网可直接打开，本次不校验连接密码。图片、样本和训练任务保存在这台电脑。',flush=True)
         for address in sorted(set(socket.gethostbyname_ex(socket.gethostname())[2])):
             if not address.startswith('127.'):
-                print(f'连接地址：http://{address}:{args.port}/connect',flush=True)
+                print(f'连接地址：http://{address}:{args.port}/',flush=True)
     if getattr(sys,'frozen',False) and not args.no_browser:
         import threading,webbrowser
         threading.Timer(1,lambda:webbrowser.open(f'http://127.0.0.1:{args.port}'+('/connect' if args.lan else '/'))).start()

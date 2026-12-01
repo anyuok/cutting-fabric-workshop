@@ -1,0 +1,146 @@
+{
+  "reviewId": "review-sharp-tip-dropped-2026-12-01",
+  "role": "proposer",
+  "identity": "proposer-sharp-tip-dropped-2026-12-01",
+  "target": {
+    "scope": "reviews/2026-12-01-sharp-tip-dropped/critic.json（8 条）与 output/proposal-sharp-tip-dropped-2026-12-01.md；方案已撤销 notch_mask/protected_tips 路线",
+    "verification": "output/proposer-sharp-tip-insert-prototype-2026-12-01.py/.json/.log；引用 critic-sharp-tip-chain/2xl/overprotect/faithful/merge 证据",
+    "note": "未改 src/、任务板、critic 文件、既有 reviews，未 git add；临时脚本只写 output/"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "protected-tips-overprotects-2xl-real-folds",
+      "severity": "P1",
+      "file": "output/proposal-sharp-tip-dropped-2026-12-01.md",
+      "line": 79,
+      "claim": "§2.2 protected_tips 判据在 2XL 误保护 3 个折尖，notch_mask 无区分力，锚点 82→105 且测试失败",
+      "evidence": "方案已撤销。攻击者证据 output/critic-sharp-tip-overprotect-2026-12-01.json（三反例 (345,948)/(1453,475)/(1338,475)，notch_px_dilated=0）与 critic-sharp-tip-faithful-2026-12-01.json（2XL 前片 [105,82]、4 失败）成立。替代路线 output/proposer-sharp-tip-insert-prototype-2026-12-01.json：前片锚点 81→84，但 a2p max=21.213/gt3=477、5 尖仅 2 个降到 6.71px，且 test_psd_contour_regression.py:232 失败。冲突未解除，保持 open 待人工裁决。",
+      "status": "open",
+      "response": "接受 finding 事实；撤回 §2.1 return_notch_mask 与 §2.2 protected_tips 判据，不再主张该阈值放行 2XL。单锚点插入路线虽把前片锚点压到 84，但精度与测试仍不达标，因此 P1 不做假性 fixed。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer.json",
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md",
+        "output/proposer-sharp-tip-insert-prototype-2026-12-01.py",
+        "output/proposer-sharp-tip-insert-prototype-2026-12-01.json"
+      ]
+    },
+    {
+      "id": "F-02",
+      "ruleId": "q4-merge-claim-disproved-by-sparse-test",
+      "severity": "P1",
+      "file": "output/proposal-sharp-tip-dropped-2026-12-01.md",
+      "line": 143,
+      "claim": "恢复尖角后 V 侧 <15px 点对=8，test_front_v_is_sparse 失败，前片 81→116；保留既有合并不足以避免尖上跳点",
+      "evidence": "冲突确认且更硬：test_psd_contour_regression.py:204-208 的 boundary 取自 bridged 白片，:230-232 断言锚点到该边界 <=3px；恢复尖角必须放到未桥接 alpha 尖端（当前偏离 20-21px）。output/proposer-sharp-tip-insert-prototype-2026-12-01.log 实测 AssertionError: 2 != 0 ... line 232（anchors=84）。critic-sharp-tip-merge-2026-12-01.json：within2=5、close_pairs=8。",
+      "status": "open",
+      "response": "接受 finding；撤回『保留合并即可避免跳点』的充分性结论。把 :191、:351、bag_straight_edge、:232 列为实施阻断项；明确这是验收口径取舍，需人工裁决，保持 open。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer.json",
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md",
+        "output/proposer-sharp-tip-insert-prototype-2026-12-01.py",
+        "output/proposer-sharp-tip-insert-prototype-2026-12-01.log"
+      ]
+    },
+    {
+      "id": "F-03",
+      "ruleId": "indistinguishability-overreach-xs-vs-2xl",
+      "severity": "P2",
+      "file": "output/proposal-sharp-tip-dropped-2026-12-01.md",
+      "line": 61,
+      "claim": "『XS 真尖角与 2XL 必删 hem fold 不可分辨』过度推断；pocket 存在性可分辨，且必删仅来自测试约定",
+      "evidence": "critic-sharp-tip-2xl-2026-12-01.json：2XL hem 折 pockets=[]，XS 真尖角 pocket area=184/nearCorners=4；fold OFF 时到折尖 0.0/0.0px、hem bulge 同为 16.58px。test_psd_contour_regression.py:356-361 仅为回归约定。",
+      "status": "fixed",
+      "response": "接受纠正：fold 顶点几何同构成立，但 pocket 存在性可分辨；2XL hem 折删除是产品/回归约束而非几何必然。§Q1 中据此推出 notch_mask 必要性的论证撤回，该用途也随 F-01 方案撤销而不再主张。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md"
+      ]
+    },
+    {
+      "id": "F-04",
+      "ruleId": "negative-prototype-confounded-missing-edge-guard",
+      "severity": "P2",
+      "file": "output/proposal-sharp-tip-dropped-2026-12-01.md",
+      "line": 124,
+      "claim": "prototype-v2 漏抄 edge-clip 守卫，其失败不能证明纯几何放宽不可采纳",
+      "evidence": "curve_fit.py:574-578 存在 (x==0 or x+w==width) and h>=8 守卫；proposer-sharp-tip-prototype-v2-2026-12-01.py:51-55 未复刻。critic-sharp-tip-faithful-2026-12-01.json：补守卫后 XS a2p max=2.0/gt3=0/clusters=[]、anchors=116、4 项失败。",
+      "status": "fixed",
+      "response": "接受并撤回 §2.4 负面证据。改为事实陈述：纯几何放宽在距离口径上可达标（max=2/gt3=0），未过的是锚点数与非墨帽测试；原『不可采纳』结论被替换。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md"
+      ]
+    },
+    {
+      "id": "F-05",
+      "ruleId": "third-return-early-return-gap",
+      "severity": "P2",
+      "file": "output/proposal-sharp-tip-dropped-2026-12-01.md",
+      "line": 68,
+      "claim": "prepare_pattern_alpha 三条提前返回仍返回 2 值，三值解包会 ValueError",
+      "evidence": "curve_fit.py:511/513/519；critic-sharp-tip-merge-2026-12-01.json 的 three_value_unpack 实测 ValueError。因 F-01 已撤销 return_notch_mask 方案，该缺口不再进入实施。",
+      "status": "fixed",
+      "response": "原契约缺口成立；随方案撤销不再需要改动三条提前返回。若后续人工裁决启用『改验收口径』路线，必须先统一返回全零 notch_mask 并补 rgb=None/无候选/2 值兼容用例。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md"
+      ]
+    },
+    {
+      "id": "F-06",
+      "ruleId": "notch-mask-propagation-crop-and-pad-mismatch",
+      "severity": "P2",
+      "file": "output/proposal-sharp-tip-dropped-2026-12-01.md",
+      "line": 70,
+      "claim": "notch_mask 传播未覆盖合并拼版 crop 与 outer_offset pad 对齐，且无测试覆盖新参数",
+      "evidence": "psd_import.py:103-127 的 crop 只拷贝 labels==i；curve_fit.py:623-625 对 binary 做 np.pad 而 notch_mask 未同步。F-01 撤销后 4 函数签名传播不再引入，风险自动消失。",
+      "status": "fixed",
+      "response": "原对齐缺口成立；随方案撤销不再引入新参数。若人工裁决重新启用，必须按 labels==i 生成逐片 notch crop、把 outer_pad 纳入对齐，并补拼版逐片对齐与 outer_offset>0 两个测试。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md"
+      ]
+    },
+    {
+      "id": "F-07",
+      "ruleId": "acceptance-threshold-unfalsified-evidence-level",
+      "severity": "P2",
+      "file": "output/proposal-sharp-tip-dropped-2026-12-01.md",
+      "line": 180,
+      "claim": "带 notch_mask 方案从未实现，证据等级仅为设计+有偏差原型，不得宣称达标",
+      "evidence": "grep -rn notch_mask src/plugin-service --include=*.py 为 0 命中；output/proposer-sharp-tip-dropped-2026-12-01.json 的 open_questions[3] 已声明未达标。本轮 output/proposer-sharp-tip-insert-prototype-2026-12-01.json 为对照实验，不是验收结果。",
+      "status": "fixed",
+      "response": "接受：方案状态明示为『待验证设计，未达标』；攻击者忠实模拟的 a2p max=2/gt3=0 不计入我方方案。Q3.1-Q3.6 须在真实代码提交后重跑。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md",
+        "reviews/2026-12-01-sharp-tip-dropped/proposer.json"
+      ]
+    },
+    {
+      "id": "F-08",
+      "ruleId": "diagnosis-step-attribution-stale",
+      "severity": "P2",
+      "file": "output/diagnosis-sharp-tip-dropped-2026-12-01.md",
+      "line": 40,
+      "claim": "证据包把尖角删除归到 fold 步，非生产链路根因；生产先由 bridge 填平",
+      "evidence": "critic-sharp-tip-chain-2026-12-01.json：prepared 11831/33角/fold4，bridged 11619/13角/fold0；prepared[626,1117]=0→bridged=255；四组合 83(46.13px)/83(46.13px)/94(17px)/123(3.61px)。curve_fit.py:626 先于 contour_path。",
+      "status": "fixed",
+      "response": "接受更正并据更正根因重述：bridge 填平为主因、fold 为次因（生产链路 fold 命中 0，单独关闭无效）。证据包 diagnosis...md:40 需补注『基于未桥接轮廓』，本次不修改证据包（超出授权），列为实施者必改项。",
+      "changedFiles": [
+        "reviews/2026-12-01-sharp-tip-dropped/proposer-response.md"
+      ]
+    }
+  ],
+  "responses": [
+    {
+      "decision": "撤销 notch_mask/protected_tips 方案；不存在『恢复 5 尖 + 锚点<=100 + 51 测试全绿』的自动方案",
+      "hard_conflict": "tests/test_psd_contour_regression.py:204-208 的 boundary 来自 bridged 白片，:230-232 要求锚点到其距离<=3px；恢复尖角必须落在未桥接 alpha 尖端（偏离 20-21px），两条验收互斥",
+      "measured_alternative": "output/proposer-sharp-tip-insert-prototype-2026-12-01.json：单锚点插入后前片锚点 84、a2p max=21.213/gt3=477、51 测试 1 失败（:232），5 尖仅 2 个降到 6.71px",
+      "options": [
+        "A 改验收口径 + 忠实 protected_tips：a2p 2.0/0，但前片 116、2XL 105，需人工签字修改测试契约",
+        "B 单锚点插入：锚点 84 达标，a2p 未达标且 :232 失败，不建议单独实施",
+        "C 全关 bridge+fold：尖角 3.61px 但锚点 123、毛刺回归",
+        "D 维持现状：测试全绿，用户尖角投诉未解决"
+      ],
+      "recommendation": "在 A（改契约并承担锚点超标）与 D（接受视觉瑕疵）之间由人工裁决；裁决前 F-01/F-02 保持 open，不进入实施",
+      "evidence_level": "待验证设计/对照实验，不是可验收实现"
+    }
+  ]
+}

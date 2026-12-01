@@ -4,6 +4,7 @@ target/
 build/
 dist/
 out/
+output/*.zip
 *.log
 
 # 本地环境与秘密

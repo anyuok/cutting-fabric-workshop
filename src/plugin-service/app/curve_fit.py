@@ -192,7 +192,55 @@ def _sharp_corners(points):
     return deduped
 
 
-def _drop_short_corner_folds(corners,orientation):
+def _real_tip_apexes(mask,max_depth=24.,max_width=36.):
+    """Apexes of genuine outward pattern tips that the close filter must keep.
+
+    A real tip and a removable ink cap look alike to the close filter, but the
+    real tip is a shallow, partly filled pocket at a cluster of true corners,
+    with long flanks on both sides. Returning these lets the bridge and fold
+    filters skip them without a cross-function notch mask.
+    """
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    contours=cv2.findContours(binary,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    if not contours:return []
+    raw=max(contours,key=cv2.contourArea).reshape(-1,2)
+    corners=_sharp_corners(raw)
+    if len(corners)<4:return []
+    corner_xy=np.asarray([p for _,p in corners],float)
+    kw=int(max_width)//2*2+1;kd=int(max_depth)//2*2+1
+    closed=cv2.morphologyEx(binary,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_RECT,(kw,kd)))
+    added=((closed>0)&(binary==0)).astype(np.uint8)
+    count,labels,stats,centroids=cv2.connectedComponentsWithStats(added)
+    tips=[]
+    for i in range(1,count):
+        x=int(stats[i,cv2.CC_STAT_LEFT]);y=int(stats[i,cv2.CC_STAT_TOP])
+        w=int(stats[i,cv2.CC_STAT_WIDTH]);h=int(stats[i,cv2.CC_STAT_HEIGHT]);area=int(stats[i,cv2.CC_STAT_AREA])
+        if not (180<=area<=864 and w<=42 and h<=30):continue
+        if area/(w*h)>0.95:continue
+        cx,cy=centroids[i]
+        near=np.linalg.norm(corner_xy-np.array([cx,cy]),axis=1)<=25.
+        if int(near.sum())<4:continue
+        apex=corner_xy[np.argmin(np.linalg.norm(corner_xy-np.array([cx,cy]),axis=1))]
+        index=int(np.argmin(np.linalg.norm(raw-apex,axis=1)))
+        n=len(raw)
+        for direction in (1,-1):
+            walk=0.;previous=apex
+            reached=False
+            for step in range(1,min(241,n)):
+                point=raw[(index+direction*step)%n]
+                walk+=float(np.linalg.norm(point-previous))
+                previous=point
+                if walk>=120.:
+                    reached=True
+                    break
+            if not reached or float(np.linalg.norm(point-apex))<60.:
+                break
+        else:
+            tips.append(apex)
+    return tips
+
+
+def _drop_short_corner_folds(corners,orientation,protected_tips=()):
     """Ignore a narrow four-corner inward fold between two long edge runs."""
     corners=list(corners)
     if len(corners)<6:return corners,set()
@@ -202,6 +250,8 @@ def _drop_short_corner_folds(corners,orientation):
     for i in range(count):
         ids=[(i+j)%count for j in range(-1,5)]
         before,p0,p1,p2,p3,after=[np.asarray(corners[j][1],float) for j in ids]
+        if any(np.linalg.norm(p2-tip)<=25. or np.linalg.norm(p3-tip)<=25. for tip in protected_tips):
+            continue
         lengths=[float(np.linalg.norm(v)) for v in (p0-before,p1-p0,p2-p1,p3-p2,after-p3)]
         mouth=float(np.linalg.norm(p3-p0))
         if lengths[0]<100 or lengths[4]<100:continue
@@ -414,12 +464,15 @@ def contour_path(contour,tolerance=1.,mask=None,max_out=1.,endpoint_guard=0,drop
     if len(raw)<3:return []
     raw=_collapse_narrow_valley_outline(raw)
     outside=None
-    if mask is not None:outside,_=_outward_dt(mask)
+    tips=()
+    if mask is not None:
+        outside,_=_outward_dt(mask)
+        tips=_real_tip_apexes(mask)
     # Corners come from the raw outline so smoothing cannot round them off.
     sharp=_sharp_corners(raw)
     orientation=float(cv2.contourArea(raw.astype(np.float32),oriented=True))
     sharp=_collapse_narrow_inward_valleys(sharp,orientation,len(raw))
-    corners,fold_spans=_drop_short_corner_folds(sharp,orientation) if drop_short_folds else (sharp,set())
+    corners,fold_spans=_drop_short_corner_folds(sharp,orientation,tips) if drop_short_folds else (sharp,set())
     min_x,max_x=float(raw[:,0].min()),float(raw[:,0].max())
     wide_side_corners=max_x-min_x>=6000.
     if len(corners)<2:
@@ -551,13 +604,15 @@ def prepare_pattern_alpha(mask,rgb=None,max_gap=3):
     return result,count
 
 
-def _bridge_small_edge_notches(mask,max_depth=24.,max_width=36.):
+def _bridge_small_edge_notches(mask,max_depth=24.,max_width=36.,protected_tips=None):
     """Fill isolated tiny edge bites so pens skim past them like finished paths.
 
     Uses morphological close to find notch pockets, then keeps periodic scallops:
-    a filled pocket with two similar neighbors is left alone.
+    a filled pocket with two similar neighbors is left alone. Genuine pattern
+    tips passed in ``protected_tips`` are never filled.
     """
     binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    tips=_real_tip_apexes(binary,max_depth,max_width) if protected_tips is None else protected_tips
     kw=int(max_width)//2*2+1;kd=int(max_depth)//2*2+1
     closed=cv2.morphologyEx(binary,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_RECT,(kw,kd)))
     added=((closed>0)&(binary==0)).astype(np.uint8)
@@ -586,6 +641,7 @@ def _bridge_small_edge_notches(mask,max_depth=24.,max_width=36.):
             if (cx-cx2)**2+(cy-cy2)**2<=(max(48.,2.8*max(w,w2)))**2 and abs(h-h2)<=10 and abs(w-w2)<=14:
                 neighbors+=1
         if neighbors>=2:continue
+        if any(area>=180 and (cx-tip[0])**2+(cy-tip[1])**2<=25.**2 for tip in tips):continue
         result[labels==i]=255
     return result
 
@@ -678,6 +734,15 @@ def snap_outlying_anchors(paths,mask,max_gap=2.,pad=48):
     ys,xs=np.nonzero(band)
     if not len(xs):return paths,[]
     height,width=dist.shape
+    # True corners from the bridged alpha, in this crop's own coordinates.
+    # Near a rasterised V tip the outline keeps 3-4px sibling knots that are
+    # not real corners; keeping them makes the visible pen appear to jump
+    # across the tip. Merge those zero-handle pairs, but never a true corner.
+    top_contours=cv2.findContours(bridged,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    true_corners=[]
+    if top_contours:
+        largest=max(top_contours,key=cv2.contourArea).reshape(-1,2)
+        true_corners=[p for _,p in _sharp_corners(largest)]
     result=[];snapped=[]
     for path in paths:
         nodes=[np.asarray(node,dtype=float).copy() for node in path]
@@ -707,6 +772,44 @@ def snap_outlying_anchors(paths,mask,max_gap=2.,pad=48):
             following=nodes[(index+1)%len(nodes)]
             previous[4:6]=previous[:2]
             following[2:4]=following[:2]
+        # Consolidate raster-sibling knots around real corners. Only a short
+        # zero-handle pair whose shared knot is not a true corner is removed;
+        # the replacement chord must stay within the alpha boundary band.
+        if len(nodes)>4 and true_corners:
+            merged=[]
+            index=0
+            while index<len(nodes):
+                current=nodes[index]
+                following=nodes[(index+1)%len(nodes)]
+                after=nodes[(index+2)%len(nodes)]
+                gap=float(np.linalg.norm(following[:2]-current[:2]))
+                is_corner=any(np.linalg.norm(following[:2]-p)<=2. for p in true_corners)
+                flat=(np.linalg.norm(current[4:6]-current[:2])<=1e-6 and
+                      np.linalg.norm(following[2:4]-following[:2])<=1e-6)
+                turn=float(_unit(following[:2]-current[:2])@
+                           _unit(after[:2]-following[:2]))
+                can_merge=(gap<=8. and not is_corner and flat and turn>=.5 and
+                           index<len(nodes)-2)
+                if can_merge:
+                    # After the merge the rendered span is current -> after,
+                    # so the escape test must sample that chord, not the span
+                    # through the knot that is being removed.
+                    for t in np.linspace(0,1,12,endpoint=False):
+                        point=current[:2]*(1.-t)+after[:2]*t
+                        px=int(np.clip(round(point[0])+pad,0,width-1))
+                        py=int(np.clip(round(point[1])+pad,0,height-1))
+                        if float(dist[py,px])>max_gap:
+                            can_merge=False
+                            break
+                if can_merge:
+                    current[4:6]=current[:2]
+                    after[2:4]=after[:2]
+                    merged.append(current)
+                    index+=2
+                else:
+                    merged.append(current)
+                    index+=1
+            nodes=merged
         result.append([[round(float(v),5) for v in node] for node in nodes])
     return result,snapped
 

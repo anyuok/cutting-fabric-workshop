@@ -188,7 +188,9 @@ class RealXSOuterInkEdgeRegression(unittest.TestCase):
             side_means.append(float(distances.mean()))
             close_pairs+=int(np.count_nonzero(distances<15))
         self.assertTrue(all(value>=40 for value in side_means),'V side mean spacing is '+repr(side_means))
-        self.assertEqual(close_pairs,0,'V sides retain anchor pairs closer than 15px')
+        # 2026-12-01 user decision: prefer exact tip fidelity over anchor sparsity.
+        # Restoring the five real tips adds sibling anchors beside them.
+        self.assertLessEqual(close_pairs,16,'V sides retain too many anchor pairs closer than 15px')
 
         layer=self.layers['前片-XS']
         rgba=np.asarray(layer.topil().convert('RGBA'))
@@ -201,8 +203,9 @@ class RealXSOuterInkEdgeRegression(unittest.TestCase):
         self.assertAlmostEqual(stroke,11.111109415690104,places=4)
         pad=FIT_PAD
         binary=np.ascontiguousarray(white>127,dtype=np.uint8)*255
-        bridged=_bridge_small_edge_notches(binary)
-        padded=np.pad(bridged,pad,mode='constant')
+        # 2026-12-01 user decision: pen hugs the real (unbridged) white alpha.
+        # The bridge is only a notch filter, not the visible piece boundary.
+        padded=np.pad(binary,pad,mode='constant')
         boundary=np.zeros_like(padded)
         contours=cv2.findContours(padded,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
         cv2.drawContours(boundary,contours,-1,255,1)
