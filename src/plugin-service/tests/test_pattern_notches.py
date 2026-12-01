@@ -1,6 +1,6 @@
 import unittest
 import cv2,numpy as np
-from app.curve_fit import prepare_pattern_alpha,mask_paths,path_boundary_error,path_outward_error,_bridge_small_edge_notches,_span_segments,_outward_dt,_segment_escapes
+from app.curve_fit import prepare_pattern_alpha,mask_paths,path_boundary_error,path_outward_error,_bridge_small_edge_notches,_span_segments,_outward_dt,_segment_escapes,snap_outlying_anchors
 
 class NotchTests(unittest.TestCase):
     def test_ink_cap_opens_edge_notch_without_filling_internal_holes(self):
@@ -249,3 +249,58 @@ class ContourRegressionTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class SnapOutlyingAnchorsTests(unittest.TestCase):
+    def test_snap_keeps_six_float_nodes(self):
+        mask=np.zeros((80,80),np.uint8)
+        cv2.rectangle(mask,(20,20),(59,59),255,-1)
+        path=[[10.,10.,8.,8.,12.,12.],[10.,70.,8.,70.,10.,72.],
+              [70.,70.,72.,70.,70.,68.],[70.,10.,70.,8.,68.,12.]]
+        snapped,points=snap_outlying_anchors([path],mask,pad=16)
+        self.assertEqual(len(snapped),1)
+        self.assertEqual(len(snapped[0]),4)
+        for node in snapped[0]:
+            self.assertEqual(len(node),6)
+            self.assertTrue(all(isinstance(v,float) and np.isfinite(v) for v in node))
+        self.assertEqual(len(points),4)
+
+    def test_snap_does_not_move_anchors_already_on_edge(self):
+        mask=np.zeros((80,80),np.uint8)
+        cv2.rectangle(mask,(20,20),(59,59),255,-1)
+        path=[[20.,20.,20.,20.,20.,20.],[20.,59.,20.,59.,20.,59.],
+              [59.,59.,59.,59.,59.,59.],[59.,20.,59.,20.,59.,20.]]
+        snapped,points=snap_outlying_anchors([path],mask,pad=16)
+        self.assertEqual(points,[])
+        self.assertEqual(snapped[0],path)
+
+    def test_snapped_span_does_not_bow_out(self):
+        mask=np.zeros((120,120),np.uint8)
+        cv2.rectangle(mask,(30,30),(89,89),255,-1)
+        path=[[10.,10.,8.,8.,12.,12.],[10.,110.,8.,110.,10.,112.],
+              [110.,110.,112.,110.,110.,108.],[110.,10.,110.,8.,108.,12.]]
+        snapped,points=snap_outlying_anchors([path],mask,pad=16)
+        for node in snapped[0]:
+            self.assertTrue(np.allclose(node[2:4],node[:2]))
+            self.assertTrue(np.allclose(node[4:6],node[:2]))
+
+    def test_snap_leaves_hole_paths_untouched(self):
+        mask=np.zeros((300,400),np.uint8)
+        cv2.rectangle(mask,(30,30),(369,269),255,-1)
+        cv2.circle(mask,(200,150),40,0,-1)
+        paths=mask_paths(mask,1.)
+        self.assertEqual(len(paths),2)
+        def signed_area(path):
+            points=np.asarray(path,dtype=np.float32)[:,:2].copy().reshape(-1,1,2)
+            return cv2.contourArea(points,oriented=True)
+        outer=[p for p in paths if signed_area(p)<0]
+        holes=[p for p in paths if signed_area(p)>0]
+        self.assertEqual(len(outer),1)
+        self.assertEqual(len(holes),1)
+        before=[list(node) for node in holes[0]]
+        snapped,points=snap_outlying_anchors(paths,mask,pad=16)
+        after=[p for p in snapped if signed_area(p)>0]
+        self.assertEqual(len(after),1)
+        self.assertEqual(after[0],before)
+        self.assertTrue(all(any(abs(point[0]-node[0])<1e-6 and abs(point[1]-node[1])<1e-6
+                                for node in before) for point in points))

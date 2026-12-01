@@ -654,6 +654,63 @@ def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.,align_outer_ink=
     return paths
 
 
+def snap_outlying_anchors(paths,mask,max_gap=2.,pad=48):
+    """Snap anchors that sit more than max_gap px off the outer alpha edge.
+
+    The target boundary is the bridged white-piece exterior only: hole walls and
+    notches that ``mask_paths`` deliberately bridges are not snap targets.  A
+    moved knot keeps its position on the boundary and all handles facing that
+    span are zeroed, so the span becomes a zero-handle chord instead of keeping
+    an old control point that bows away from the piece.  No knot is removed or
+    inserted; simple shapes therefore keep their four-corner topology.
+    """
+    paths=[p for p in paths if p]
+    if not paths:return paths,[]
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    bridged=_bridge_small_edge_notches(binary)
+    padded=cv2.copyMakeBorder(bridged,pad,pad,pad,pad,cv2.BORDER_CONSTANT,value=0)
+    contours=cv2.findContours(padded,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    if not contours:return paths,[]
+    band=np.zeros_like(padded)
+    cv2.drawContours(band,contours,-1,255,1)
+    dist,labels=cv2.distanceTransformWithLabels(
+        255-band,cv2.DIST_L2,cv2.DIST_MASK_PRECISE,labelType=cv2.DIST_LABEL_PIXEL)
+    ys,xs=np.nonzero(band)
+    if not len(xs):return paths,[]
+    height,width=dist.shape
+    result=[];snapped=[]
+    for path in paths:
+        nodes=[np.asarray(node,dtype=float).copy() for node in path]
+        # mask_paths emits outer loops and holes in the same list. OpenCV keeps
+        # outer loops clockwise (negative oriented area) and holes counter-
+        # clockwise, so only outer loops may be snapped to the outer boundary.
+        ring=np.asarray(nodes,dtype=np.float32)[:,:2].copy().reshape(-1,1,2)
+        if cv2.contourArea(ring,oriented=True)>0:
+            result.append([[round(float(v),5) for v in node] for node in nodes])
+            continue
+        moved=[False]*len(nodes)
+        for index,node in enumerate(nodes):
+            x=int(np.clip(round(float(node[0]))+pad,0,width-1))
+            y=int(np.clip(round(float(node[1]))+pad,0,height-1))
+            if float(dist[y,x])<=max_gap:continue
+            label=int(labels[y,x])
+            if label<=0 or label>len(xs):continue
+            shift=np.array([xs[label-1]-x,ys[label-1]-y],dtype=float)
+            node[:2]+=shift
+            node[2:4]=node[:2]
+            node[4:6]=node[:2]
+            moved[index]=True
+            snapped.append([float(v) for v in node])
+        for index,was_moved in enumerate(moved):
+            if not was_moved:continue
+            previous=nodes[index-1]
+            following=nodes[(index+1)%len(nodes)]
+            previous[4:6]=previous[:2]
+            following[2:4]=following[:2]
+        result.append([[round(float(v),5) for v in node] for node in nodes])
+    return result,snapped
+
+
 def path_outward_error(mask,paths,padding=24):
     """Max distance (px) that stroked cubics sit outside the solid mask."""
     binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255

@@ -7,7 +7,7 @@ from psd_tools.constants import ColorMode
 from psd_tools.api.utils import get_transparency_index,has_transparency
 from app.reference import layer_paths
 from app.engine import contours
-from app.curve_fit import mask_paths,prepare_pattern_alpha
+from app.curve_fit import mask_paths,prepare_pattern_alpha,snap_outlying_anchors
 
 MAX_WORK_PIXELS=18000000
 # psd-tools default is 4GiB; 12k×10k layout composites peak around 6GiB+.
@@ -182,12 +182,14 @@ def read_regions(stream):
                 if area>=min_piece and min(raster.size)>=24 and area<w*h*.95 and _is_paper_pattern(l.name,light):
                     alpha,notch_count=prepare_pattern_alpha(alpha,pixels[:,:,:3])
                     notch_total+=notch_count
-                    outer_stroke=_layer_outer_stroke_width(l)
                     pieces=_merged_piece_alphas(alpha,min_piece)
                     if len(pieces)>1:
                         # One raster layer holding the whole nest — emit one region per island.
+                        # Paths hug the white alpha edge; the PSD stroke effect stays a
+                        # render effect and is not added to the geometry.
                         for i,(piece,x0,y0) in enumerate(pieces,1):
-                            piece_paths=_scale_paths(_offset_paths(mask_paths(piece,1.,align_outer_ink=True,outer_offset=outer_stroke),x0,y0),sx,sy,l.left,l.top)
+                            piece_paths,_=snap_outlying_anchors(mask_paths(piece,1.),piece)
+                            piece_paths=_scale_paths(_offset_paths(piece_paths,x0,y0),sx,sy,l.left,l.top)
                             if not piece_paths:continue
                             _append_region(regions,f'{l.name}-{i}',layer_index,'alpha',0,piece_paths)
                             auto_count+=1;merged_splits+=1
@@ -196,7 +198,9 @@ def read_regions(stream):
                     if bw:
                         x0,y0=max(0,x-FIT_PAD),max(0,y-FIT_PAD)
                         x1=min(alpha.shape[1],x+bw+FIT_PAD);y1=min(alpha.shape[0],y+bh+FIT_PAD)
-                        paths=_scale_paths(_offset_paths(mask_paths(np.asarray(alpha)[y0:y1,x0:x1],1.,align_outer_ink=True,outer_offset=outer_stroke),x0,y0),sx,sy,l.left,l.top)
+                        crop=np.asarray(alpha)[y0:y1,x0:x1]
+                        paths,_=snap_outlying_anchors(mask_paths(crop,1.),crop)
+                        paths=_scale_paths(_offset_paths(paths,x0,y0),sx,sy,l.left,l.top)
                     else:paths=[]
                     origin='alpha'
                     if paths:auto_count+=1

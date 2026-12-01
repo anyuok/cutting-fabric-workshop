@@ -1,0 +1,100 @@
+{
+  "reviewId": "review-blue-anchor-detach-2026-11-30",
+  "role": "critic",
+  "identity": "critic-independent-2026-11-30",
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "evidence-measurement-subsample",
+      "severity": "P1",
+      "file": "output/proposal-blue-anchors-2026-11-30.md",
+      "line": 19,
+      "claim": "提案用“图层局部坐标 4.47–10.71px、10 个区域都在这个区间”证明左袖 10px 不独有、诊断表只是坐标系/墨带定义混用；该比较集由 proposer-measure 的抽样量测污染，真实情况是 8 个区域约 0px、仅贴布与左袖约 10px，偏离是独有且真实的。",
+      "evidence": "output/critic-measure-compare-2026-11-30.py:12 的 kNN 把深色像素抽样到 max(1,len//4000) 点：门襟外 step=140、门襟垫 67、前片 233、右帽 73、右袖 252、左帽 77、后片 174、门襟里 140（output/critic-measure-compare-2026-11-30.json），kNN 中位 4.47–9.87px；同一输入在带 80px padding 的文档帧用 cv2.distanceTransform 精确量测，这 8 个区域中位均为 0.0px；仅贴布（dark 1386、step=1，无抽样）中位 10.815px、p95 108.675px、24/24 锚点 >3px，左袖中位 10.05px、p95 10.77px、106/106 锚点 >3px（output/critic-doc-frame-distance-2026-11-30.json）。诊断表自身用的是未 padding 的裁剪帧（output/critic-exact-distance-2026-11-30.json 精确复现 0/9.0/98.6/10.0），也低估了偏离；两种量测都不支持“整体只是口径问题”。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/critic-measure-compare-2026-11-30.py && ./.venv/Scripts/python.exe ../../output/critic-doc-frame-distance-2026-11-30.py",
+      "suggestion": "撤回“混用坐标系所以不能直接判为导出缺陷”的结论；改用带 padding 的文档帧精确距离变换重测，并把贴布 24/24、左袖 106/106 >3px 登记为待修缺陷而非量测口径问题。",
+      "status": "open",
+      "note": "第 2 轮：提议者在 proposer.json/proposer-response.md 中接受事实并声明撤回、给出根因，量测数字本轮已复核为真；但 finding 指向的 output/proposal-blue-anchors-2026-11-30.md 未被编辑——文件 mtime 仍为 17:57:00，第 19 行原结论逐字仍在，全文 grep 无“撤回/两态/待修缺陷”，proposer.json 的 changedFiles 自述“结论撤回，待编辑”。缺的证据：修订后的提案正文（或明确以 proposer-response.md 取代提案正文的声明）重新提交，并把贴布/左袖登记为待修缺陷。既有 reviews/2026-11-30-stroke-outset 未被改动。"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "unrun-falsification-deferred-to-todo",
+      "severity": "P1",
+      "file": "output/proposal-blue-anchors-2026-11-30.md",
+      "line": 94,
+      "claim": "提案自己规定步骤 3“效果开关对照”是判定量测口径问题的必要条件，但本轮没有执行就排除真实缺陷；同时把本机可确定性复现的效果关闭态脱离登记为 TODO:Q1/Q2 待确认，并据此宣称 C（当前代码）不成立。",
+      "evidence": "proposal:94 写“复制 PSD，把组描边 enabled=False 后重测”；proposal:96 写“否则登记为量测口径问题，不改识别代码”；proposal:36/130-131 仍登记 TODO:Q1/Q2:待确认。本机量测 output/critic-alpha-distance-2026-11-30.json：10/10 区域路径到不透明 alpha 外沿中位 10.46–11.0px、p95 11.0–11.045px；output/proposer-probe-2026-11-30.json 显示每组 outer_stroke=11.1111。psd_import.py:30 用 find('Stroke', enabled=True)，效果关闭后宽度归零、psd_import.py:190/199 的 outer_offset 归零，路径必然落到 alpha 外沿，即相对当前位置内缩约 11px；这正是用户“描点脱离文件”的可复现路径，无需等待用户提供 PSD。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/critic-alpha-distance-2026-11-30.py；再对 output/roundtrip-test.psd 按 proposal:94 复制并置组描边 enabled=False，重跑同一量测（本轮未执行，见未验证项）。",
+      "suggestion": "先在本机完成效果开/关两版量测并把结论写死：效果开时路径在墨带外沿、效果关时路径外露约 11px；据此修改 Q1 的“C 不成立”与 Q2 的“待确认”，并给出效果关闭态的路径落点策略。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-2026-11-30",
+      "note": "第 2 轮：提议者实际产出 output/proposer-two-state-on/off-2026-11-30.psd 并用 stroke.descriptor[b'enab']=Bool(False) 关闭组 1 两条 Stroke。攻击者另写 output/critic-round2-verify-2026-11-30.py 独立复核（输出 critic-round2-verify-2026-11-30.json）：flags ON [true,true] / OFF [false,false]；outer_stroke ON 11.1111 / OFF 0.0；到 alpha 外沿 ON 中位 10.77/10.463/10.63、OFF 中位 0/0/0、p95 ≤1；两版预览 mean RGB [250.8,250.7,250.7]、dark<90 计数同为 167123，证明 psd-tools 不渲染效果、未假造视觉帧。核心缺陷“未执行证伪步骤”已消除，TODO:Q2 由本机判定为本样本是图层效果。残留的提案正文 TODO 文字同步属 F-01 的文档修订范围；提议者另披露 OFF 态锚点数 87→463、24→4、106→357 的第二类回归，已纳入 F-06 的测试规格但未实现。"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "acceptance-gate-format",
+      "severity": "P1",
+      "file": "output/proposal-blue-anchors-2026-11-30.md",
+      "line": 73,
+      "claim": "提案给出的验收命令不可执行：门禁脚本要求 critic/proposer 都是含 reviewId、role、identity、findings 的对象，而本评审产物的实际格式（数组，与既有 reviews 一致）和提案指定的 proposer.json 路径/格式都不满足，命令以退出码 2 失败，不是提案声称的“存在未关闭 P0/P1 时退出码 1”。",
+      "evidence": "scripts/adversarial-review.mjs:31-37 校验 reviewId/role/identity/findings，:74-76 同时校验 proposer；实际执行 `node scripts/adversarial-review.mjs --critic output/critic-gate-probe-array.json --proposer output/proposer-blue-anchors-2026-11-30.json --out output/critic-gate-probe-a.md` 输出 `[FAIL] 评审产物不合规：缺少 reviewId / role 必须为 critic / 缺少 identity / findings 必须是数组 / role 必须为 proposer / critic 与 proposer identity 不得相同`，exit=2。output/proposer-blue-anchors-2026-11-30.json 只有 proposal/changed_files/verification_commands/open_questions 四个键，无 reviewId/role/identity/findings。proposal:73 的 `reviews/<date>-blue-anchors/critic.json` 与 proposer.json 均不存在（ls 报 No such file or directory）；既有 reviews/2026-11-30-stroke-outset/critic.json:1 也是裸数组。",
+      "repro": "cd e:/Nine_Cats/tailoring-clothes-plugin-v2 && node scripts/adversarial-review.mjs --critic output/critic-gate-probe-array.json --proposer output/proposer-blue-anchors-2026-11-30.json --out output/critic-gate-probe-a.md; ls reviews/2026-11-30-blue-anchors/critic.json reviews/2026-11-30-blue-anchors/proposer.json",
+      "suggestion": "在提案中把 critic.json/proposer.json 的目标格式写成门禁脚本要求的对象（含 reviewId、role、identity、findings），把 `<date>` 替换为实际目录名，并提供真实存在的 proposer.json；或明确脚本改为兼容数组格式，两者必须一致后再把命令列为验收证据。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-2026-11-30",
+      "note": "第 2 轮：reviews/2026-11-30-blue-anchor-detach/proposer.json 已是对象格式（reviewId/role=proposer/identity/findings，且每条 finding 含 scripts:7 的 REQUIRED 字段），identity 与 critic 不同；Critic 已把本 critic.json 从裸数组重写为对象格式并按指令用真实目录名运行门禁。格式导致的 exit=2 不再出现；本轮门禁退出码由仍未关闭的 P1/P2 决定。"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "offset-candidate-underspecified",
+      "severity": "P2",
+      "file": "output/proposal-blue-anchors-2026-11-30.md",
+      "line": 62,
+      "claim": "建议新增的“像素量测 offset 候选”没有判别算法：无法说明如何把白片内部的黑线/文字/二维码与描边墨带区分，也没有阈值、失败降级与误判后果；按现有样本，内部深色紧贴 alpha 外沿，简单“向内量深色带宽度”必然误判。",
+      "evidence": "proposal:62 仅写“对 alpha 边界向内的深色带做宽度测量，仅在量测稳定时用它替代 outer_stroke”，未定义“稳定”。psd_import.py:65-70 明示贴布灰线比 0.96 阈值更密、二维码因 paper-white 比例接近贴布而被排除，说明被处理图层内部确有密集深色标注。output/critic-psd-probe-2026-11-30.json：真实 XS PSD 中“二维码”图层 dark_inside_alpha=11573、“贴二维码 ”=5986、paper_light 分别 0.5412/0.9287；所有含深色的纸样图层 dark_inside_dist_to_alpha_edge_median=0.0，即内部深色与 alpha 外沿重合，单靠距离无法区分。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/critic-psd-probe-2026-11-30.py",
+      "suggestion": "给出可评审的算法定义：仅在外部连通域量测、带宽度一致性/连续性阈值、显式排除二维码与文字图层、效果开关对照作为二次确认，并写明误判时退回 outer_stroke 而不是静默采用；用真实二维码/贴布样本补正反用例后再提交评审。",
+      "status": "open",
+      "note": "第 2 轮：提议者在 proposer.json/proposer-response.md 中声明撤销该建议，理由（内部深色与 alpha 重合、二维码/贴布含大量深色、效果宽度可由 psd_import.py:22-37 确定性取得）可接受；但 finding 指向的 output/proposal-blue-anchors-2026-11-30.md 第 62 行“增加一个像素量测得到的 offset 候选”原文仍在，文件没有“撤回”字样，proposer.json changedFiles 自述待编辑。缺的证据：提案正文删除该建议或明确以 proposer-response.md 取代提案正文的声明。"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "prior-review-gate-sync",
+      "severity": "P2",
+      "file": "reviews/2026-11-30-stroke-outset/critic.json",
+      "line": 12,
+      "claim": "提案声明“未关闭 P0/P1 不得进入下一步”，但既有评审两条 P1 仍为 open；当前代码已修复且测试通过，状态未同步、没有 report.md，流程却已进入新提案，门禁声明与实际状态不一致。",
+      "evidence": "reviews/2026-11-30-stroke-outset/critic.json:12 与 :24 均为 \"status\": \"open\"；当前 psd_import.py:30 已是 find('Stroke', enabled=True)，psd_import.py:34 已含 {None:1.,'CENTER':.5,'INSIDE':0.}；本轮独立运行 `./.venv/Scripts/python.exe -m unittest tests.test_auto_psd tests.test_psd_import tests.test_psd_source_export tests.test_pattern_notches` 输出 `Ran 35 tests ... OK`；该评审目录只有 critic.json，没有 report.md。proposal:123 仍写“未关闭 P0/P1 不得进入下一步”。",
+      "repro": "cd e:/Nine_Cats/tailoring-clothes-plugin-v2 && cat reviews/2026-11-30-stroke-outset/critic.json && ls reviews/2026-11-30-stroke-outset/ && cd src/plugin-service && ./.venv/Scripts/python.exe -m unittest tests.test_auto_psd tests.test_psd_import tests.test_psd_source_export tests.test_pattern_notches",
+      "suggestion": "由 Critic 复核 F-01/F-02 并把 status 更新为 fixed、补 report.md 后，再继续本提案；否则应把两条仍 open 的 P1 作为本提案的前置阻塞项列出。",
+      "status": "open",
+      "note": "第 2 轮：提议者确认事实并把两条 P1 列为前置阻塞，但明确表示不改既有 reviews。本 Critic 同样不得改 reviews/2026-11-30-stroke-outset/（任务禁区），复核命令显示 reviews/2026-11-30-stroke-outset/critic.json:12、:24 仍为 open，目录仍只有 critic.json。缺的证据：该次评审的 Critic 复核后写回 fixed 并生成 report.md。提议者把阻塞写入 proposer-response.md 只解决“不一致”的披露面，不解决门禁状态本身；关闭前本提案代码任务不得进入实现阶段。"
+    },
+    {
+      "id": "F-06",
+      "ruleId": "testability-regression-gap",
+      "severity": "P2",
+      "file": "output/proposal-blue-anchors-2026-11-30.md",
+      "line": 111,
+      "claim": "建议新增的测试全部无法捕获已复现的贴布/左袖 document-frame 偏离：核心量测测试用 page-work 帧（会得到 1px 全通过），闭环同一性只比路径对路径，均不覆盖路径对图层墨带。",
+      "evidence": "proposal:93 指定“用 cv2.distanceTransform 对 l.topil() 深色像素测距”但同段又把路径限制在页面工作图语境；proposer-probe 在合成工作图上 10/10 区域中位 1.0px、p95 ≤2.0（output/proposer-probe-2026-11-30.json），按此写的 test_page_work_path_to_ink_band_within_tolerance_on_real_psd 必然通过。proposal:111-117 的 5 个新测试中没有任何一个断言 document-frame 的贴布 24/24、左袖 106/106 >3px（output/critic-doc-frame-distance-2026-11-30.json）。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/critic-doc-frame-distance-2026-11-30.py",
+      "suggestion": "新增可 CI 复现的 test_exported_layer_path_to_ink_band_in_document_frame：以带 padding 的文档帧精确 DT 断言贴布/左袖 p95≤3px、>3px 点数为 0；样本缺失时 skip 但在报告中明确 skip 不算通过。",
+      "status": "open",
+      "note": "第 2 轮：提议者补了两个测试规格（document-frame 与 effect-off），方向覆盖 F-01/F-07 的量测口径，但自述“尚未执行，本会话不改 src/”，proposer.json changedFiles 也标注“建议新增测试，未执行”。缺的证据：实际测试文件与 CI 运行输出（测试名 + OK/skip）； SKILL.md:69 要求确定性工具优先。另有具体矛盾：规格 test_effect_off_state_lands_on_alpha_edge 断言“贴布-XS 锚点数 >=12”，而提议者自己的 output/proposer-two-state-2026-11-30.json 与攻击者复核的 output/critic-round2-verify-2026-11-30.json 都显示 OFF 态贴布只有 4 个锚点——按现有数据该测试会失败，需说明这是预期的红测（先提交失败用例修代码）还是阈值写错。"
+    },
+    {
+      "id": "F-07",
+      "ruleId": "authority-boundary-consistency",
+      "severity": "P2",
+      "file": "output/proposal-blue-anchors-2026-11-30.md",
+      "line": 40,
+      "claim": "“权威边界是图层自身栅格 alpha”与提案自己的正确性证据互相矛盾：它用合成工作图的 1px 贴边证明当前代码正确，但本机量测显示路径恒在 alpha 外沿约 11px，效果关闭后这 11px 就是可见脱离；“贴 alpha 外沿”并不等于用户看到的边界。",
+      "evidence": "proposal:40 断言权威边界是 l.topil() 的 alpha；proposal:31-34 却用合成预览的路径到深色像素 1px 证明 C 不成立。output/critic-alpha-distance-2026-11-30.json：10/10 区域路径到不透明 alpha 中位 10.46–11.0px、p95 11.0–11.045px；output/proposer-probe-2026-11-30.json 的 outer_stroke=11.1111；psd_import.py:171-174 取 l.topil() alpha，:185/190/199 用 outer_offset 外推。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/critic-alpha-distance-2026-11-30.py",
+      "suggestion": "把“权威边界”拆成两种可验证状态：效果开=合成墨带外沿、效果关=alpha 外沿，并分别给出路径落点与验收量测；不要只以其中一态的 1px 结果否定另一态的脱离。",
+      "status": "open",
+      "note": "第 2 轮：提议者给出两态权威边界表（效果开=墨带外沿、效果关=alpha 外沿，含触发条件与验收量测），与攻击者独立复核的 output/critic-round2-verify-2026-11-30.json 一致；但 finding 指向的 output/proposal-blue-anchors-2026-11-30.md 第 40 行仍是“权威边界是图层自身栅格 alpha”单一断言，全文无“两态/撤回”。缺的证据：提案正文按两态表替换第 40 行及第 31–34 行论证，或明确以 proposer-response.md 取代提案正文的声明。"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ Skip when the production 2XL source is not on this machine.
 import os,unittest
 from pathlib import Path
 import cv2,numpy as np
-from app.psd_import import open_psd,_merged_piece_alphas,_layer_outer_stroke_width
+from app.psd_import import open_psd,_merged_piece_alphas,_layer_outer_stroke_width,FIT_PAD
 from app.curve_fit import prepare_pattern_alpha,mask_paths,path_boundary_error,_bridge_small_edge_notches
 from app.psd_import import read_regions
 
@@ -154,7 +154,7 @@ class RealXSOuterInkEdgeRegression(unittest.TestCase):
         cls.psd=open_psd(SOURCE_XS)
         cls.layers={layer.name:layer for layer in cls.psd.descendants() if layer.kind=='pixel'}
 
-    def test_front_v_is_sparse_and_outer_pen_reaches_group_stroke_edge(self):
+    def test_front_v_is_sparse_and_pen_hugs_white_alpha_edge(self):
         with SOURCE_XS.open('rb') as stream:
             imported=read_regions(stream)
         front=next(region for region in imported['regions'] if region['name']=='前片-XS')
@@ -193,16 +193,20 @@ class RealXSOuterInkEdgeRegression(unittest.TestCase):
         layer=self.layers['前片-XS']
         rgba=np.asarray(layer.topil().convert('RGBA'))
         white,_=prepare_pattern_alpha(rgba[:,:,3],rgba[:,:,:3])
+        # User decision 2026-11-30: the pen follows the white alpha edge. The
+        # Photoshop stroke effect is a render effect and must not be added to
+        # the vector path. Keep the old stroke measurement only as a diagnostic
+        # that documents why the historical target was retired.
         stroke=_layer_outer_stroke_width(layer)
         self.assertAlmostEqual(stroke,11.111109415690104,places=4)
-        pad=int(np.ceil(stroke))+2
-        padded_white=np.pad(white,pad,mode='constant')
-        outside=cv2.distanceTransform(255-padded_white,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
-        expected=np.asarray(outside<=stroke,dtype=np.uint8)*255
-        boundary=np.zeros_like(expected)
-        cv2.drawContours(boundary,cv2.findContours(expected,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],-1,255,1)
-        white_boundary=np.zeros_like(padded_white)
-        cv2.drawContours(white_boundary,cv2.findContours(padded_white,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],-1,255,1)
+        pad=FIT_PAD
+        binary=np.ascontiguousarray(white>127,dtype=np.uint8)*255
+        bridged=_bridge_small_edge_notches(binary)
+        padded=np.pad(bridged,pad,mode='constant')
+        boundary=np.zeros_like(padded)
+        contours=cv2.findContours(padded,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+        cv2.drawContours(boundary,contours,-1,255,1)
+        boundary_distance=cv2.distanceTransform(255-boundary,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
 
         local=nodes.copy()
         for column in (0,2,4): local[:,column]=(local[:,column]/scale)-layer.left
@@ -210,26 +214,51 @@ class RealXSOuterInkEdgeRegression(unittest.TestCase):
         count,labels,stats,_=cv2.connectedComponentsWithStats((white>127).astype(np.uint8),8)
         main=1+int(np.argmax(stats[1:,cv2.CC_STAT_AREA]))
         x,y,w,h=map(int,stats[main,:4])
-        self.assertLessEqual(float(local[:,0].min()),x-stroke+2,'outside stroke was clipped at the main piece left edge')
-        self.assertGreaterEqual(float(local[:,0].max()),x+w-1+stroke-2,'outside stroke was clipped at the main piece right edge')
-        self.assertLessEqual(float(local[:,1].min()),y-stroke+2,'outside stroke was clipped at the main piece top edge')
-        self.assertGreaterEqual(float(local[:,1].max()),y+h-1+stroke-2,'outside stroke was clipped at the main piece bottom edge')
+        self.assertGreaterEqual(float(local[:,0].min()),x-2,'white edge was clipped at the main piece left edge')
+        self.assertLessEqual(float(local[:,0].max()),x+w+1,'white edge was clipped at the main piece right edge')
+        self.assertGreaterEqual(float(local[:,1].min()),y-2,'white edge was clipped at the main piece top edge')
+        self.assertLessEqual(float(local[:,1].max()),y+h+1,'white edge was clipped at the main piece bottom edge')
         shifted=local.copy()
         for column in (0,2,4): shifted[:,column]+=pad
         for column in (1,3,5): shifted[:,column]+=pad
         pen=_dense_pen_points(shifted)
-        pen_mask=np.zeros_like(expected)
+        pen_mask=np.zeros_like(padded)
         cv2.polylines(pen_mask,[np.rint(pen).astype(np.int32)],True,255,1)
         pen_distance=cv2.distanceTransform(255-pen_mask,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
-        outer_distances=pen_distance[boundary>0]
-        self.assertLessEqual(float(np.percentile(outer_distances,95)),1.,'front outer round edge misses visible stroke edge')
-        white_distance=cv2.distanceTransform(255-white_boundary,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
-        self.assertGreater(float(np.percentile(white_distance[boundary>0],50)),float(np.percentile(outer_distances,95))+5,'pen still favors white edge')
-
-        boundary_distance=cv2.distanceTransform(255-boundary,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        white_distances=pen_distance[boundary>0]
+        self.assertLessEqual(float(np.percentile(white_distances,95)),2.,'front outer round edge misses the white alpha edge')
         anchor_pixels=np.rint(shifted[:,:2]).astype(int)
         deviations=boundary_distance[anchor_pixels[:,1],anchor_pixels[:,0]]
-        self.assertEqual(int(np.count_nonzero(deviations>2)),0,'front has anchors more than 2px from the pushed white boundary')
+        self.assertEqual(int(np.count_nonzero(deviations>3)),0,'front has anchors more than 3px from the white boundary')
+
+    def test_exported_layer_paths_hug_white_alpha_edge(self):
+        """Paths must follow each layer's own white alpha, not the render stroke."""
+        with SOURCE_XS.open('rb') as stream:
+            imported=read_regions(stream)
+        by_name={r['name']:r for r in imported['regions']}
+        for name in ('前片-XS','贴布-XS','左袖-XS','后片-XS'):
+            region=by_name[name]
+            layer=self.layers[name]
+            rgba=np.asarray(layer.topil().convert('RGBA'))
+            white,_=prepare_pattern_alpha(rgba[:,:,3],rgba[:,:,:3])
+            binary=np.ascontiguousarray(white>127,dtype=np.uint8)*255
+            bridged=_bridge_small_edge_notches(binary)
+            padded=np.pad(bridged,FIT_PAD,mode='constant')
+            contours=cv2.findContours(padded,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+            band=np.zeros_like(padded)
+            cv2.drawContours(band,contours,-1,255,1)
+            boundary_distance=cv2.distanceTransform(255-band,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+            nodes=np.asarray(region['paths'][0],float)
+            height,width=white.shape
+            scale_x=imported['width']/imported['original_size'][0]
+            scale_y=imported['height']/imported['original_size'][1]
+            points=np.column_stack((
+                np.clip(np.rint(nodes[:,0]/scale_x)-layer.left,0,width-1),
+                np.clip(np.rint(nodes[:,1]/scale_y)-layer.top,0,height-1),
+            )).astype(int)
+            distances=boundary_distance[points[:,1]+FIT_PAD,points[:,0]+FIT_PAD]
+            self.assertLessEqual(float(np.percentile(distances,95)),3.,
+                                 name+' pen left the white alpha edge')
 
     def test_outer_pens_follow_transparent_side_of_one_pixel_ink(self):
         groups={

@@ -29,3 +29,4 @@ training_runtime/
 Thumbs.db
 .idea/
 .vscode/
+.venv/
