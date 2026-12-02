@@ -1,0 +1,48 @@
+{
+  "reviewId": "2026-12-01-redundant-anchors-critic-fast",
+  "role": "critic",
+  "identity": "isolated-critic-fast-2026-12-01",
+  "target": {
+    "scope": "Working-tree changes to src/plugin-service/app/psd_import.py and src/plugin-service/tests/test_psd_contour_regression.py for redundant-anchor pruning, relaxed paper gate, and smartobject fallback.",
+    "reviewedFiles": [
+      "src/plugin-service/app/psd_import.py",
+      "src/plugin-service/tests/test_psd_contour_regression.py"
+    ],
+    "excludedParallelWorkstream": [
+      "src/plugin-service/server.py",
+      "src/plugin-web/app/feedback.js",
+      "src/plugin-web/app/index.html",
+      "src/plugin-web/app/main.js",
+      "src/plugin-service/app/ai_cutline_route.py",
+      "src/plugin-service/tests/test_ai_cutline_route.py",
+      "src/plugin-web/app/ai_cutline.js",
+      "docs/07-计划/插件实现任务板-v0.1.md"
+    ]
+  },
+  "findings": [
+    {
+      "id": "CRITIC-FAST-001",
+      "ruleId": "correctness.geometry.point-to-segment-hausdorff",
+      "severity": "P1",
+      "file": "src/plugin-service/app/psd_import.py",
+      "line": 299,
+      "claim": "RDP measures perpendicular distance to the infinite chord line rather than distance to the chord segment. Interior points whose projection lies beyond the chord endpoint can therefore have deviation <= tolerance even though they are arbitrarily far from the replacement segment; line 307 then drops them. A simple, non-self-intersecting 0.5px-wide, 200px-long protrusion is erased and the resulting outline is 100.001px away from the original. Supplying the production-style white mask does not rescue it because the shortcut chord lies on/inside the same white boundary.",
+      "evidence": "src/plugin-service/app/psd_import.py:299 computes abs(cross(chord,relative))/length without clamping projection; production call sites are src/plugin-service/app/psd_import.py:412 and :426. Deterministic probe output: 'simple_polygon_white_none anchors 4 max_point_distance 100.001 final [[0.0, 0.0], [100.0, 0.5], [100.0, 60.0], [0.0, 60.0]]' and 'simple_polygon_white_boundary anchors 4 max_point_distance 100.001 final [[0.0, 0.0], [100.0, 0.5], [100.0, 60.0], [0.0, 60.0]]'. A second out-and-back slit probe produced 'spike_white_none anchors 5 max_point_distance 90.0' and 'spike_white_matching_slit anchors 5 max_point_distance 90.0'. This contradicts the <=tolerance guarantee in the docstring at src/plugin-service/app/psd_import.py:233-235.",
+      "repro": "Call _prune_redundant_anchors with the closed path [(0,0),(200,0),(200,0.5),(100,0.5),(100,60),(0,60)], each node duplicated into six zero-handle coordinates. With white=None or a 3px boundary stroke mask, the function returns only [(0,0),(100,0.5),(100,60),(0,60)]; max point-to-final-polyline distance is 100.001px.",
+      "suggestion": "Use clamped point-to-segment distance (projection t in [0,1]) for RDP, or protect any candidate whose projection lies outside the chord segment; enforce a directed Hausdorff check against the final kept polyline before accepting a shortcut.",
+      "status": "open"
+    },
+    {
+      "id": "CRITIC-FAST-002",
+      "ruleId": "testability.regression.missing-degenerate-case",
+      "severity": "P3",
+      "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+      "line": 539,
+      "claim": "The three new regression tests do not exercise a simple long narrow protrusion / collinear out-and-back run, so CRITIC-FAST-001 is not falsified by the added suite. test_real_corner_and_curved_arc_are_kept uses a 5px sinusoidal arc and a four-point V; test_xs_export_prunes_sibling_knots_without_adding_stairs only aggregates anchors, gaps and stair counts for one external PSD and is guarded by skipUnless.",
+      "evidence": "Test names and bodies: test_straight_run_sibling_knots_and_half_pixel_stairs_are_removed at src/plugin-service/tests/test_psd_contour_regression.py:517, test_real_corner_and_curved_arc_are_kept at :539, _straight_stairs at :555, test_xs_export_prunes_sibling_knots_without_adding_stairs at :591 with @unittest.skipUnless at :590. The deterministic simple-polygon probe above still yields max_point_distance 100.001. _straight_stairs metric equivalence was independently proven by command output 'compared=320 mismatches=0', but its corner/length/bulge filters at :560-587 do not cover this shape. SOURCE_XS_is_file True on this machine, so the production test is active here, not skipped.",
+      "repro": "Run the simple-polygon path from CRITIC-FAST-001 through the helper _max_point_to_polyline_distance and the new assertions: the synthetic tests do not invoke that geometry, and the XS aggregate test does not assert point-to-segment fidelity.",
+      "suggestion": "Add a hermetic regression using the simple narrow protrusion and assert max original-point-to-kept-polyline distance <= tolerance; make the production regression fail or use a checked-in fixture when SOURCE_XS is unavailable.",
+      "status": "open"
+    }
+  ]
+}

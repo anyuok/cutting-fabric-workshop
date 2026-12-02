@@ -7,6 +7,9 @@ out/
 output/*.zip
 *.log
 
+# 本地测试、诊断与探针产物
+output/tests/
+
 # 本地环境与秘密
 .env
 .env.*

@@ -70,7 +70,7 @@
  clearInterval(foregroundTimer);foregroundTimer=null;
  setForegroundLoading=function(enabled){if(enabled){if(legacy===null)legacy=begin('处理图片','legacy')}else if(legacy!==null){finish(legacy);legacy=null}};
  function requestTitle(path){
-  for(const [prefix,title] of [['/api/psd/import','PSD 一键裁片'],['/api/pieces/export','打包导出裁片'],['/api/psd','导出 PSD'],['/api/uploads','上传图片'],['/api/foreground','去除背景'],['/api/semantic/candidates','识别裁片候选'],['/api/refine','精修裁片'],['/api/segment','识别裁片'],['/api/stroke','识别选区'],['/api/paths','生成钢笔路径'],['/api/patterns','处理参考裁片'],['/api/training','提交训练任务'],['/api/samples','处理样本']])if(path.startsWith(prefix))return title;
+  for(const [prefix,title] of [['/api/ai-cutline','AI 外线'],['/api/psd/import','PSD 一键裁片'],['/api/pieces/export','打包导出裁片'],['/api/psd','导出 PSD'],['/api/uploads','上传图片'],['/api/foreground','去除背景'],['/api/semantic/candidates','识别裁片候选'],['/api/refine','精修裁片'],['/api/segment','识别裁片'],['/api/stroke','识别选区'],['/api/paths','生成钢笔路径'],['/api/patterns','处理参考裁片'],['/api/training','提交训练任务'],['/api/samples','处理样本']])if(path.startsWith(prefix))return title;
   return '处理请求';
  }
  window.fetch=async function(input,options={}){

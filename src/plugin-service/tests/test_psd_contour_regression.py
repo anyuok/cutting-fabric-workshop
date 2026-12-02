@@ -2,12 +2,13 @@
 
 Skip when the production 2XL source is not on this machine.
 """
-import os,unittest
+import os,unittest,inspect
 from pathlib import Path
 import cv2,numpy as np
+import app.curve_fit as cf
 from app.psd_import import open_psd,_merged_piece_alphas,_layer_outer_stroke_width,FIT_PAD
-from app.curve_fit import prepare_pattern_alpha,mask_paths,path_boundary_error,_bridge_small_edge_notches
-from app.psd_import import read_regions
+from app.curve_fit import prepare_pattern_alpha,mask_paths,path_boundary_error,path_outward_error,_sample_outside,_bridge_small_edge_notches,reinforce_corner_anchors
+from app.psd_import import read_regions,_prune_redundant_anchors
 
 DEFAULT_2XL=Path(r'e:\Nine_Cats_document\11.13 生产文件画路径\11.13 生产文件画路径\未制作\拼版\2XL.psd')
 SOURCE=Path(os.environ.get('PSD_AUTO_SOURCE',DEFAULT_2XL))
@@ -482,6 +483,286 @@ class RealPsdContourRegression(unittest.TestCase):
         arc_bulges=np.abs(arc_chord[0]*(arc[:,1]-arc[0,1])-arc_chord[1]*(arc[:,0]-arc[0,0]))/np.linalg.norm(arc_chord)
         self.assertGreaterEqual(len(arc),3,'袋-2XL complete left outer curve lost its interior anchors')
         self.assertGreater(float(arc_bulges.max()),20.,'袋-2XL complete left outer curve was flattened')
+
+
+class RedundantAnchorPruningTests(unittest.TestCase):
+    """The exported pen must not carry sibling knots / half-pixel raster stairs.
+
+    User feedback 2026-12-01: on a straight diagonal the pen showed a dense
+    chain of tiny anchors a pixel or two apart, making the line look jagged.
+    """
+    @staticmethod
+    def _loop(points):
+        return [[float(x),float(y),float(x),float(y),float(x),float(y)] for x,y in points]
+
+    @staticmethod
+    def _max_point_to_polyline_distance(points,line):
+        """Max distance from every original point to the simplified closed polyline."""
+        worst=0.
+        pts=np.asarray(points,float)
+        for x,y in pts:
+            best=1e9
+            for i,a in enumerate(line):
+                b=line[(i+1)%len(line)]
+                v=np.asarray(b,float)-np.asarray(a,float)
+                length=float(np.linalg.norm(v))
+                if length<1e-9:
+                    d=float(np.linalg.norm(pts[0]-np.asarray(a,float)))
+                else:
+                    t=float(np.clip((np.asarray([x,y])-np.asarray(a,float))@v/(length*length),0.,1.))
+                    d=float(np.linalg.norm(np.asarray([x,y])-(np.asarray(a,float)+t*v)))
+                best=min(best,d)
+            worst=max(worst,best)
+        return worst
+
+    def test_straight_run_sibling_knots_and_half_pixel_stairs_are_removed(self):
+        bottom=[(0.,0.)]
+        for k in range(1,70):
+            x=k*100./70.
+            bottom.append((x,0.5 if k%2 else 0.))
+        bottom.append((100.,0.))
+        points=bottom+[(100.,60.),(0.,60.)]
+        pruned=_prune_redundant_anchors([self._loop(points)])[0]
+        anchors=[node[:2] for node in pruned]
+        # Real square corners survive; the straight run collapses to its corners.
+        self.assertIn([0.,0.],anchors)
+        self.assertIn([100.,0.],anchors)
+        self.assertIn([100.,60.],anchors)
+        self.assertIn([0.,60.],anchors)
+        gaps=np.linalg.norm(np.roll(np.asarray(anchors,float),-1,axis=0)-np.asarray(anchors,float),axis=1)
+        self.assertFalse(np.any(gaps<0.5),'duplicate sibling knots survived: '+repr(anchors))
+        steps=np.abs(np.diff(np.asarray(anchors+[anchors[0]],float),axis=0))
+        self.assertFalse(np.any((steps>=0.45)&(steps<=0.55)),
+                         'half-pixel raster stair survived: '+repr(anchors))
+        self.assertLessEqual(self._max_point_to_polyline_distance(points,anchors),1.0,
+                             'pruning moved the drawn line too far')
+
+    def test_real_corner_and_curved_arc_are_kept(self):
+        # 5px bow on the top edge is real shape, not a raster stair.
+        top=[(x,60.+5.*np.sin(np.pi*x/100.)) for x in np.linspace(0.,100.,25)]
+        points=[(0.,0.),(100.,0.)]+list(reversed(top[1:-1]))+[(100.,60.)]
+        pruned=_prune_redundant_anchors([self._loop(points)])[0]
+        anchors=[node[:2] for node in pruned]
+        self.assertGreaterEqual(len(anchors),4,'genuine arc was flattened')
+        self.assertLessEqual(self._max_point_to_polyline_distance(points,anchors),1.0)
+        # A sharp V tip must not be dropped (the middle point below is a real
+        # apex, not a collinear sibling).
+        v=self._loop([(0.,0.),(100.,0.),(50.,50.),(0.,10.)])
+        pruned_v=_prune_redundant_anchors([v])[0]
+        self.assertGreaterEqual(len(pruned_v),4,'corner ring was over-pruned')
+        self.assertTrue(any(np.allclose(node[:2],[50.,50.]) for node in pruned_v),
+                        'sharp V apex was removed')
+
+    def test_out_and_back_narrow_protrusion_is_not_erased(self):
+        """RDP must measure distance to the chord *segment*, not its infinite line.
+
+        A 0.5px-wide, 200px-long tab projects beyond the shortcut chord's
+        endpoints: its perpendicular distance to the infinite line is ~0.5px,
+        but it is 100px from the segment itself. Without the clamp the tab is
+        silently deleted and the outline jumps 100px.
+        """
+        points=[(0.,0.),(200.,0.),(200.,.5),(100.,.5),(100.,60.),(0.,60.)]
+        pruned=_prune_redundant_anchors([self._loop(points)])[0]
+        anchors=[node[:2] for node in pruned]
+        self.assertLessEqual(self._max_point_to_polyline_distance(points,anchors),1.0,
+                             'out-and-back narrow protrusion was erased: '+repr(anchors))
+        self.assertTrue(any(np.allclose(node[:2],[200.,0.]) for node in pruned) or
+                        any(np.allclose(node[:2],[200.,.5]) for node in pruned),
+                        'protrusion tip was dropped: '+repr(anchors))
+
+    @staticmethod
+    def _straight_stairs(path):
+        """Same straight-edge stair metric as the 11.27 production report."""
+        anchors=np.asarray([node[:2] for node in path],float)
+        count=len(anchors)
+        if count<4:return 0
+        corners=[]
+        for index in range(count):
+            prev=anchors[index]-anchors[index-1]
+            nxt=anchors[(index+1)%count]-anchors[index]
+            denom=float(np.linalg.norm(prev)*np.linalg.norm(nxt))
+            if denom>1e-6 and float(prev@nxt)/denom<0.5:
+                corners.append(index)
+        if len(corners)<2:return 0
+        stairs=0
+        order=corners+[corners[0]]
+        for start,end in zip(order,order[1:]):
+            indexes=[]
+            cursor=start
+            while True:
+                indexes.append(cursor)
+                if cursor==end:break
+                cursor=(cursor+1)%count
+                if len(indexes)>count:break
+            edge=anchors[indexes]
+            if len(edge)<3:continue
+            chord=edge[-1]-edge[0]
+            length=float(np.linalg.norm(chord))
+            if length<30:continue
+            bulge=np.abs(chord[0]*(edge[:,1]-edge[0,1])-chord[1]*(edge[:,0]-edge[0,0]))/length
+            if float(bulge.max())>0.85:continue
+            step=np.abs(np.diff(edge,axis=0))
+            if np.any((step>=0.45)&(step<=0.55)):stairs+=1
+        return stairs
+
+    @unittest.skipUnless(SOURCE_XS.is_file(),'XS production PSD not available')
+    def test_xs_export_prunes_sibling_knots_without_adding_stairs(self):
+        with SOURCE_XS.open('rb') as stream:
+            imported=read_regions(stream)
+        duplicates=near=anchors=stairs=0
+        for region in imported['regions']:
+            for path in region['paths']:
+                a=np.asarray([node[:2] for node in path],float)
+                anchors+=len(a)
+                stairs+=self._straight_stairs(path)
+                if len(a)<3:continue
+                gaps=np.linalg.norm(np.roll(a,-1,axis=0)-a,axis=1)
+                duplicates+=int(np.count_nonzero(gaps<0.5))
+                near+=int(np.count_nonzero(gaps<2.0))
+        # Before the fix these were 556 / 5 / 39.
+        self.assertLess(anchors,500,'XS export still carries the dense anchor chain')
+        self.assertEqual(duplicates,0,'XS export still contains duplicate sibling anchors')
+        self.assertLessEqual(near,20,'XS export still contains a cluster of near-duplicate anchors')
+        self.assertEqual(stairs,0,'XS export reintroduced straight-edge raster stairs')
+
+
+class CornerReinforcementTests(unittest.TestCase):
+    """Hermetic checks for boundary knots on corner-cutting chords.
+
+    Both directions are asserted: inward (white alpha exposed outside the pen)
+    and outward (pen stroked outside the white alpha). Negative fixtures carry
+    a positive sanity check so a no-op implementation cannot pass, and the
+    oriented-area (hole) guard is verified against an in-memory mutant.
+    """
+
+    @staticmethod
+    def _loop(points):
+        return [[float(x),float(y)]*3 for x,y in points]
+
+    @staticmethod
+    def _cut_fixture():
+        """A small rounded tip beside a true corner; the pen cuts across it."""
+        poly=np.zeros((80,130),np.uint8)
+        outline=np.array([[10,10],[100,10],[103,25],[100,40],[100,60],[10,60]],np.int32)
+        cv2.fillPoly(poly,[outline],255)
+        cut=CornerReinforcementTests._loop([(10,10),(10,60),(100,60),(100,10)])
+        return poly,cut
+
+    @staticmethod
+    def _exposed_peak(white,path,pad=8):
+        binary=np.ascontiguousarray(np.asarray(white)>0,np.uint8)*255
+        pb=np.pad(binary,pad)
+        fill=np.zeros_like(pb)
+        pts=np.rint(np.asarray(path,float)[:,:2]+pad).astype(np.int32).reshape(-1,1,2)
+        cv2.fillPoly(fill,[pts],255)
+        exposed=(pb>0)&(fill==0)
+        if not exposed.any():return 0.
+        dt=cv2.distanceTransform(255-fill,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        return float(dt[exposed].max())
+
+    @staticmethod
+    def _max_outward(white,path,pad=8):
+        """Max distance (px) that the stroked pen sits outside the white alpha."""
+        binary=np.ascontiguousarray(np.asarray(white)>0,np.uint8)*255
+        pb=np.pad(binary,pad)
+        outside=cv2.distanceTransform(255-pb,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        worst=0.
+        for i,node in enumerate(path):
+            nxt=path[(i+1)%len(path)]
+            a=np.asarray(node[:2],float)+pad
+            b=np.asarray(nxt[:2],float)+pad
+            for t in np.linspace(0.,1.,24,endpoint=False):
+                d=_sample_outside(outside,a+(b-a)*t)
+                if d<1e8:worst=max(worst,float(d))
+        return worst
+
+    @staticmethod
+    def _guard_off():
+        """In-memory variant with the oriented-area (hole) guard disabled."""
+        src=inspect.getsource(reinforce_corner_anchors)
+        assert 'oriented=True)>0:' in src,'hole guard pattern changed'
+        ns=dict(cf.__dict__)
+        exec(compile(src.replace('oriented=True)>0:','oriented=True)>1e18:'),'<guard-off>','exec'),ns)
+        return ns['reinforce_corner_anchors']
+
+    def test_corner_cut_gets_one_boundary_knot(self):
+        poly,cut=self._cut_fixture()
+        before=self._exposed_peak(poly,cut)
+        self.assertGreater(before,1.5,'synthetic corner is not actually cut: '+str(before))
+        before_out=self._max_outward(poly,cut)
+        fixed=reinforce_corner_anchors([cut],poly)[0]
+        # Stage A adds the corner apex; Stage B adds one relay knot on the
+        # outward bow. Both are zero-handle boundary knots.
+        self.assertGreaterEqual(len(fixed),len(cut)+1,'no corner knot was inserted')
+        self.assertLessEqual(len(fixed),len(cut)+3,'corner fix inserted too many knots')
+        self.assertLessEqual(self._exposed_peak(poly,fixed),1.5,'tip is still exposed outside the pen')
+        # P1: fixing the inward cut must not push the pen outside the white alpha.
+        # 1.0px is the rasterisation tolerance for this fixture (measured 0.75).
+        self.assertLessEqual(self._max_outward(poly,fixed),1.0,
+            'corner fix pushed the pen outside the white alpha')
+        self.assertLessEqual(path_outward_error(poly,[fixed]),1.0,
+            'corner fix introduced a measurable outward regression')
+        self.assertLessEqual(self._max_outward(poly,fixed),before_out+1.0,
+            'outward error grew by more than the raster tolerance')
+        self.assertTrue(any(np.linalg.norm(np.asarray(n[:2])-np.array([103.,25.]))<=3. for n in fixed),
+                        'new knot is not on the real corner: '+repr([n[:2] for n in fixed]))
+
+    def test_flat_piece_is_untouched(self):
+        poly=np.zeros((120,130),np.uint8)
+        cv2.rectangle(poly,(10,10),(100,110),255,-1)
+        loop=self._loop([(10,10),(10,110),(100,110),(100,10)])
+        fixed=reinforce_corner_anchors([loop],poly)[0]
+        self.assertEqual(len(fixed),len(loop),'flat rectangle gained redundant corner knots')
+        self.assertLessEqual(self._exposed_peak(poly,fixed),1.5)
+        # No-op sanity: the real function must still fix a genuine corner cut.
+        # A no-op implementation passes the two assertions above but not this.
+        cut_poly,cut=self._cut_fixture()
+        self.assertGreater(len(reinforce_corner_anchors([cut],cut_poly)[0]),len(cut),
+            'a no-op implementation would also pass this test')
+
+    def test_hole_loop_is_not_reinforced(self):
+        poly=np.zeros((120,130),np.uint8)
+        outline=np.array([[20,20],[60,20],[63,35],[60,50],[60,100],[20,100]],np.int32)
+        cv2.fillPoly(poly,[outline],255)
+        # Positive oriented area = hole loop. Unlike an inner rectangle, this
+        # loop cuts the (63,35) tip, so the exposed pocket is real and the
+        # oriented-area guard is actually exercised (not vacuously satisfied).
+        pts=[(20,20),(20,100),(60,100),(60,20)]
+        outer=self._loop(pts)
+        hole=self._loop(list(reversed(pts)))
+        ring=np.asarray(hole,np.float32)[:,:2].copy().reshape(-1,1,2)
+        self.assertGreater(cv2.contourArea(ring,oriented=True),0.,'fixture is not a hole loop')
+        self.assertGreater(self._exposed_peak(poly,hole),1.5,'hole fixture has no exposed pocket')
+        # The same geometry as an outer loop MUST be reinforced, otherwise the
+        # test would pass even with a no-op implementation.
+        self.assertGreater(len(reinforce_corner_anchors([outer],poly)[0]),len(outer),
+            'outer-loop counterpart was not reinforced')
+        fixed=reinforce_corner_anchors([hole],poly)[0]
+        self.assertEqual(len(fixed),len(hole),'hole loop was modified')
+        self.assertTrue(np.allclose(np.asarray(fixed,float),np.asarray(hole,float)),
+                        'hole loop geometry changed: '+repr(fixed))
+        # Mutant sanity: disabling the oriented-area guard must change the result.
+        mutant=self._guard_off()
+        self.assertGreater(len(mutant([hole],poly)[0]),len(hole),
+            'oriented-area guard is vacuous: disabling it changes nothing')
+
+    def test_multiple_corners_on_one_shared_chord(self):
+        """Three true corners on one long chord must all be reinforced."""
+        poly=np.zeros((100,130),np.uint8)
+        ol=[(10,10),(100,10)]
+        for y in (25,45,65):ol+=[(100,y-3),(103,y),(100,y+3)]
+        ol+=[(100,90),(10,90)]
+        cv2.fillPoly(poly,[np.array(ol,np.int32)],255)
+        pen=self._loop([(10,10),(10,90),(100,90),(100,10)])
+        before=self._exposed_peak(poly,pen)
+        self.assertGreater(before,1.5,'shared-chord fixture is not cut')
+        fixed=reinforce_corner_anchors([pen],poly)[0]
+        self.assertGreaterEqual(len(fixed)-len(pen),2,
+            'only one corner on a shared chord was reinforced')
+        self.assertLess(self._exposed_peak(poly,fixed),before,
+            'shared-chord corners were not improved')
+        self.assertLessEqual(path_outward_error(poly,[fixed]),1.0,
+            'shared-chord fix pushed the pen outside the white alpha')
 
 
 if __name__=='__main__':unittest.main()

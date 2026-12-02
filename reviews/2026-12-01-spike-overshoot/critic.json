@@ -1,0 +1,102 @@
+{
+  "reviewId": "review-spike-overshoot-critic-r1-2026-12-01",
+  "role": "critic",
+  "identity": "critic-independent-spike-2026-12-01",
+  "target": {
+    "scope": "output/proposal-spike-overshoot-2026-12-01.md；output/proposer-spike-overshoot-2026-12-01.json；output/proposer-spike-probe-2026-12-01.py/.json；output/diagnosis-spike-overshoot-2026-12-01.md；src/plugin-service/app/curve_fit.py、psd_import.py、psd_export.py",
+    "verification": "output/critic-spike-verify-2026-12-01.py（合并算法逐字复现）；截图逐列像素量测（newshot-redbox1/2.png）；src/plugin-service/.venv/Scripts/python.exe -m unittest tests.test_psd_contour_regression.RealXSOuterInkEdgeRegression -v"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "root-cause-overreach-no-one-to-one-mapping",
+      "severity": "P1",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 12,
+      "claim": "主因 C（用户打开旧导出文件）为过度推断：截图蓝线呈局部跨黑带的符号翻转，与旧文件整体外推约 11px、全程贴黑带的几何不符；提案未给出截图蓝线与 roundtrip-test.psd / final-roundtrip.psd 的任何坐标级一一对应。",
+      "evidence": "逐列像素量测（newshot-redbox1.png 840x420）：x=240 黑带 y=197..216、蓝线 y=189..191（蓝在带外侧上方 6-8px）；x=360 黑带 y=155..172、蓝线 y=188..191（蓝在带内侧白片侧 16-19px）。newshot-redbox2.png 640x440：x=240 黑带 y=160..183、蓝线 y=186..190（内侧）；x=360 黑带 y=193..210、蓝线 y=186..190（外侧）。同一条蓝线相对黑带上下翻转，不是均匀外推。proposer-spike-probe-2026-12-01.json：roundtrip_test_1130 到白片 all median 10.6/p95 11.536/max 12.862、gt5/n=1、到暗带 median 1.0，且 near_tip_close_pairs_lt8px=0；old_export_1130/new_export_1201 到白片 all median 0.102/max 1.862、暗带 median 3.0、近尖 4 组 <8px 点对。截图锚点方块出现面积 1066px（redbox1 (403,197)）与 1164px（redbox2 (407,202)）的合并块，约为普通锚点 550px 的 2 倍，符合新文件 3-4px 近邻对特征，而不符合旧文件 0 组近邻对。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe -c \"from PIL import Image; import numpy as np; im=np.asarray(Image.open('../../output/newshot-redbox1.png').convert('RGB')).astype(int); blue=(im[:,:,2]>140)&(im[:,:,0]<120)&(im[:,:,1]<170); dark=(im.max(axis=2)<70); [(print(x, np.where(dark[:,x])[0].min(), np.where(dark[:,x])[0].max(), np.where(blue[:,x])[0].min(), np.where(blue[:,x])[0].max())) for x in (240,280,320,360)]\"",
+      "suggestion": "先做坐标级相似变换匹配：把截图蓝线锚点分别与 roundtrip-test.psd（87 锚点）和 final-roundtrip.psd（83 锚点）的 V 尖 59-66 号锚点配准，报告残差后再定主因；未完成匹配前 C 只能记为待验证假设，不得作为排他性结论驱动修复顺序。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-spike-2026-12-01"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "merge-algorithm-swallows-declared-true-corner",
+      "severity": "P1",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 55,
+      "claim": "提案 §2.2 的 merge_adjacent_zero_handle_pairs 按自身阈值会合并掉声明为“真角必须保留”的 64 号点（实际移除 64 与 65，83→81），与 §2.1:59、§2.4、§4 的“仅移除 65、61/64 保留”自述直接矛盾。",
+      "evidence": "提案 §2.1:55 称 turn(63->64,64->65)=-0.986，§2.1:56 称 turn(64->65,65->66)=0.985。用探针实测锚点按提案自身语义 _unit(d-a)@_unit(e-nxt[0]) 复算（output/critic-spike-verify-2026-12-01.py A 段）：63->64->65 = +0.8887、64->65->66 = +0.8858；真实 turn<0.5 的真角在 61(0.3539) 与 63(0.3285)，不是 64。逐字执行 §2.2 伪代码（同脚本 C 段）：先合并 63->64 与 64->65（turn=+0.8887>=0.5），再级联吞掉 65->66，结果锚点=[1391.16,1385],[1380,1488],[1379,1491],[1341.5,1492.5],[1303,1492],[1301.21,1482]，存活原锚点 59/60/61/62/63/66，移除 64/65（83→81），“anchor 64 preserved: False”。合并后 <8px 点对=1（60/61 的 3.162px），达到提案 §2.4 的 <=1，但代价是吞掉其声称必须保留的真角 64。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/critic-spike-verify-2026-12-01.py",
+      "suggestion": "用 probe JSON 的实测锚点重算并更正 §2.1 的 turn 数值与真角索引；不要只用 turn>=0.5 判别，应显式用 _sharp_corners 返回的真实角点集合（61、63）做排除，并补充“真角两侧 3-4px 近邻点”回归：断言 64/63 仍在路径中且合并后锚点数只降 1。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-spike-2026-12-01"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "acceptance-threshold-conflicts-existing-test",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+      "line": 191,
+      "claim": "新增验收口径“<8px 点对<=1”与现有 test_front_v_is_sparse 的“<15px 点对=0”语义冲突；提案 §5.2 要求改写该测试却未说明是放宽还是保留原断言。",
+      "evidence": "测试 :175 断言 20px 窗口内锚点<=3，:190 断言两侧平均间距>=40，:191 assertEqual(close_pairs,0)（<15px 点对=0）。提案 §2.4/§4 改为“V 尖 60px 窗口 <8px 点对<=1”。按 F-02 实测算法结果，仍保留 60/61 的 3.162px 点对，且 63->66 为 10.2px；若把测试窗口扩到提案的 60px，则 <15px 点对=1，:191 断言必然失败；若保持 20px 窗口，则 3-4px 点对（距尖约 38px）不在窗口内，新阈值形同虚设。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/critic-spike-verify-2026-12-01.py（C 段列出合并后仅剩 60/61 的 3.162px 点对）",
+      "suggestion": "明确改写后的断言：要么保持 <15px 点对=0 并把窗口扩到 60px（则 F-02 的结果会失败，需先修算法），要么显式声明放宽为 <8px<=1 并记录被放宽的原断言与决策人；同时给出与窗口配套的锚点坐标定义。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-spike-2026-12-01"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "user-request-unanswered-no-deliverable-fix",
+      "severity": "P2",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 14,
+      "claim": "用户明确要求“专家们研究探讨解决”，提案却把主因推给旧文件并要求用户重新导出复核，A 的视觉异常客观存在且已有可执行算法候选，仍以“几何凸出未复现”为由不实施，未交付任何可验证的修复。",
+      "evidence": "diagnosis-spike-overshoot-2026-12-01.md:5 记用户“要求专家组研究解决”。提案 §0:14 结论“先确证 C → 再按需要启用 A”，§5:153 标题“仅为候选，实施前需独立评审”，§6:163 P-09 保持未完成。A 的 4 组 3-4px 近邻点对在探针 JSON 中客观存在，截图 redbox1/2 存在跨黑带视觉（见 F-01 量测）；“几何未复现”只说明当前白片 DT 未超 3px，并不等于视觉异常不存在。",
+      "repro": "对照 output/proposal-spike-overshoot-2026-12-01.md:5、:14、:153 与 output/diagnosis-spike-overshoot-2026-12-01.md:5",
+      "suggestion": "至少给出一份可在本机 CI 复现的最小修复（含回滚判据）作为交付物；若决定不实施，须写明决策人、不实施的充分判据与后续时间表，而不是仅把责任转回用户重新导出。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-spike-2026-12-01"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "stroke-redraw-unverified-and-b-exclusion-underevidenced",
+      "severity": "P2",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 137,
+      "claim": "B 的排除缺乏当前代码两态证据；PS 打开导出 PSD 后描边随矢量蒙版重绘是否使用户仍看到“超出”未在本机验证，仅列为开放问题，不足以支撑“B 不是主因”的结论。",
+      "evidence": "proposer-spike-probe-2026-12-01.json:407-414 中 two_state_on/off 均为 error:'no vector mask'，无法复测；提案 §0 B 行自称“ON/OFF 不再改变几何（待用当前代码复测）”，§3.3:137 又设“若两态差异则 B 升主因”，但 proposer JSON TODO:Q5 承认尚未复测。stroke_effects.new_export 显示 OUTSIDE 3+8、enabled=true、scale=138.889 全部保留，§3.2:129 自述“PS 打开时描边沿新路径重绘”，§1.3:39 承认“本机无法渲染 Photoshop 描边效果”。",
+      "repro": "读取 output/proposer-spike-probe-2026-12-01.json 的 cases.two_state_on_1130 / two_state_off_1130 与 stroke_effects.new_export，并对照提案 §1.3、§3.3",
+      "suggestion": "排除 B 之前先补做当前代码描边 ON/OFF 两态复测（生成带矢量蒙版的两态样本）；PS 视觉复核应作为阻塞项列入门禁，而非仅 TODO:Q1/Q2；若无法本机验证，须在结论中明确标注“未验证”而不是“机制存在但非主因”。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-spike-2026-12-01"
+    },
+    {
+      "id": "F-06",
+      "ruleId": "verification-command-cannot-target-v-sample",
+      "severity": "P2",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 172,
+      "claim": "文档化的“指定本地 XS 样本”验证命令无效：proposer JSON 的相对路径不存在，且 PSD_AUTO_SOURCE 只控制 2XL 的 SOURCE，不影响 V 尖稀疏测试使用的 SOURCE_XS。",
+      "evidence": "proposer-spike-overshoot-2026-12-01.json:12 用 PSD_AUTO_SOURCE=../local_data/psd-sources/978841...psd；从 cwd src/plugin-service 解析为 src/local_data，本机不存在（ls: cannot access 'src/local_data'）。提案 md:172 改用 ../../src/plugin-service/local_data/... 路径正确，但 test_psd_contour_regression.py:13 SOURCE=Path(os.environ.get('PSD_AUTO_SOURCE',DEFAULT_2XL))，而 :15 SOURCE_XS 是硬编码路径 r'e:\\Nine_Cats_document\\...\\XS.psd'，:150 @skipUnless(SOURCE_XS.is_file()) 只检查 SOURCE_XS。因此设置 PSD_AUTO_SOURCE 不会把 V 尖测试指向本地样本。实测 python -m unittest tests.test_psd_contour_regression.RealXSOuterInkEdgeRegression -v 通过（3/3 OK），但用的是硬编码生产 XS，而非本地 978841 样本。",
+      "repro": "cd /e/Nine_Cats/tailoring-clothes-plugin-v2/src/plugin-service && ls ../local_data 2>&1; PSD_AUTO_SOURCE=../../src/plugin-service/local_data/psd-sources/9788416154274cecb6efe8d5fdaa70dd.psd ./.venv/Scripts/python.exe -m unittest tests.test_psd_contour_regression.RealXSOuterInkEdgeRegression -v",
+      "suggestion": "为该测试新增独立环境变量（如 PSD_XS_SOURCE）或直接替换 SOURCE_XS 的定义；修正 proposer JSON 中的相对路径；否则 §2.4 的“本地样本复测”判据无法被 CI 复现。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-spike-2026-12-01"
+    },
+    {
+      "id": "F-07",
+      "ruleId": "proposer-json-not-gate-compatible",
+      "severity": "P2",
+      "file": "output/proposer-spike-overshoot-2026-12-01.json",
+      "line": 1,
+      "claim": "名为 proposer 的变更说明 JSON 不符合 adversarial-review.mjs 的 proposer 产物格式，无法作为 --proposer 参数参与门禁，按提议者 §7 的门禁流程执行会退出码 2。",
+      "evidence": "scripts/adversarial-review.mjs:31-37 validate 要求 role=proposer 且含 reviewId/identity/findings 数组；该 JSON 顶层只有 proposal/changed_files/verification_commands/open_questions。实测 node scripts/adversarial-review.mjs --critic <critic> --proposer output/proposer-spike-overshoot-2026-12-01.json 输出 [FAIL] 评审产物不合规：缺少 reviewId、role 必须为 proposer、缺少 identity、findings 必须是数组，exit=2。",
+      "repro": "cd /e/Nine_Cats/tailoring-clothes-plugin-v2 && node scripts/adversarial-review.mjs --critic reviews/2026-12-01-spike-overshoot/critic.json --proposer output/proposer-spike-overshoot-2026-12-01.json --out output/critic-spike-gate-with-proposer.txt",
+      "suggestion": "若该 JSON 要作为 proposer 产物，补齐 reviewId/role/identity/findings 数组（逐条回应）；否则改名为 proposal-summary 并在门禁命令中不要传 --proposer，同时说明逐条回应将另出合规 proposer.json。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-spike-2026-12-01"
+    }
+  ]
+}

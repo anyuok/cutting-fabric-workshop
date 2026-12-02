@@ -85,7 +85,7 @@ const psKeydown=document.onkeydown;document.onkeydown=e=>{const command=e.ctrlKe
 let foregroundTimer=null;
 function setForegroundLoading(active){
  const overlay=$('foregroundLoading');overlay.hidden=!active;$('stage').setAttribute('aria-busy',String(active));
- for(const id of ['file','projectFile','psdRegionsFile','patternFiles','load'])$(id).disabled=active;
+ for(const id of ['file','projectFile','psdRegionsFile','aiCutlineAi','aiCutlinePsd','patternFiles','load'])$(id).disabled=active;
  clearInterval(foregroundTimer);foregroundTimer=null;
  if(active){const started=performance.now();const update=()=>{$('foregroundElapsed').textContent='已等待 '+Math.floor((performance.now()-started)/1000)+' 秒';};update();foregroundTimer=setInterval(update,1000)}
 }

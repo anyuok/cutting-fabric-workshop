@@ -1,0 +1,590 @@
+{
+  "9788416154274cecb6efe8d5fdaa70dd.psd": {
+    "before": {
+      "pieces": 10,
+      "corners": 164,
+      "corners_gt_1_5": 38,
+      "corners_gt_3": 26,
+      "max_corner_peak": 6.32,
+      "mean_corner_peak": 1.21,
+      "anchors": 443
+    },
+    "after": {
+      "pieces": 10,
+      "corners": 164,
+      "corners_gt_1_5": 18,
+      "corners_gt_3": 0,
+      "max_corner_peak": 3.0,
+      "mean_corner_peak": 0.8,
+      "anchors": 481
+    },
+    "pieces": {
+      "门襟外-XS": {
+        "before": {
+          "anchors": 35,
+          "corners": 15,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 2,
+          "max_corner_peak": 6.32,
+          "mean_corner_peak": 1.31
+        },
+        "after": {
+          "anchors": 37,
+          "corners": 15,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.47
+        }
+      },
+      "门襟垫-XS": {
+        "before": {
+          "anchors": 17,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        },
+        "after": {
+          "anchors": 17,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        }
+      },
+      "前片-XS": {
+        "before": {
+          "anchors": 108,
+          "corners": 30,
+          "corners_gt_1_5": 16,
+          "corners_gt_3": 16,
+          "max_corner_peak": 5.1,
+          "mean_corner_peak": 2.63
+        },
+        "after": {
+          "anchors": 122,
+          "corners": 30,
+          "corners_gt_1_5": 8,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 1.06
+        }
+      },
+      "贴布-XS": {
+        "before": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "after": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        }
+      },
+      "右帽-XS": {
+        "before": {
+          "anchors": 47,
+          "corners": 11,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 3.0,
+          "mean_corner_peak": 1.73
+        },
+        "after": {
+          "anchors": 51,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.91
+        }
+      },
+      "右袖-XS": {
+        "before": {
+          "anchors": 57,
+          "corners": 29,
+          "corners_gt_1_5": 10,
+          "corners_gt_3": 4,
+          "max_corner_peak": 3.16,
+          "mean_corner_peak": 1.66
+        },
+        "after": {
+          "anchors": 61,
+          "corners": 29,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 3.0,
+          "mean_corner_peak": 1.26
+        }
+      },
+      "左帽-XS": {
+        "before": {
+          "anchors": 35,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 1.17
+        },
+        "after": {
+          "anchors": 36,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 1.17
+        }
+      },
+      "左袖-XS": {
+        "before": {
+          "anchors": 43,
+          "corners": 16,
+          "corners_gt_1_5": 1,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.0,
+          "mean_corner_peak": 1.14
+        },
+        "after": {
+          "anchors": 51,
+          "corners": 16,
+          "corners_gt_1_5": 5,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 1.45
+        }
+      },
+      "后片-XS": {
+        "before": {
+          "anchors": 62,
+          "corners": 30,
+          "corners_gt_1_5": 3,
+          "corners_gt_3": 2,
+          "max_corner_peak": 5.0,
+          "mean_corner_peak": 0.67
+        },
+        "after": {
+          "anchors": 65,
+          "corners": 30,
+          "corners_gt_1_5": 1,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.0,
+          "mean_corner_peak": 0.68
+        }
+      },
+      "门襟里-XS": {
+        "before": {
+          "anchors": 35,
+          "corners": 15,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 2,
+          "max_corner_peak": 6.32,
+          "mean_corner_peak": 1.31
+        },
+        "after": {
+          "anchors": 37,
+          "corners": 15,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.47
+        }
+      }
+    }
+  },
+  "2XL.psd": {
+    "before": {
+      "pieces": 14,
+      "corners": 169,
+      "corners_gt_1_5": 14,
+      "corners_gt_3": 2,
+      "max_corner_peak": 5.83,
+      "mean_corner_peak": 0.76,
+      "anchors": 745
+    },
+    "after": {
+      "pieces": 14,
+      "corners": 169,
+      "corners_gt_1_5": 10,
+      "corners_gt_3": 0,
+      "max_corner_peak": 2.83,
+      "mean_corner_peak": 0.7,
+      "anchors": 756
+    },
+    "pieces": {
+      "左帽-2XL": {
+        "before": {
+          "anchors": 48,
+          "corners": 10,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.43
+        },
+        "after": {
+          "anchors": 48,
+          "corners": 10,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.43
+        }
+      },
+      "左帽-2XL 拷贝": {
+        "before": {
+          "anchors": 52,
+          "corners": 9,
+          "corners_gt_1_5": 5,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.7
+        },
+        "after": {
+          "anchors": 53,
+          "corners": 9,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.59
+        }
+      },
+      "右帽-2XL": {
+        "before": {
+          "anchors": 41,
+          "corners": 10,
+          "corners_gt_1_5": 1,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.0,
+          "mean_corner_peak": 0.6
+        },
+        "after": {
+          "anchors": 42,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        }
+      },
+      "右帽-2XL 拷贝": {
+        "before": {
+          "anchors": 41,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.52
+        },
+        "after": {
+          "anchors": 42,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.4
+        }
+      },
+      "袋布中-2XL": {
+        "before": {
+          "anchors": 152,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "after": {
+          "anchors": 152,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        }
+      },
+      "袋布里-2XL": {
+        "before": {
+          "anchors": 104,
+          "corners": 0,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "after": {
+          "anchors": 104,
+          "corners": 0,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        }
+      },
+      "袋-2XL": {
+        "before": {
+          "anchors": 29,
+          "corners": 16,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 0.76
+        },
+        "after": {
+          "anchors": 29,
+          "corners": 16,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 0.76
+        }
+      },
+      "右袖口-2XL": {
+        "before": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "after": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        }
+      },
+      "左袖口-2XL": {
+        "before": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "after": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        }
+      },
+      "左袖-2XL": {
+        "before": {
+          "anchors": 34,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.91
+        },
+        "after": {
+          "anchors": 32,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.91
+        }
+      },
+      "右袖-2XL": {
+        "before": {
+          "anchors": 33,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "after": {
+          "anchors": 38,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.45
+        }
+      },
+      "下摆-2XL": {
+        "before": {
+          "anchors": 4,
+          "corners": 28,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "after": {
+          "anchors": 4,
+          "corners": 28,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        }
+      },
+      "后片-2XL": {
+        "before": {
+          "anchors": 68,
+          "corners": 29,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 2,
+          "max_corner_peak": 5.83,
+          "mean_corner_peak": 0.88
+        },
+        "after": {
+          "anchors": 72,
+          "corners": 29,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.89
+        }
+      },
+      "前片-2XL": {
+        "before": {
+          "anchors": 127,
+          "corners": 23,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.78
+        },
+        "after": {
+          "anchors": 128,
+          "corners": 23,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.82
+        }
+      }
+    }
+  },
+  "0171e421f5b744498283ea8fe9828a7d.psd": {
+    "before": {
+      "pieces": 5,
+      "corners": 32,
+      "corners_gt_1_5": 0,
+      "corners_gt_3": 0,
+      "max_corner_peak": 1.0,
+      "mean_corner_peak": 0.18,
+      "anchors": 308
+    },
+    "after": {
+      "pieces": 5,
+      "corners": 32,
+      "corners_gt_1_5": 0,
+      "corners_gt_3": 0,
+      "max_corner_peak": 1.0,
+      "mean_corner_peak": 0.18,
+      "anchors": 308
+    },
+    "pieces": {
+      "前片-1": {
+        "before": {
+          "anchors": 143,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.7
+        },
+        "after": {
+          "anchors": 143,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.7
+        }
+      },
+      "前片-2": {
+        "before": {
+          "anchors": 153,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.2
+        },
+        "after": {
+          "anchors": 153,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.2
+        }
+      },
+      "前片-3": {
+        "before": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "after": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        }
+      },
+      "前片-4": {
+        "before": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "after": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        }
+      },
+      "前片-5": {
+        "before": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "after": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        }
+      }
+    }
+  }
+}

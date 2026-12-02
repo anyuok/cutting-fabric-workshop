@@ -1,0 +1,123 @@
+{
+  "reviewId": "review-corner-anchors-2026-12-01",
+  "role": "critic",
+  "identity": "critic-corner-anchors-2026-12-01",
+  "target": {
+    "scope": "P-09 第六轮「拐角加点」：curve_fit.py:866-984 新增 reinforce_corner_anchors；psd_import.py:10/419/434 import 与两处生产调用；test_psd_contour_regression.py:9/628-690 新增 CornerReinforcementTests。不含 psd_import.py 中前几轮既有未提交的 _prune_redundant_anchors/_is_paper_pattern/_pull_anchors_to_white_alpha 段落。",
+    "evidenceUsed": ["measure.json", "regression.json", "validate-corner-production-2026-12-01.py", "validate-corner-regression-2026-12-01.py", "contracts/", "manifest.yaml", "AGENTS.md", "agent/rules/", "spec/生产文件验收标准-2026-12-01.md", "docs/07-计划/插件实现任务板-v0.1.md", "docs/02-设计/线条流畅度问题与两步方案-2026-11-30.md"],
+    "excluded": ["change.md", "proposer.json", "所有提议者自述/自评文件", "report.md", "scripts/adversarial-review.mjs"]
+  },
+  "findings": [
+    {
+      "id": "CRITIC-CORNER-001",
+      "ruleId": "R-REGRESSION-OUTWARD-NOT-GUARDED",
+      "severity": "P1",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 966,
+      "claim": "本轮把「>3px 坏角 26→0」当作净改善，但同一份证据 regression.json 显示 XS 曲线级最大外偏 pen_out_max 2.01→3.31px（+1.30px，+65%），pen_out_gt_1 采样点 297→338（+41）。这不是噪声：我独立复跑 validate-corner-regression 的 measure() 得到完全一致的 before{pen_out_max:2.01,pen_out_gt_1:297,anchors:459} / after{3.31,338,473}。根因是新增锚点把原本贴边的笔向外推：G2 实测 path_outward_error 从 0.000 升到 1.612px，max sampled outward 从 0.000 升到 1.625px。函数用 3.5px 的 peak_out 护栏「允许」每个补角向外鼓 3.5px（注释 curve_fit.py:963-965 明说这是用外弓换内收），而新增的 3 个测试只断言 _exposed_peak（白片露在笔外，即向内切）<=1.5，完全没有 path_outward_error / pen_out / outside 断言。因此宣称的改善方向（向内切）与恶化的方向（向外鼓）落在两套不同度量里，且恶化方向无任何回归护栏。按 spec/生产文件验收标准-2026-12-01.md:24「边角不超出 / 路径超到裁片外面，影响裁剪」是六项看图检查之一，:40「整条边贴住裁片本体 / 路径不切进裁片」是 2.1 节验收项，外偏恶化直接命中这两项；spec:7、:90 声明 Q12 公差未定、本文不能当 P-09 完成线，故不能据 26→0 宣称达标。独立判定：构成 P1 回归（生产验收维度出现可量化的方向性劣化、且被证据叙事与测试同时漏过）。",
+      "evidence": "命令输出：output/_critic_repro.json（独立复跑，before pen_out_max=2.01/pen_out_gt_1=297/anchors=459，after 3.31/338/473）；output/_critic_geom2.py G2（path_outward_error 0.000→1.612）；output/_critic_geom3.py H4（CornerReinforcementTests 内 'path_outward_error'=False、'pen_out'=False、'_sample_outside'=False）；文件行号 reviews/2026-12-01-corner-anchors/regression.json:12(before pen_out_max 2.01)、:50(after 3.31)、:10(297)、:48(338)；spec/生产文件验收标准-2026-12-01.md:24、:40、:7、:90。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/_critic_repro.py；./.venv/Scripts/python.exe ../../output/_critic_geom2.py（G2）；./.venv/Scripts/python.exe ../../output/_critic_geom3.py（H4）。对照 reviews/2026-12-01-corner-anchors/measure.json:7、:16 宣称的 corners_gt_3 26→0。",
+      "suggestion": "在 CornerReinforcementTests 里对同一 fixture 增加向外误差断言（path_outward_error 或 pen_out_max 不得高于 before），并在 measure.json/regression.json 并列给出向内/向外双向指标；若 3.5px 外弓护栏是有意取舍，需按 spec Q12 走业务公差裁决而不是由算法常量单方面决定，再谈 26→0 是否为净改善。",
+      "status": "fixed",
+      "verifiedBy": "critic-corner-anchors-2026-12-01",
+      "round2Evidence": "(i) 本人重跑 validate-corner-bidirectional-2026-12-01.py（同进程 monkeypatch、同一 read_regions、同一 sx/sy 反推），三份样张 pen_out_max 全部零增长：XS 2.01→2.01、2XL 10.56→10.56、a9a4 1.44→1.44（bidirectional.json:22/127/264 before 与 :371/476/612 after；与重跑 stdout 逐字一致）。anchor_out_gt_0_5=0、duplicates=0、stair_edges=0、outside_max 亦前后不变。(ii) validate-corner-mutants-2026-12-01.py 本人执行：outward_relaxed(max_outward 1→2) 使 test_corner_cut_gets_one_boundary_knot 等 3 项失败；本人内联脚本独立复现 max_outward=2.0 时合成角 path_outward_error=1.612 / _max_outward=1.625（精确等于第 1 轮 G2 的 1.612/1.625 回归值），而 1.0 时为 0.688/0.750；test_psd_contour_regression.py:699-706 已含 path_outward_error<=1.0、_max_outward<=1.0、不高于 before_out+1.0 三重双向断言，护栏真实有效。(iii) pen_out_gt_1 XS +19 / 2XL +1 未消除但如实登记：本人同进程复算 XS anchors 459→481、pen_out_gt_1 297→316、占比 2.6961%→2.7374%（基本持平）、pen_out_max 不变；a9a4 锚点零增长且 gt1 326→326 零增长；判定为锚点增多→采样点增多落在既有 >1px 桥接区的采样密度效应，非方向性劣化，任务板:13 与 Q19 已登记为待裁决而非隐瞒。(iv) 0.688px 栅格残差本人内联复现（(a) 合成角 cut=0.000→fixed=0.688），Q19(任务板:64) 明载『不得写成零偏差或已达标』、Q12(spec:90) 仍 open、P-09 仍『待验证』，未宣称达标。另核实口径不对称真实存在：measure.json before anchors=443（validate-corner-production-2026-12-01.py:117-122 模拟链路、crop 坐标未缩放）vs bidirectional before=459（真实 read_regions 反推），第 1 轮 2.01→3.31 的恶化含此伪影；新权威证据 bidirectional.json 已同口径。"
+    },
+    {
+      "id": "CRITIC-CORNER-002",
+      "ruleId": "R-TEST-VACUOUS-NO-FAIL",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+      "line": 670,
+      "claim": "3 个新增测试里有 2 个是「函数完全失效也能通过」的空测试，且 3 个测试整体无法检测任一核心护栏被移除。E7 把 tmod.reinforce_corner_anchors 换成 no-op（lambda paths,white: paths）后，只有 test_corner_cut_gets_one_boundary_knot 失败，test_flat_piece_is_untouched 与 test_hole_loop_is_not_reinforced 仍通过——它们只断言「没变」，而 no-op 天然满足「没变」。更严重：M1 用 in-memory mutant 分别关闭 4 道护栏（hole 方向判定 oriented>0、3.5px peak_out、used_chords、max_peak），3 个测试 failures=[] 全部仍绿。M2 进一步证明 test_hole_loop_is_not_reinforced 根本没有覆盖它宣称要测的方向守卫：把该 hole loop 翻转成顺时针（oriented=-400，即不再被 >0 跳过）喂给真实函数，仍然 len 4→4 不插点，因为 hole 完全落在白片内部、没有 (pb>0)&(fill==0) 的 exposed 区域，方向守卫从未被触发。也就是说该测试名/注释声称「hole loop 不被 snap 到外部边界」，实际断言的只是「一个位于内部的小矩形不会被加点」，与 oriented 守卫无关；hole 守卫（curve_fit.py:920）在本轮 3 个测试中零覆盖。",
+      "evidence": "命令输出：output/_critic_geom_probe.py E7（no-op fn → (1, ['test_corner_cut_gets_one_boundary_knot'])，另 2 通过）；output/_critic_mutants.py M1（guard_off / peakout_off / usedchord_off / maxpeak_off 四次均 failures []）；output/_critic_mutants.py M2（REAL 与 guard_off 在 test_hole fixture 上都是 len 4→4）；output/_critic_geom2.py G1（hole_flipped CW 仍 len 4→4）；测试名 test_hole_loop_is_not_reinforced、test_flat_piece_is_untouched。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/_critic_geom_probe.py（E7）；./.venv/Scripts/python.exe ../../output/_critic_mutants.py（M1/M2）。",
+      "suggestion": "hole 测试改用「带真实外向暴露的 hole loop（hole 边界落在 corner_mask 内且 exposed 非空）」并断言关闭 oriented 守卫时会错误插点；flat/hole 两个负向测试至少补一个正向 sanity 断言，确保 no-op 实现会失败。",
+      "status": "fixed",
+      "verifiedBy": "critic-corner-anchors-2026-12-01",
+      "round2Evidence": "本人内联自建 no-op 与 guard_off mutant（不复用 proposer 脚本）跑 CornerReinforcementTests：no-op → 4 个用例全失败（test_corner_cut_gets_one_boundary_knot / test_flat_piece_is_untouched / test_hole_loop_is_not_reinforced / test_multiple_corners_on_one_shared_chord）；guard_off(oriented=True)>0: 改为 >1e18:) → test_hole_loop_is_not_reinforced 失败。validate-corner-mutants-2026-12-01.py 本人执行：REAL failures=[]；no-op 4 项全失败；guard_off / outward_relaxed / dedupe_by_chord / maxpeak_off / no_net_improvement 均触发失败，无任何 mutants 全绿。test_psd_contour_regression.py:629-766 现为 4 个用例：flat 负向测试含正向 no-op sanity(:717-721)、hole fixture(:723-735) 改用带真实 exposed pocket 的外向孔环（oriented>0 且 _exposed_peak>1.5）并含 _guard_off mutant sanity(:744-747)。第 1 轮 geom2 G1 本人重跑仍显示旧内部小矩形 hole_flipped(CW) len 4→4，但那是旧 fixture，新测试已换成会被守卫拦截的真实外向孔环。4 用例不再空、hole 守卫被真实覆盖，判定 fixed。"
+    },
+    {
+      "id": "CRITIC-CORNER-003",
+      "ruleId": "R-LEAK-MULTI-CORNER-ONE-CHORD",
+      "severity": "P2",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 961,
+      "claim": "拐角加点对「同一条长 chord 上的多个真角」系统性漏插：used_chords 每轮每条 chord 只允许一个候选（:947/:961/:970），rounds=3 且 max_inserts 是每条 path 而非整片，补不全共享 chord 的角。J1 构造 4 个各自 peak=6.0、落在合法区间 (1.5,8] 的浅角，exposed comps=4 areas=[32,32,32,32]，corner_mask 覆盖 128/128 暴露像素，rounds=1/2/3/6 全部 +0 插入，exposed_peak 仍 6.00；M3 的 3 个浅角对照更直接：REAL rounds=1 只 +1、rounds=3 只 +2，而把 used_chords 一行改成 if False 后 rounds=1 就 +3。归因（K3/K7 instrument）显示 rej_usedchord 与 rej_peakout 同时生效：多个候选都投影到同一 chord k=2，第一个占用后其余被跳过。H1 的 4 个 6px 尖角 rounds=1..6 全部 +0，exposed_peak_after 仍 6.00。生产侧 measure.json 也印证残留：XS corners_gt_1_5 38→18（仍有 18 个 >1.5px 坏角）、2XL 14→10，前片-XS 16→8、左袖-XS 甚至 1→5 恶化。函数 docstring（:868）声称「Insert one white-alpha boundary knot on chords that cut a true corner」，但按实现一条 chord 最多补一个，且 rounds 上限 3 决定最多补 3 个，与「多个真角」不相容。",
+      "evidence": "命令输出：output/_critic_geom5.py J1（4 comps peak=6.00，rounds=6 → +0）；output/_critic_mutants.py M3（REAL r=1 +1 / r=3 +2，usedchord_off r=1 +3）；output/_critic_geom7.py（H1 四角 instrument rej_peakout=4 / bestk=[2,2,2,2]）；output/_critic_geom3.py H1；文件行号 reviews/2026-12-01-corner-anchors/measure.json:6(corners_gt_1_5 38)、:15(18)、:62(前片-XS 16)、:70(8)、:152(左袖-XS 1)、:160(5)。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/_critic_geom5.py（J1）；./.venv/Scripts/python.exe ../../output/_critic_mutants.py（M3）；./.venv/Scripts/python.exe ../../output/_critic_geom7.py。",
+      "suggestion": "按 target 在 chord 上的参数 t 做去重而非按 chord 索引 k 去重（允许同一 chord 插多个 knot，配合已写好的 sorted(pending, reverse=True) 降序插入），并把 max_inserts 语义明确为每条 path；补一条「一条长边上 3 个真角」的回归测试。",
+      "status": "fixed",
+      "verifiedBy": "critic-corner-anchors-2026-12-01",
+      "round2Evidence": "本人内联重建 J1 型『一条长弦 4 个真角』fixture：当前实现默认参数下 inserts=+15、path_outward_error=0.969<=1.0（第 1 轮为 +0 / 漏插）。第 1 轮自有探针 output/_critic_geom5.py J1 本人重跑：exposed comps=4 areas=[32,32,32,32]、peak=6.00、final inserts=15（原为 +0）。代码 curve_fit.py:992-994 去重键由 chord 索引改为弦上参数位置 key=(k,round(t,2))、:1002-1004 net-improvement 守卫、:957 rounds=5、:866 max_inserts=24（docstring:883 明确 per path）。回归测试 test_multiple_corners_on_one_shared_chord(test_psd_contour_regression.py:749-765) 存在，断言 >=2 插入、exposed_peak 下降、path_outward_error<=1.0；mutant dedupe_by_chord((k,round(t,2))→(k,0)) 使该用例失败（validate-corner-mutants stdout）。20 项轮廓回归单测含该用例 OK。系统性漏插已消除且有回归护栏，判定 fixed。"
+    },
+    {
+      "id": "CRITIC-CORNER-004",
+      "ruleId": "R-CORNER-MASK-OVERBRIDGE",
+      "severity": "P2",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 892,
+      "claim": "corner_mask 用「每个真角画半径 int(corner_radius)=40px 的实心圆」界定候选区，docstring（:873-875）声称「Only a neighbourhood of a real corner is eligible」且「pocket deeper than max_peak 是 deliberate bridges，不填锚点」，但 40px 圆在相邻角间距小于 80px 时会连成一片并覆盖到非角区域/设计性桥接。J3 实测两个相距 30px 的角，两个 r=40 圆在 y=50 上的覆盖 x 跨度为 10..120（110px），远超两角之间的直边。任何落在这片区域的 exposed pocket（含应顺过的缺口、桥接、直边起伏）都变成候选，仅靠 peak<=max_peak=8 与 peak_out<=3.5 过滤，没有「是否为设计性桥接」的判据。spec:28「小缺口」与 :41「片内孔」、任务板 Q14/Q18 都明确「哪些缺口应顺过、哪些孔必须保留尚未用样例分开」，而代码用固定半径+深度阈值单方面裁掉了这个业务未决问题。measure.json 左袖-XS 的 corners_gt_1_5 1→5、max_corner_peak 2.0→2.24、mean 1.14→1.45 同时恶化，说明至少有一片被加了不该加的点、把原本合格的角/边弄坏了。",
+      "evidence": "命令输出：output/_critic_geom5.py J3（两角相距 30px，r=40 圆覆盖 x=10..120）；文件行号 reviews/2026-12-01-corner-anchors/measure.json:152(左袖-XS corners_gt_1_5=1)、:160(=5)、:154(2.0)、:162(2.24)、:155(1.14)、:163(1.45)；spec/生产文件验收标准-2026-12-01.md:28、:41、:92(Q14)、:96(Q18)；curve_fit.py:890-892、:929。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/_critic_geom5.py（J3）；对照 measure.json:148-164 左袖-XS before/after。",
+      "suggestion": "把候选区从「固定半径圆的并集」改为「角点沿轮廓的局部弧长窗口」并叠加 bridge/notch 保护掩码（可复用 _real_tip_apexes / _bridge_small_edge_notches 的既有判据），或在 Q14/Q18 样例裁决前将该区域的插入关闭；补 left-sleeve 型恶化样例的回归测试。",
+      "status": "open",
+      "round2Evidence": "分两层复核：(a) 量测伪影成立——本人同进程 monkeypatch + vp.inverse 复算 左袖-XS corner_metrics before=after={anchors:51,corners_gt_1_5:5,max_corner_peak:2.24,mean_corner_peak:1.45}（内联脚本 stdout），与 bidirectional.json:82-89(before)/:431-437(after) 一致；而当前 measure.json:148-164 仍报 1→5（before anchors=43 模拟链路 vs after 51 真实导出），确由 validate-corner-production-2026-12-01.py:117-122 的 before/after 口径不对称造成，故第 1 轮『至少一片被加了不该加的点』这一具体证据不成立。(b) 结构性风险仍在且未擅自关闭：本人内联复算 corner_radius=28 时两角相距 30px 的两个圆在 y=50 上仍连片覆盖 x=22..108（87px），仅比 radius=40 的 111px 缩小；corner_mask 仍为固定半径实心圆并集（curve_fit.py:902-905），代码无 bridge/notch 保护掩码，无『是否为设计性桥接』判据，仍仅靠 min_peak/max_peak/max_outward 阈值过滤（:969、:1023）。任务板:64 Q19 已将『圆邻域连片覆盖设计性桥接对应 Q14/Q18 样例』登记为 status=open，Q14(任务板:59)/Q18(:63)/spec:92、:96 仍 open，属如实登记为待裁决而非关闭。按逐条要求 (b) 未闭环，保持 open（P2，不阻断门禁）。"
+    },
+    {
+      "id": "CRITIC-CORNER-005",
+      "ruleId": "R-WHITE-THRESHOLD-DIVERGENCE",
+      "severity": "P3",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 881,
+      "claim": "reinforce_corner_anchors 的 white 二值化用 >0（:881），docstring（:877）称 white 是「original layer alpha」；而同一条生产链生成 paths 时 mask_paths 用 >127（:678）、snap_outlying_anchors 用 >127（:725），_pull_anchors_to_white_alpha 又用 >0（psd_import.py:154，注释明说「bool 或 0/255 都当实心」）。生产调用点传入的是 piece_white/crop_white = opaque = alpha>127 的布尔切片（psd_import.py:398/411/431），当前恰好一致，所以不是活跃缺陷；但函数签名/docstring 允许传 0-255 alpha，此时 >0 会把 1..127 的半透明/抗锯齿边缘全部算作实心。G5 实测传入全 1 的 alpha 与传 bool 一样触发插点（len 4→5），即接口在不同合法输入下会与生成 paths 的 >127 口径分裂，corner_mask/band/exposed 与 path 不再在同一边界上。这是契约不一致与潜在错配。",
+      "evidence": "命令输出：output/_critic_geom2.py G5（alpha_128 → len 4→5；alpha_1 → len 4→5；bool_of_>127 → len 4→5）；文件行号 curve_fit.py:881、:678、:725、:877；psd_import.py:154、:398、:411、:431。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/_critic_geom2.py（G5）。把 white 换成一个值域 1..127 的 0-255 alpha 重复调用，与 mask_paths(white,1.) 的输出比较。",
+      "suggestion": "统一 white 口径：要么函数内部固定 >127 并在 docstring 写明只接受 0-255 alpha，要么显式接受 bool 并在 docstring 标注；不要用「original layer alpha」这种与实际阈值不符的表述。",
+      "status": "fixed",
+      "verifiedBy": "critic-corner-anchors-2026-12-01",
+      "round2Evidence": "curve_fit.py:890-893 现为 raw=np.asarray(white)；solid=raw if raw.dtype==np.bool_ else raw>127；docstring:878-881 明写『Boolean masks are used as-is; 0-255 alpha is thresholded at >127 so this agrees with mask_paths / snap_outlying_anchors. The production caller passes the alpha>127 boolean slice』。本人内联复现（复刻第 1 轮 G5）：alpha 值 1（1..127 半透明，旧 >0 会误判实心）→ len 4→4 不插点；alpha 128 → 4→6；bool(alpha>127) → 4→6。第 1 轮自有探针 output/_critic_geom2.py G5 本人重跑同样显示 alpha_1: 4→4（原为 4→5）。生产调用 psd_import.py:398/411/431 仍传 opaque=alpha>127 布尔切片，与 mask_paths(:678)/snap(:725) 的 >127 口径一致。接口在不同合法输入下不再与生成 paths 的口径分裂，docstring 表述已修正，判定 fixed。"
+    },
+    {
+      "id": "CRITIC-CORNER-006",
+      "ruleId": "R-RETURN-SEMANTICS-INCONSISTENT",
+      "severity": "P3",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 882,
+      "claim": "返回语义不一致且含别名泄漏：早退分支（全空 white :882、无 ext/无 paths :885、无 corners :888、band 空 :898）直接 `return paths`，返回的是调用方传入的同一个 list 对象（I3 实测 r_empty[0] is cut = True），而成功路径返回新构造的、round(float(v),5) 的 float 列表（:978）；hole/短路径分支 result.append(nodes)（:915/:921）不 round、保留原始值。因此同一函数在「无改动」与「有改动」两条路径上分别返回原对象引用/未舍入 float/舍入 5 位 float 三种形态。I2 确认函数不修改输入，但早退时调用方若原地修改返回值会污染上游 paths；且 len<3 与 hole 分支绕过了 round(5) 一致性处理。生产当前只做 _scale_paths 消费，不触发，但契约脆弱。",
+      "evidence": "命令输出：output/_critic_geom4.py I2（input unchanged=True, returned is input=False）、I3（all-empty white: returned[0] is input? True；hole branch 与原值 identical=True；success 分支 10.123456789→10.12346）；文件行号 curve_fit.py:882、:885、:888、:898、:915、:921、:978。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/_critic_geom4.py（I2/I3）。",
+      "suggestion": "早退时也返回 paths 的一致副本（或统一构造 result 后在函数末尾单点返回），并统一 round(5) 处理。",
+      "status": "fixed",
+      "verifiedBy": "critic-corner-anchors-2026-12-01",
+      "round2Evidence": "curve_fit.py:886-887 定义 unchanged(p)=[[round(float(v),5) for v in n] for n in p]，并统一用于全部早退分支(:895 全空 white / :898 无 ext / :901 无 corners / :911 band 空 / :953 len<3 与 hole) 与成功分支(:1039)；不存在裸 return paths。本人内联复现：all-empty white 早退返回对象 is input?=False、node list identical?=False、值 equal=True（无别名泄漏）；带 10.123456789 的输入早退被 round 成 [10.12346, 10.0]；hole 分支(:951-953) 返回 len 4→4 且值 equal=True 并已 round。三形态（原对象引用 / 未舍入 / 舍入 5 位）已统一为『一致副本 + round(5)』，判定 fixed。"
+    },
+    {
+      "id": "CRITIC-CORNER-007",
+      "ruleId": "R-DT-LABEL-NOT-GEOMETRIC-NEAREST",
+      "severity": "P3",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 908,
+      "claim": "boundary_target 依赖 `distanceTransformWithLabels(..., DIST_LABEL_PIXEL)` 的 label 与 np.nonzero(band) 索引一一对应来取「最近边界像素」。索引对应本身可靠（H5 真实轮廓 band px=280、labels.max=280、band 像素自映射 0 错；I1 band px=300、labels.max=300、无 offband），我未发现错位缺陷；但 DIST_L2+DIST_MASK_PRECISE 的 label 传播给的是 DT 意义上的最近，不是严格几何最近：I1 在真实轮廓上抽样 2943 个非 band 像素，168 个（5.7%）label 指向的边界像素不是欧氏最近，最大额外距离 1.547px；E2 随机点集 495 次抽样也有 2 次不一致。由于插入锚点直接用 exs[lab-1]/eys[lab-1]（:908），这部分 knot 会偏离真正的角尖最多约 1.5px，而 3 个测试只断言 <=3px（test_psd_contour_regression.py:659），无法暴露。属精度隐患、非本轮主缺陷。",
+      "evidence": "命令输出：output/_critic_geom4.py I1（checked=2943, label-not-geometric-nearest=168, offband=0, max_extra_dist_px=1.547）；output/_critic_geom_probe.py E2（checked=495 mismatches=2；band-pixel self-map wrong=0/25）；output/_critic_geom3.py H5（band px=280 labels.max=280 self-map mismatches=0）；测试名 test_corner_cut_gets_one_boundary_knot (assertLessEqual 3.0)。",
+      "repro": "cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/_critic_geom4.py（I1）；./.venv/Scripts/python.exe ../../output/_critic_geom3.py（H5）。",
+      "suggestion": "若要求锚点精确落在角尖，取到 label 后在邻域内按欧氏距离复核一次；或在结论中明示该 1.5px 量级的容差。",
+      "status": "fixed",
+      "verifiedBy": "critic-corner-anchors-2026-12-01",
+      "round2Evidence": "curve_fit.py:922-935 boundary_target 取到 DT label 后在 7x7 邻域按欧氏距离复核（x0,y0=max(0,b-3)；np.nonzero(band[...])；argmin((px-x)^2+(py-y)^2)），docstring:884 明示『Boundary targets come from a distance-transform label refined in a small window, with ~1.5px geometric tolerance』——第 1 轮 suggestion 的两个可选方案（邻域复核 / 明示容差）均已落实。本人按 curve_fit.py:902-911 精确重建 band/DT 复算：band px=280、labels.max=280、label→np.nonzero 自映射 0 错、checked=3504 中 label 非欧氏最近 125 个（max_extra=1.062px），经代码 7x7 复核后降至 104（复核部分生效，残差均落在已披露的 ~1.5px 容差内，未超出第 1 轮 I1 的 1.547px）；test_psd_contour_regression.py:707 断言新 knot 距真角 <=3px。注：本人另一次用自建非连通 band 的探针曾出现『refine 后不降』的异常，经核查为该探针 label→索引假设错误，已用与代码一致的重构纠正，不采信前一次异常。作为 P3 精度隐患按 finding 自述口径判 fixed，残差与容差如实登记。"
+    },
+    {
+      "id": "CRITIC-CORNER-008",
+      "ruleId": "R-CONTRACT-TASKBOARD-NOT-UPDATED",
+      "severity": "P3",
+      "file": "docs/07-计划/插件实现任务板-v0.1.md",
+      "line": 29,
+      "claim": "契约/manifest/既有 reviews 本轮确实未改（已核实 git status 与 diff，见 critic-notes.md），这一点与声明相符；但任务板没有登记本轮第六轮「拐角加点」：P-09 状态仍是「待验证」（:29），变更记录最后一条还是「2026-12-01 尖角填平修复」（第二轮），正文最新记录是第五轮（:13），全文件 grep「第六轮/拐角/reinforce/corner」零命中。AGENTS.md:31「没有证据不算完成：任务板必须写技术依据与验证证据」、:32「所有…关键实现方案与代码变更，在采纳或完成前必须通过独立对抗性评审」要求此类生产链路算法变更留痕；本轮新增了 119 行核心算法 + 2 个生产调用点 + 3 个测试，并在 read_regions 主流程改变了导出路径几何（measurable pen_out 变化），却既未更新 P-09 变更记录、也未把 measure.json/regression.json 的结论与已知外偏恶化写入任务板证据列。spec:7 明确「本文不能当作 P-09 完成线」、Q12 公差未定，本轮也没有把 3.5px 外弓护栏这一事实上的公差决定登记为待裁决项。属流程/证据留痕缺陷。",
+      "evidence": "命令输出：git diff -- \"docs/07-计划/插件实现任务板-v0.1.md\"（新增内容仅为 Q12–Q18 与第五轮记录，无第六轮）；grep -n \"P-09\\|第六轮\\|拐角\\|reinforce\\|corner\" 任务板（仅 :7/:9/:11/:13/:29/:52 命中，无 corner 相关）；文件行号 docs/07-计划/插件实现任务板-v0.1.md:29、:13、:52；AGENTS.md:31、:32；spec/生产文件验收标准-2026-12-01.md:7、:90。",
+      "repro": "git diff -- \"docs/07-计划/插件实现任务板-v0.1.md\"；grep -n \"第六轮\\|拐角\\|reinforce\\|corner\" \"docs/07-计划/插件实现任务板-v0.1.md\"；git status --short（manifest.yaml、contracts/ 无改动）。",
+      "suggestion": "在 P-09 变更记录追加第六轮条目，登记技术依据（reinforce_corner_anchors 及各阈值）、双向验证证据（measure.json 的 corners_gt_3 26→0 与 regression.json 的 pen_out_max 2.01→3.31）、以及待裁决项（3.5px 外弓护栏对应 Q12 公差）。",
+      "status": "fixed",
+      "verifiedBy": "critic-corner-anchors-2026-12-01",
+      "round2Evidence": "本人执行 git diff -- \"docs/07-计划/插件实现任务板-v0.1.md\" 与 grep，确认本轮新增留痕：:13 完整第六轮『拐角加点』记录（技术依据两阶段算法+各阈值、双向权威证据 bidirectional.json、corners_gt_3 26→0、pen_out_max 三份零增长、pen_out_gt_1 +19/+1 归因、0.688px 栅格残差、49 项单测与 mutant 结论、Q19 待裁决）；:31 P-09 证据列与变更记录追加第六轮条目；:57-64 Q12–Q19 待确认区，其中 :64 Q19 明确 max_outward=1.0/min_peak=1.5/max_peak=8/corner_radius=28 常量及 0.688px 残差『目前均由实现单方面决定…在此之前一律为实现护栏、不得写成零偏差或已达标』并指向 Q12/Q14/Q18。AGENTS.md:31/32 留痕要求满足；git status --short 显示 manifest.yaml/contracts/ 无改动、P-09 状态仍『待验证』(:31)、spec:7/:90 Q12 仍 open，未把算法常量当完成线。第 1 轮『全文件 grep 第六轮/拐角/reinforce 零命中』已不成立，判定 fixed。"
+    }
+  ]
+}

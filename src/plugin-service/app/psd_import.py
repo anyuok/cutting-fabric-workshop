@@ -7,7 +7,7 @@ from psd_tools.constants import ColorMode
 from psd_tools.api.utils import get_transparency_index,has_transparency
 from app.reference import layer_paths
 from app.engine import contours
-from app.curve_fit import mask_paths,prepare_pattern_alpha,snap_outlying_anchors
+from app.curve_fit import mask_paths,prepare_pattern_alpha,snap_outlying_anchors,reinforce_corner_anchors
 
 MAX_WORK_PIXELS=18000000
 # psd-tools default is 4GiB; 12k×10k layout composites peak around 6GiB+.
@@ -62,12 +62,17 @@ def _paper_light(pixels,opaque):
 
 
 def _is_paper_pattern(name,light):
-    """Keep white pattern pieces. 贴布 has denser gray linework than the 0.96 gate.
+    """Keep white pattern pieces; reject QR stickers and non-paper layers.
 
-    QR stickers (贴二维码 / 二维码) stay out: their paper-white ratio can sit next to 贴布.
+    Dense CAD linework (罗纹拼版 / 领 / 袋 / 袖叉 / 贴布) can pull the
+    paper-white ratio down to 0.92-0.96 while the layer is still a real piece.
+    A scan of all 11.27 production sources found no other layer in that band
+    except QR stickers, which are excluded by name rather than by colour.
     """
+    text=str(name)
+    if '二维码' in text:return False
     if light>=.96:return True
-    return '贴布' in str(name) and light>=.90
+    return light>=.90
 
 def _unmatte_white(rgb,alpha):
     """Undo the white matte Photoshop stores in a merged preview. Matches psd-tools."""
@@ -216,6 +221,129 @@ def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True):
         result.append(nodes)
     return result
 
+
+def _prune_redundant_anchors(paths,white=None,tolerance=1.,escape_slack=0.):
+    """Drop zero-handle anchors that do not change the drawn outline.
+
+    The finished pen is a chord polyline: nearly every knot carries zero-length
+    handles. Raster fitting still leaves sibling knots (exact duplicates or
+    1-2px apart) and 0.45-0.55px stair steps on otherwise straight edges; those
+    are the visible "extra points" that make a diagonal look jagged in
+    Photoshop. A Douglas-Peucker pass on each run between protected corners
+    removes only knots whose distance to the replacement chord is within
+    ``tolerance`` px, so every removed point stays within ``tolerance`` of the
+    final path. Real corners and knots carrying Bezier handles are protected.
+
+    ``white`` is the original layer alpha in the same pixel frame as ``paths``.
+    When supplied, a shortcut chord is rejected if it bows further outside the
+    white piece than the original polyline did (plus ``escape_slack``). That keeps
+    the sub-pixel edge hugging won by the chord-refinement stage while still
+    deleting the purely redundant knots. The comparison is relative because the
+    original pen already has a few deliberate >1px excursions (ink caps).
+    """
+    outside=None
+    if white is not None:
+        binary=np.ascontiguousarray(np.asarray(white)>0,np.uint8)*255
+        if binary.any():
+            outside=cv2.distanceTransform(255-binary,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    def chord_escape(p,q):
+        if outside is None:return 0.
+        samples=np.linspace(np.asarray(p,float),np.asarray(q,float),13)
+        xs=np.clip(np.rint(samples[:,0]).astype(int),0,outside.shape[1]-1)
+        ys=np.clip(np.rint(samples[:,1]).astype(int),0,outside.shape[0]-1)
+        return float(outside[ys,xs].max())
+    result=[]
+    for path in paths:
+        nodes=[list(map(float,node)) for node in path]
+        count=len(nodes)
+        if count<4:
+            result.append(nodes)
+            continue
+        points=np.asarray([node[:2] for node in nodes],float)
+        handles=np.asarray([node[2:6] for node in nodes],float)
+        flat=((np.linalg.norm(handles[:,:2]-points,axis=1)<=1e-4)&
+              (np.linalg.norm(handles[:,2:]-points,axis=1)<=1e-4))
+        edge_escape=(np.asarray([chord_escape(points[k],points[(k+1)%count])
+                                 for k in range(count)]) if outside is not None else None)
+        protected=set()
+        for index in range(count):
+            if not flat[index]:
+                protected.update(((index-1)%count,index,(index+1)%count))
+        for index in range(count):
+            incoming=points[index]-points[index-1]
+            outgoing=points[(index+1)%count]-points[index]
+            li,lo=float(np.linalg.norm(incoming)),float(np.linalg.norm(outgoing))
+            # Short-leg turns are raster siblings, not real pattern corners.
+            if li<3. or lo<3.:continue
+            if float(incoming@outgoing)/(li*lo)<0.5:protected.add(index)
+        if len(protected)<2:
+            first=int(np.argmin(points[:,0]));second=int(np.argmax(points[:,0]))
+            if first==second:second=(first+count//2)%count
+            protected.update((first,second))
+        splits=sorted(protected)
+        keep=np.zeros(count,bool)
+
+        def rdp(order):
+            lo,hi=0,len(order)-1
+            keep[order[lo]]=keep[order[hi]]=True
+            stack=[(lo,hi)]
+            while stack:
+                a,b=stack.pop()
+                if b<=a+1:continue
+                chord=points[order[b]]-points[order[a]]
+                length=float(np.linalg.norm(chord))
+                relative=points[order[a+1:b]]-points[order[a]]
+                if length<1e-9:
+                    deviation=np.linalg.norm(relative,axis=1)
+                else:
+                    # Distance to the *segment*, not the infinite chord line.
+                    # An out-and-back slit can project beyond either endpoint:
+                    # its perpendicular distance to the infinite line is tiny,
+                    # but dropping it would erase a long narrow protrusion.
+                    t=np.clip(relative@chord/(length*length),0.,1.)
+                    deviation=np.linalg.norm(relative-t[:,None]*chord[None,:],axis=1)
+                middle=a+1+int(np.argmax(deviation))
+                if edge_escape is not None:
+                    direct=chord_escape(points[order[a]],points[order[b]])
+                    baseline=float(edge_escape[order[a:b]].max())
+                    escapes=direct>baseline+escape_slack
+                else:
+                    escapes=False
+                if float(deviation.max())>tolerance or escapes:
+                    keep[order[middle]]=True
+                    stack.append((a,middle))
+                    stack.append((middle,b))
+
+        for position,start in enumerate(splits):
+            end=splits[(position+1)%len(splits)]
+            order=[]
+            cursor=start
+            while True:
+                order.append(cursor)
+                if cursor==end:break
+                cursor=(cursor+1)%count
+                if len(order)>count:break
+            if len(order)>1:rdp(order)
+        kept=[index for index in range(count) if keep[index]]
+        deduped=[]
+        for index in kept:
+            if deduped and index not in protected and float(np.linalg.norm(points[index]-points[deduped[-1]]))<0.5:
+                continue
+            deduped.append(index)
+        if len(deduped)<3:
+            result.append(nodes)
+            continue
+        pruned=[]
+        for index in deduped:
+            node=nodes[index]
+            if flat[index]:
+                pruned.append([node[0],node[1],node[0],node[1],node[0],node[1]])
+            else:
+                pruned.append(node)
+        result.append(pruned)
+    return result
+
+
 def _append_region(regions,name,layer_index,origin,notch_count,paths):
     nodes=[n for curve in paths for n in curve]
     regions.append({
@@ -230,7 +358,6 @@ def _append_region(regions,name,layer_index,origin,notch_count,paths):
 
 def read_regions(stream):
     psd=open_psd(stream);w,h=psd.size
-    if w*h>200000000:raise ValueError('PSD 超过2亿像素，请先在 Photoshop 中缩小后导入')
     scale=min(1,(MAX_WORK_PIXELS/(w*h))**.5,4096/max(w,h))
     size=(max(1,int(w*scale)),max(1,int(h*scale)))
     sx,sy=size[0]/w,size[1]/h
@@ -253,8 +380,10 @@ def read_regions(stream):
             mask=Image.new('L',size,l.mask.background_color);mask.paste(raster,(round(l.mask.left*sx),round(l.mask.top*sy)));paths=contours(np.array(mask),1)
         origin='vector';notch_count=0
         background_layer=l.bbox==(0,0,w,h) and l.name.lower() in ['bg','原图','底图','背景','去背景图']
-        if not paths and not background_layer and not l.is_group() and l.kind=='pixel' and l.is_visible():
+        if not paths and not background_layer and not l.is_group() and l.kind in ('pixel','smartobject') and l.is_visible():
             # Fallback is for transparent paper-pattern layers, not arbitrary photos.
+            # Smart objects carry a rasterised RGBA preview that topil() can read
+            # just like a pixel layer; skipping them loses whole cord/帽 pieces.
             bw,bh=l.bbox[2]-l.bbox[0],l.bbox[3]-l.bbox[1]
             if bw*bh<min_piece or min(bw,bh)<24:
                 skipped.append(l.name);continue
@@ -279,8 +408,15 @@ def read_regions(stream):
                         # render effect and is not added to the geometry.
                         for i,(piece,x0,y0) in enumerate(pieces,1):
                             piece_paths,_=snap_outlying_anchors(mask_paths(piece,1.),piece)
-                            piece_paths=_pull_anchors_to_white_alpha(
-                                piece_paths,opaque[y0:y0+piece.shape[0],x0:x0+piece.shape[1]])
+                            piece_white=opaque[y0:y0+piece.shape[0],x0:x0+piece.shape[1]]
+                            piece_paths=_pull_anchors_to_white_alpha(piece_paths,piece_white)
+                            # Prune in the alpha's own pixel frame, before the
+                            # document downscale: a 1px tolerance here is 1px of
+                            # real white boundary, not 1/sx document pixels.
+                            piece_paths=_prune_redundant_anchors(piece_paths,piece_white)
+                            # Corner reinforcement runs after pruning, still in the
+                            # alpha's own pixel frame, so the added knots survive.
+                            piece_paths=reinforce_corner_anchors(piece_paths,piece_white)
                             piece_paths=_scale_paths(_offset_paths(piece_paths,x0,y0),sx,sy,l.left,l.top)
                             if not piece_paths:continue
                             _append_region(regions,f'{l.name}-{i}',layer_index,'alpha',0,piece_paths)
@@ -292,7 +428,10 @@ def read_regions(stream):
                         x1=min(alpha.shape[1],x+bw+FIT_PAD);y1=min(alpha.shape[0],y+bh+FIT_PAD)
                         crop=np.asarray(alpha)[y0:y1,x0:x1]
                         paths,_=snap_outlying_anchors(mask_paths(crop,1.),crop)
-                        paths=_pull_anchors_to_white_alpha(paths,opaque[y0:y1,x0:x1])
+                        crop_white=opaque[y0:y1,x0:x1]
+                        paths=_pull_anchors_to_white_alpha(paths,crop_white)
+                        paths=_prune_redundant_anchors(paths,crop_white)
+                        paths=reinforce_corner_anchors(paths,crop_white)
                         paths=_scale_paths(_offset_paths(paths,x0,y0),sx,sy,l.left,l.top)
                     else:paths=[]
                     origin='alpha'

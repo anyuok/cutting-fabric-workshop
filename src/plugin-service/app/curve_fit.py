@@ -861,3 +861,180 @@ def path_boundary_error(mask,paths,padding=24):
     dt=cv2.distanceTransform(255-target,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
     dr=cv2.distanceTransform(255-traced,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
     return float(max(dt[traced>0].max(),dr[target>0].max()))
+
+
+def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak=8.,
+                             max_inserts=24,max_outward=1.,rounds=5,pad=8):
+    """Reinforce corner-cut chords with white-alpha boundary knots.
+
+    Stage A inserts a knot at the far end of each corner pocket where the white
+    piece is exposed outside the pen. Stage B then inserts relay knots on short
+    chords that bow outside the white piece, so a corner fix never leaves the
+    pen further out than it started. Both stages only touch a neighbourhood of
+    real corners; pockets deeper than ``max_peak`` are deliberate bridges over
+    notches/ink caps and are left alone. A candidate is accepted only when the
+    pocket actually shrinks (net-improvement check).
+
+    ``white`` must be a boolean mask or a 0-255 alpha array in the same pixel
+    frame as ``paths``. Boolean masks are used as-is; 0-255 alpha is thresholded
+    at >127 so this agrees with ``mask_paths`` / ``snap_outlying_anchors``. The
+    production caller passes the ``alpha>127`` boolean slice. Run this after
+    ``_prune_redundant_anchors``; pruning first would delete the new knots.
+    ``max_inserts`` is per path. Boundary targets come from a distance-transform
+    label refined in a small window, with ~1.5px geometric tolerance.
+    """
+    def unchanged(p):
+        return [[round(float(v),5) for v in n] for n in p]
+
+    if not paths:return []
+    raw=np.asarray(white)
+    # Boolean masks (the production alpha>127 slice) are used as-is; a 0-255
+    # alpha is thresholded at >127 to match mask_paths / snap_outlying_anchors.
+    solid=raw if raw.dtype==np.bool_ else raw>127
+    binary=np.ascontiguousarray(solid,np.uint8)*255
+    if not np.any(binary):return [unchanged(p) for p in paths]
+    pb=np.pad(binary,pad)
+    ext=cv2.findContours(pb,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    if not ext:return [unchanged(p) for p in paths]
+    ring=max(ext,key=cv2.contourArea).reshape(-1,2)
+    corners=[np.asarray(p,float) for _,p in _sharp_corners(ring)]
+    if not corners:return [unchanged(p) for p in paths]
+    corner_mask=np.zeros_like(pb)
+    for c in corners:
+        cv2.circle(corner_mask,(int(round(float(c[0]))),int(round(float(c[1])))),
+                   int(corner_radius),255,-1)
+    band=np.zeros_like(pb)
+    cv2.drawContours(band,ext,-1,255,1)
+    _,labels=cv2.distanceTransformWithLabels(
+        255-band,cv2.DIST_L2,cv2.DIST_MASK_PRECISE,labelType=cv2.DIST_LABEL_PIXEL)
+    eys,exs=np.nonzero(band)
+    if not len(exs):return [unchanged(p) for p in paths]
+    outside=cv2.distanceTransform(255-pb,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+
+    def peak_out(a,b,point=False):
+        best=(-1.,a.copy())
+        for t in np.linspace(0.,1.,13):
+            q=a+(b-a)*t
+            d=_sample_outside(outside,q)
+            if d>best[0]:best=(float(d),q)
+        return best if point else best[0]
+
+    def boundary_target(x,y):
+        ix=int(np.clip(round(float(x)),0,pb.shape[1]-1))
+        iy=int(np.clip(round(float(y)),0,pb.shape[0]-1))
+        lab=int(labels[iy,ix])
+        if not (0<lab<=len(exs)):return None
+        bx,by=int(exs[lab-1]),int(eys[lab-1])
+        # DIST_LABEL_PIXEL is DT-nearest, not always Euclidean-nearest.
+        x0,y0=max(0,bx-3),max(0,by-3)
+        wy,wx=np.nonzero(band[y0:by+4,x0:bx+4])
+        if len(wx):
+            px=wx+x0;py=wy+y0
+            k=int(np.argmin((px-float(x))**2+(py-float(y))**2))
+            return np.array([float(px[k]),float(py[k])],float)
+        return np.array([float(bx),float(by)],float)
+
+    def fill_of(nodes):
+        fill=np.zeros_like(pb)
+        pts=np.rint(np.asarray(nodes,float)[:,:2]+pad).astype(np.int32).reshape(-1,1,2)
+        cv2.fillPoly(fill,[pts],255)
+        return fill
+
+    def zero_knot(xy):
+        return [float(xy[0]),float(xy[1])]*3
+
+    result=[]
+    for path in paths:
+        nodes=[list(map(float,n)) for n in path]
+        # OpenCV keeps outer loops clockwise (negative oriented area) and holes
+        # counter-clockwise. Only an outer loop may be reinforced.
+        if len(nodes)<3 or cv2.contourArea(
+                np.asarray(nodes,dtype=np.float32)[:,:2].copy().reshape(-1,1,2),oriented=True)>0:
+            result.append(unchanged(nodes))
+            continue
+        inserted=0
+        # Stage A: corner pockets where the white piece is outside the pen.
+        for _ in range(rounds):
+            if inserted>=max_inserts:break
+            fill=fill_of(nodes)
+            exposed=np.asarray((pb>0)&(fill==0)&(corner_mask>0),np.uint8)
+            if not exposed.any():break
+            dt=cv2.distanceTransform(255-fill,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+            count,lab,stats,_=cv2.connectedComponentsWithStats(exposed,8)
+            candidates=[]
+            for i in range(1,count):
+                if int(stats[i,cv2.CC_STAT_AREA])<3:continue
+                comp=lab==i
+                peak=float(dt[comp].max())
+                if not (min_peak<peak<=max_peak):continue
+                index=int(np.argmax(np.where(comp,dt,-1.)))
+                py,px=np.unravel_index(index,dt.shape)
+                target=boundary_target(px,py)
+                if target is None:continue
+                candidates.append((peak,target,comp))
+            if not candidates:break
+            candidates.sort(key=lambda item:-item[0])
+            pending=[]
+            seen=set()
+            for peak,target,comp in candidates:
+                n=len(nodes)
+                best=None
+                for k in range(n):
+                    a=np.asarray(nodes[k][:2],float)+pad
+                    b=np.asarray(nodes[(k+1)%n][:2],float)+pad
+                    v=b-a;l2=float(v@v)
+                    t=float(np.clip((target-a)@v/l2,0.,1.)) if l2>1e-9 else 0.
+                    q=a+t*v
+                    d=float(np.linalg.norm(target-q))
+                    if best is None or d<best[0]:best=(d,k,t,a,b)
+                if best is None or best[0]>peak+2.5:continue
+                d,k,t,a,b=best
+                # Several corners may share one long chord: dedupe by position
+                # on the chord, not by the chord index.
+                key=(k,round(t,2))
+                if key in seen:continue
+                if min(float(np.linalg.norm(target-a)),float(np.linalg.norm(target-b)))<=2.5:continue
+                # Stage B below pulls any resulting outward bow back inside
+                # max_outward; accept the corner knot on net inward improvement.
+                xy=target-pad
+                if any(float(np.linalg.norm(np.asarray(node[:2],float)-xy))<1. for node in nodes):continue
+                # Net improvement: inserting this knot must shrink the pocket.
+                trial=nodes[:k+1]+[zero_knot(xy)]+nodes[k+1:]
+                trial_dt=cv2.distanceTransform(255-fill_of(trial),cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+                if float(trial_dt[comp].max())>=peak-0.1:continue
+                pending.append((k,t,xy))
+                seen.add(key)
+                if len(pending)>=max_inserts-inserted:break
+            if not pending:break
+            for k,t,xy in sorted(pending,key=lambda item:(item[0],item[1]),reverse=True):
+                nodes.insert(k+1,zero_knot(xy))
+            inserted+=len(pending)
+        # Stage B: pull short outward bows back onto the alpha boundary.
+        for _ in range(rounds):
+            if inserted>=max_inserts:break
+            relays=[]
+            n=len(nodes)
+            for k in range(n):
+                a=np.asarray(nodes[k][:2],float)+pad
+                b=np.asarray(nodes[(k+1)%n][:2],float)+pad
+                v=b-a;length=float(np.linalg.norm(v))
+                if length>80. or length<=2.5:continue
+                peak,q=peak_out(a,b,point=True)
+                if not (max_outward<peak<=max_peak):continue
+                iy=int(np.clip(round(float(q[1])),0,pb.shape[0]-1))
+                ix=int(np.clip(round(float(q[0])),0,pb.shape[1]-1))
+                if corner_mask[iy,ix]==0:continue
+                m=boundary_target(q[0],q[1])
+                if m is None:continue
+                if min(float(np.linalg.norm(m-a)),float(np.linalg.norm(m-b)))<=2.5:continue
+                if any(float(np.linalg.norm(np.asarray(node[:2],float)-(m-pad)))<1. for node in nodes):continue
+                if max(peak_out(a,m),peak_out(m,b))>=peak-0.1:continue
+                t=float(np.clip((m-a)@v/(length*length),0.,1.))
+                relays.append((k,t,m-pad))
+                if len(relays)>=4:break
+            if not relays:break
+            for k,t,xy in sorted(relays,key=lambda item:(item[0],item[1]),reverse=True):
+                nodes.insert(k+1,zero_knot(xy))
+            inserted+=len(relays)
+        result.append(unchanged(nodes))
+    return result

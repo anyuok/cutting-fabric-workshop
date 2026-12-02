@@ -1,0 +1,45 @@
+{
+  "reviewId": "review-corner-anchors-2026-12-01",
+  "role": "proposer",
+  "identity": "proposer-corner-anchors-2026-12-01",
+  "target": {
+    "scope": "P-09 第六轮：二维 PSD 一键裁片的拐角内切修复。最终改动仅 3 处源码：(1) src/plugin-service/app/curve_fit.py 重写 reinforce_corner_anchors() 为两阶段算法；(2) src/plugin-service/app/psd_import.py 的 import 与 read_regions 两处调用（本轮未改接线，仅沿用第一轮）；(3) src/plugin-service/tests/test_psd_contour_regression.py 的 CornerReinforcementTests 由 3 项扩到 4 项并补双向/mutant 护栏。评审产物目录 reviews/2026-12-01-corner-anchors/ 内新增 validate-corner-bidirectional-2026-12-01.py、validate-corner-mutants-2026-12-01.py、bidirectional.json、*-baseline-2026-12-01.json，并更新 measure.json/regression.json/change.md。git diff 中 psd_import.py 的 _prune_redundant_anchors / _is_paper_pattern / _pull_anchors_to_white_alpha 等大段是前几轮已落地但未提交的既有改动；server.py / ai_cutline* / plugin-web/app/* / docs/01-需求/* 是并行工作流改动，均不属于本轮，不在评审范围。",
+    "verification": "权威证据 reviews/2026-12-01-corner-anchors/bidirectional.json（同进程 monkeypatch、同一 read_regions、同一 sx/sy 反推，消除第一轮 measure.json 的口径不对称）；可复跑脚本 validate-corner-bidirectional-2026-12-01.py、validate-corner-mutants-2026-12-01.py；test_psd_contour_regression.py 20 项 OK；test_pattern_notches.py 19 项 + test_auto_psd.py 10 项 OK；第一轮证据快照归档为 measure-baseline-2026-12-01.json / regression-baseline-2026-12-01.json。",
+    "note": "未改 contracts/、manifest.yaml、docs/01-需求、既有 reviews/；任务板仅追加第六轮证据行，状态保持「待验证」；未 git add、未提交；未重启 8765 服务（并行工作流正在改 server.py / ai_cutline*）。Q9（用户 PS 看图）与 Q12（角部公差）仍 open。"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "CRITIC-CORNER-001",
+      "response": "建议 fixed，请攻击者复核。处理：重写为两阶段算法——Stage A 在角部内切 pocket 的最远白片边界补角点并要求 trial 后 pocket 确实缩小；Stage B 对向白片外弓的短弦沿边界补 relay knot 把路径拉回，拆出的两段不得比原弦更外弓。max_outward 由 2. 收紧到 1.（诊断：2. 时 1.6px 外弓不触发 Stage B，1. 时合成角 path_outward_error 1.612→0.688，再收紧到 0.1 不再改善只多插点）。测试补双向断言 _max_outward / path_outward_error<=1.0 与 no-op/mutant 护栏。证据：bidirectional.json 三份样张 pen_out_max 2.01→2.01 / 10.56→10.56 / 1.44→1.44（零增长，第一轮 2.01→3.31 已消除）；合成角 path_outward_error 1.612→0.688；validate-corner-mutants 把 max_outward 放松回 2. 触发 3 个用例失败。如实残留：pen_out_gt_1 XS +19 / 2XL +1，来自锚点增加后更多采样点落在既有 >1px 桥接区，最大外偏未上升；0.688px 为栅格多边形与零手柄斜弦的固有残差，不是零偏差。算法常量 1. / 1.5 / 8. / 28 均为实现护栏而非业务公差，已在任务板登记 Q12 待裁决，不擅自写成验收标准。"
+    },
+    {
+      "id": "CRITIC-CORNER-002",
+      "response": "建议 fixed，请攻击者复核。处理：CornerReinforcementTests 由 3 项扩到 4 项；两个负向用例都加 no-op sanity（同一用例内断言真实函数能修一个真实切角，no-op 实现必然失败）；hole 用例改用带真实外向暴露的正面积 loop（exposed_peak=3.0）并断言 outer 对照会被修、关闭 oriented 守卫的 _guard_off() mutant 会错误插点；新增双向 _max_outward / path_outward_error 断言。证据：validate-corner-mutants-2026-12-01.py 输出 no-op 让 4 个用例全部失败，guard_off / maxpeak_off / no_net_improvement 各自触发失败；20 项单测 OK。原 M1 的 4 道守卫全绿已不复现。"
+    },
+    {
+      "id": "CRITIC-CORNER-003",
+      "response": "建议 fixed，请攻击者复核。处理：去重键由 used_chords 的 chord index 改为弦上参数位置 (k, round(t,2))，允许同一条长边补多个角；rounds 3→5、max_inserts 16→24；新增 test_multiple_corners_on_one_shared_chord（一条长弦 3 个真角）。证据：_critic_geom5.py J1 复跑，4 个 comps 由第一轮 +0 变为 +15 插入；新增用例断言至少 +2 插入且 exposed_peak 由 3.0 降到 0.0；mutant 把去重键退回 (k,0) 触发该用例失败。"
+    },
+    {
+      "id": "CRITIC-CORNER-004",
+      "response": "建议拆成两部分由攻击者复核，提议者不单方面关闭。(a) 「左袖-XS 恶化 1→5」经同口径复测证伪：原 measure.json 的 before 是模拟链路（crop 坐标、未缩放、43 锚点），after 是真实导出再按 sx≈0.65 反推（51 锚点），口径不对称；validate-corner-bidirectional 同进程 monkeypatch 下左袖-XS before/after 完全相同（gt1.5=5、max=2.24、anchors=51），重写版在这片零改动。该证据缺陷已在 change.md 与任务板如实记录，measure.json/regression.json 的第一轮快照归档为 *-baseline-2026-12-01.json。(b) 「圆邻域会连片覆盖设计性桥接」的结构性判断成立，corner_radius 40→28 已缓解但未改为局部弧长窗口 + bridge/notch 保护掩码：原因是「哪些小缺口应顺过、与必须保留的尖角/片内孔如何用样例区分」属 Q14/Q18 未裁决业务样例，按 AGENTS.md「需要新的业务规则时停下，先走变更流程」与「不确定的业务规则就地写 TODO:Qn:待确认」，本轮不单方面用算法裁掉业务未决问题，已登记任务板待确认区。若攻击者判定 (b) 必须在本轮闭环，提议者接受返工并按 Q14/Q18 停手，而不是自行定判据。"
+    },
+    {
+      "id": "CRITIC-CORNER-005",
+      "response": "建议 fixed，请攻击者复核。处理：white 二值化改为 bool 掩码直接使用、0-255 alpha 用 >127 二值化，与 mask_paths / snap_outlying_anchors 口径一致；docstring 改写为显式说明，不再用「original layer alpha」这种与阈值不符的表述。证据：20 项单测 OK；bidirectional.json 在生产 bool 输入下与改动前逐字段一致（等价性验证）；值 1 的半透明 alpha 不再被当作实心。"
+    },
+    {
+      "id": "CRITIC-CORNER-006",
+      "response": "建议 fixed，请攻击者复核。处理：新增 unchanged(p)，所有早退分支（全空 white、无 ext、无 corners、band 空）与成功分支统一返回新构造的副本并 round(float(v),5)，不再返回调用方传入的同一 list 对象，hole/短路径分支也不再绕过 round。证据：20 项单测 OK；validate-corner-mutants no-op 分支验证返回值不再被误用。"
+    },
+    {
+      "id": "CRITIC-CORNER-007",
+      "response": "建议 fixed，请攻击者复核。处理：boundary_target 在 DIST_LABEL_PIXEL 给出的 DT 最近边界像素周围 3px 窗口内，按欧氏距离复核并取真正几何最近的 band 像素，消除最大约 1.547px 的额外偏差。证据：20 项单测 OK；合成角新锚点落在 (103,23) 与真实角尖 (103,25) 距离 <=3px 的断言通过。"
+    },
+    {
+      "id": "CRITIC-CORNER-008",
+      "response": "建议 fixed，请攻击者复核。处理：在任务板 P-09 变更记录追加第六轮条目，写明技术依据（reinforce_corner_anchors 两阶段算法与各阈值）、双向验证证据（bidirectional.json 的 corners_gt_3 26→0 / 2→0 与 pen_out_max 零增长）、以及待裁决项（1.0px 外弓护栏 / 1.5px 内切阈值 / 28px 角邻域 / 8px 深度上限对应 Q12 公差，圆邻域覆盖桥接对应 Q14/Q18）。状态保持「待验证」，未改 manifest.yaml / contracts/ / docs/01-需求/；Q9、Q12、Q14、Q18 继续 open，不标 P-09 完成。"
+    }
+  ]
+}

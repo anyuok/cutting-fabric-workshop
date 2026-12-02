@@ -1,0 +1,118 @@
+{
+  "reviewId": "review-spike-overshoot-2026-12-01",
+  "role": "proposer",
+  "identity": "proposer-spike-overshoot-2026-12-01",
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "root-cause-overreach-no-one-to-one-mapping",
+      "severity": "P1",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 12,
+      "claim": "主因 C（用户打开旧导出文件）为过度推断，截图蓝线相对黑带符号翻转且与旧文件整体外推不符，缺少坐标级一一对应。",
+      "evidence": "接受。critic-notes.md:20-31 的逐列量测显示蓝线相对黑带在 x=240 外侧、x=320/360 内侧，确为符号翻转；本方 output/proposer-r2-verify-2026-12-01.json 的 D_screenshot_blobs 显示 redbox1 蓝色连通域面积 2391/1235/1091、redbox2 1776/718/686（普通块约 400-718），与 new_export 4 组 <8px 近邻对一致、old_export 0 组不一致；但截图视野局部且锚点重叠，无法完成唯一坐标级配准。",
+      "status": "fixed",
+      "response": "已把 C 从主因降为待验证假设，不再驱动修复顺序；主因重判为 A（V 尖 3-4px 近邻零手柄点对形成折线，客观存在）+ B（描边沿矢量蒙版重绘放大视觉，机制存在、视觉未验证）的组合。用户重新导出与 PS 复核仅作验证，不作为把责任推回用户的结论。具体见 proposer-response.md §F-01。",
+      "changedFiles": [
+        "reviews/2026-12-01-spike-overshoot/proposer-response.md",
+        "output/proposer-r2-verify-2026-12-01.py",
+        "output/proposer-r2-verify-2026-12-01.json"
+      ]
+    },
+    {
+      "id": "F-02",
+      "ruleId": "merge-algorithm-swallows-declared-true-corner",
+      "severity": "P1",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 55,
+      "claim": "merge_adjacent_zero_handle_pairs 实测吞掉声明保留的真角 64/65（83→81），turn 数值误判。",
+      "evidence": "接受。output/proposer-r2-verify-2026-12-01.json A_turns 实测 63->64->65=+0.8887、64->65->66=+0.8858（原提案称 -0.986/0.985 错误）；真角集合由 _unit 复算为 {61,63}（0.3539/0.3285），64/65 非真角。B_merge_trace、B_true_corners_preserved、B_lt8px_pairs、C_escape 显示修正后算法移除 64/65、保留 61/63、83→81、<8px 点对剩 1（3.162px）、bridged/raw escape max=0.0。",
+      "status": "fixed",
+      "response": "撤销原声明『64 必须保留』，改为『真角 61/63 必须保留』；修正算法增加显式真角集合排除（removed_id ∈ true_corner_ids 时跳过）并保留 turn<0.5 闸门。修正后完整代码见 proposer-response.md §F-02。",
+      "changedFiles": [
+        "reviews/2026-12-01-spike-overshoot/proposer-response.md",
+        "output/proposer-r2-verify-2026-12-01.py"
+      ]
+    },
+    {
+      "id": "F-03",
+      "ruleId": "acceptance-threshold-conflicts-existing-test",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+      "line": 191,
+      "claim": "新增 <8px 点对<=1 与既有 <15px 点对=0 在 60px 窗口下互斥。",
+      "evidence": "output/proposer-r2-local-xs-check-2026-12-01.json：同一本地样本、同一尖心 [1341.5,1492.5]，20px 局部窗口 <15px 点对=0，60px 局部窗口 <8px 点对=4（合并后 1）；两断言的窗口与阈值均不同，不互斥。",
+      "status": "fixed",
+      "response": "规格：保留原 20px 局部窗口 <15px 点对=0 断言不放宽；新增独立 60px 局部窗口 <8px 点对<=1 断言，坐标单位统一为图层局部原始像素，尖心为锚点 62 [1341.5,1492.5]。当前样本新断言为 4 未达标，须由 F-02 合并后降为 1 才算达标。",
+      "changedFiles": [
+        "reviews/2026-12-01-spike-overshoot/proposer-response.md",
+        "output/proposer-r2-local-xs-check-2026-12-01.py",
+        "output/proposer-r2-local-xs-check-2026-12-01.json"
+      ]
+    },
+    {
+      "id": "F-04",
+      "ruleId": "user-request-unanswered-no-deliverable-fix",
+      "severity": "P2",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 14,
+      "claim": "用户诉求未交付可验证修复，仅要求用户重新导出。",
+      "evidence": "output/proposer-r2-verify-2026-12-01.py 含修正后可运行函数与越界检查；output/proposer-r2-local-xs-check-2026-12-01.py 可在 CI 复现断言；proposer-response.md §F-04 给出目标文件/行号、完整函数、测试清单与回滚判据。",
+      "status": "fixed",
+      "response": "交付最小可实施修复：在 curve_fit.py:462 后调用修正后的 merge_adjacent_zero_handle_pairs；新增两条断言与曲线越界断言；回滚判据为任一验收阈值越界（真角丢失、曲线 outside>3px、锚点>90、闭环>0.0005px）。本提议者不改 src/，实施与独立评审按门禁流程执行。",
+      "changedFiles": [
+        "reviews/2026-12-01-spike-overshoot/proposer-response.md",
+        "output/proposer-r2-verify-2026-12-01.py",
+        "output/proposer-r2-local-xs-check-2026-12-01.py"
+      ]
+    },
+    {
+      "id": "F-05",
+      "ruleId": "stroke-redraw-unverified-and-b-exclusion-underevidenced",
+      "severity": "P2",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 137,
+      "claim": "B 排除缺当前代码两态证据，PS 重绘视觉未验证。",
+      "evidence": "output/proposer-r2-verify-2026-12-01.json E_two_state：当前代码生成的两态 PSD 均带矢量蒙版，前片 83/83 锚点，max_anchor_abs_diff=0.0，strokes_before 三条 OUTSIDE enabled=true；两态文件 output/proposer-r2-two-state-on/off-2026-12-01.psd。",
+      "status": "fixed",
+      "response": "已补做当前代码描边 ON/OFF 两态：路径几何不随描边开关变化，故『识别受描边影响』被证伪；但『PS 打开后描边沿矢量蒙版重绘是否仍让用户看到超出』本机无法渲染，明确标注未验证并列为门禁阻塞项（需 PS 人工复核），不再写『B 非主因』。",
+      "changedFiles": [
+        "reviews/2026-12-01-spike-overshoot/proposer-response.md",
+        "output/proposer-r2-verify-2026-12-01.py",
+        "output/proposer-r2-two-state-on-2026-12-01.psd",
+        "output/proposer-r2-two-state-off-2026-12-01.psd"
+      ]
+    },
+    {
+      "id": "F-06",
+      "ruleId": "verification-command-cannot-target-v-sample",
+      "severity": "P2",
+      "file": "output/proposal-spike-overshoot-2026-12-01.md",
+      "line": 172,
+      "claim": "PSD_AUTO_SOURCE 无法把 V 尖测试指向本地样本，原命令无效。",
+      "evidence": " Critic 给出 test_psd_contour_regression.py:13 与 :15 的源码事实；本方 output/proposer-r2-local-xs-check-2026-12-01.py 直接调用 read_regions(SRC) 并输出 assertion_data，实测运行成功且 source 指向 9788416154274cecb6efe8d5fdaa70dd.psd。",
+      "status": "fixed",
+      "response": "撤销原 PSD_AUTO_SOURCE 命令；改为可运行命令 cd src/plugin-service && ./.venv/Scripts/python.exe ../../output/proposer-r2-local-xs-check-2026-12-01.py。该脚本复刻 V 尖稀疏/曲线断言并输出本地样本数据，不依赖硬编码 SOURCE_XS。",
+      "changedFiles": [
+        "reviews/2026-12-01-spike-overshoot/proposer-response.md",
+        "output/proposer-r2-local-xs-check-2026-12-01.py",
+        "output/proposer-r2-local-xs-check-2026-12-01.json"
+      ]
+    },
+    {
+      "id": "F-07",
+      "ruleId": "proposer-json-not-gate-compatible",
+      "severity": "P2",
+      "file": "output/proposer-spike-overshoot-2026-12-01.json",
+      "line": 1,
+      "claim": "原 proposer JSON 不符合 adversarial-review.mjs 的 proposer 格式。",
+      "evidence": "scripts/adversarial-review.mjs:31-52 validate 要求 reviewId/role/identity/findings 及 REQUIRED 字段；本文件按该格式编写，每条含 id/ruleId/severity/file/line/claim/evidence/status/response/changedFiles。",
+      "status": "fixed",
+      "response": "本文件 reviews/2026-12-01-spike-overshoot/proposer.json 为合规 proposer 产物；原 output/proposer-spike-overshoot-2026-12-01.json 保留为方案摘要，不再作为 --proposer 参数传入。门禁命令见 proposer-response.md §F-07。",
+      "changedFiles": [
+        "reviews/2026-12-01-spike-overshoot/proposer.json",
+        "reviews/2026-12-01-spike-overshoot/proposer-response.md"
+      ]
+    }
+  ]
+}

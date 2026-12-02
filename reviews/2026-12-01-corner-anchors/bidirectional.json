@@ -1,0 +1,700 @@
+{
+  "before": {
+    "9788416154274cecb6efe8d5fdaa70dd.psd": {
+      "corners": {
+        "pieces": 10,
+        "corners": 164,
+        "corners_gt_1_5": 42,
+        "corners_gt_3": 26,
+        "max_corner_peak": 6.32,
+        "mean_corner_peak": 1.23,
+        "anchors": 459
+      },
+      "smooth": {
+        "anchors": 459,
+        "duplicates": 0,
+        "near": 7,
+        "half_steps": 1,
+        "stair_edges": 0,
+        "anchor_out_gt_0_5": 0,
+        "pen_out_gt_1": 297,
+        "outside_max": 0.49,
+        "pen_out_max": 2.01,
+        "regions": 10
+      },
+      "pieces": {
+        "门襟外-XS": {
+          "anchors": 35,
+          "corners": 15,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 2,
+          "max_corner_peak": 6.32,
+          "mean_corner_peak": 1.31
+        },
+        "门襟垫-XS": {
+          "anchors": 17,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        },
+        "前片-XS": {
+          "anchors": 112,
+          "corners": 30,
+          "corners_gt_1_5": 16,
+          "corners_gt_3": 16,
+          "max_corner_peak": 5.1,
+          "mean_corner_peak": 2.63
+        },
+        "贴布-XS": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "右帽-XS": {
+          "anchors": 50,
+          "corners": 11,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 3.0,
+          "mean_corner_peak": 1.64
+        },
+        "右袖-XS": {
+          "anchors": 57,
+          "corners": 29,
+          "corners_gt_1_5": 10,
+          "corners_gt_3": 4,
+          "max_corner_peak": 3.16,
+          "mean_corner_peak": 1.66
+        },
+        "左帽-XS": {
+          "anchors": 36,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 1.17
+        },
+        "左袖-XS": {
+          "anchors": 51,
+          "corners": 16,
+          "corners_gt_1_5": 5,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 1.45
+        },
+        "后片-XS": {
+          "anchors": 62,
+          "corners": 30,
+          "corners_gt_1_5": 3,
+          "corners_gt_3": 2,
+          "max_corner_peak": 5.0,
+          "mean_corner_peak": 0.67
+        },
+        "门襟里-XS": {
+          "anchors": 35,
+          "corners": 15,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 2,
+          "max_corner_peak": 6.32,
+          "mean_corner_peak": 1.31
+        }
+      }
+    },
+    "2XL.psd": {
+      "corners": {
+        "pieces": 14,
+        "corners": 169,
+        "corners_gt_1_5": 14,
+        "corners_gt_3": 2,
+        "max_corner_peak": 5.83,
+        "mean_corner_peak": 0.72,
+        "anchors": 747
+      },
+      "smooth": {
+        "anchors": 747,
+        "duplicates": 0,
+        "near": 8,
+        "half_steps": 0,
+        "stair_edges": 0,
+        "anchor_out_gt_0_5": 0,
+        "pen_out_gt_1": 297,
+        "outside_max": 0.47,
+        "pen_out_max": 10.56,
+        "regions": 14
+      },
+      "pieces": {
+        "左帽-2XL": {
+          "anchors": 48,
+          "corners": 10,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.43
+        },
+        "左帽-2XL 拷贝": {
+          "anchors": 52,
+          "corners": 9,
+          "corners_gt_1_5": 5,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.7
+        },
+        "右帽-2XL": {
+          "anchors": 41,
+          "corners": 10,
+          "corners_gt_1_5": 1,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.0,
+          "mean_corner_peak": 0.6
+        },
+        "右帽-2XL 拷贝": {
+          "anchors": 41,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.52
+        },
+        "袋布中-2XL": {
+          "anchors": 152,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "袋布里-2XL": {
+          "anchors": 104,
+          "corners": 0,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "袋-2XL": {
+          "anchors": 29,
+          "corners": 16,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 0.76
+        },
+        "右袖口-2XL": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "左袖口-2XL": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "左袖-2XL": {
+          "anchors": 32,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.91
+        },
+        "右袖-2XL": {
+          "anchors": 38,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.45
+        },
+        "下摆-2XL": {
+          "anchors": 4,
+          "corners": 28,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "后片-2XL": {
+          "anchors": 68,
+          "corners": 29,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 2,
+          "max_corner_peak": 5.83,
+          "mean_corner_peak": 0.88
+        },
+        "前片-2XL": {
+          "anchors": 126,
+          "corners": 23,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.78
+        }
+      }
+    },
+    "a9a4d8a6ad49465981e2a98c1a24f0db.psd": {
+      "corners": {
+        "pieces": 10,
+        "corners": 42,
+        "corners_gt_1_5": 2,
+        "corners_gt_3": 0,
+        "max_corner_peak": 2.0,
+        "mean_corner_peak": 0.59,
+        "anchors": 553
+      },
+      "smooth": {
+        "anchors": 553,
+        "duplicates": 0,
+        "near": 0,
+        "half_steps": 0,
+        "stair_edges": 0,
+        "anchor_out_gt_0_5": 0,
+        "pen_out_gt_1": 326,
+        "outside_max": 0.47,
+        "pen_out_max": 1.44,
+        "regions": 10
+      },
+      "pieces": {
+        "前片-1": {
+          "anchors": 7,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        },
+        "前片-2": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.25
+        },
+        "前片-3": {
+          "anchors": 102,
+          "corners": 6,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.67
+        },
+        "前片-4": {
+          "anchors": 56,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "前片-5": {
+          "anchors": 58,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.67
+        },
+        "前片-6": {
+          "anchors": 59,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.33
+        },
+        "前片-7": {
+          "anchors": 57,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "前片-8": {
+          "anchors": 31,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.75
+        },
+        "前片-9": {
+          "anchors": 31,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "前片-10": {
+          "anchors": 146,
+          "corners": 8,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.0,
+          "mean_corner_peak": 0.75
+        }
+      }
+    }
+  },
+  "after": {
+    "9788416154274cecb6efe8d5fdaa70dd.psd": {
+      "corners": {
+        "pieces": 10,
+        "corners": 164,
+        "corners_gt_1_5": 18,
+        "corners_gt_3": 0,
+        "max_corner_peak": 3.0,
+        "mean_corner_peak": 0.8,
+        "anchors": 481
+      },
+      "smooth": {
+        "anchors": 481,
+        "duplicates": 0,
+        "near": 7,
+        "half_steps": 1,
+        "stair_edges": 0,
+        "anchor_out_gt_0_5": 0,
+        "pen_out_gt_1": 316,
+        "outside_max": 0.49,
+        "pen_out_max": 2.01,
+        "regions": 10
+      },
+      "pieces": {
+        "门襟外-XS": {
+          "anchors": 37,
+          "corners": 15,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.47
+        },
+        "门襟垫-XS": {
+          "anchors": 17,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        },
+        "前片-XS": {
+          "anchors": 122,
+          "corners": 30,
+          "corners_gt_1_5": 8,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 1.06
+        },
+        "贴布-XS": {
+          "anchors": 4,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "右帽-XS": {
+          "anchors": 51,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.91
+        },
+        "右袖-XS": {
+          "anchors": 61,
+          "corners": 29,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 3.0,
+          "mean_corner_peak": 1.26
+        },
+        "左帽-XS": {
+          "anchors": 36,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 1.17
+        },
+        "左袖-XS": {
+          "anchors": 51,
+          "corners": 16,
+          "corners_gt_1_5": 5,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 1.45
+        },
+        "后片-XS": {
+          "anchors": 65,
+          "corners": 30,
+          "corners_gt_1_5": 1,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.0,
+          "mean_corner_peak": 0.68
+        },
+        "门襟里-XS": {
+          "anchors": 37,
+          "corners": 15,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.47
+        }
+      }
+    },
+    "2XL.psd": {
+      "corners": {
+        "pieces": 14,
+        "corners": 169,
+        "corners_gt_1_5": 10,
+        "corners_gt_3": 0,
+        "max_corner_peak": 2.83,
+        "mean_corner_peak": 0.7,
+        "anchors": 756
+      },
+      "smooth": {
+        "anchors": 756,
+        "duplicates": 0,
+        "near": 8,
+        "half_steps": 0,
+        "stair_edges": 0,
+        "anchor_out_gt_0_5": 0,
+        "pen_out_gt_1": 298,
+        "outside_max": 0.47,
+        "pen_out_max": 10.56,
+        "regions": 14
+      },
+      "pieces": {
+        "左帽-2XL": {
+          "anchors": 48,
+          "corners": 10,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.43
+        },
+        "左帽-2XL 拷贝": {
+          "anchors": 53,
+          "corners": 9,
+          "corners_gt_1_5": 4,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.83,
+          "mean_corner_peak": 1.59
+        },
+        "右帽-2XL": {
+          "anchors": 42,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        },
+        "右帽-2XL 拷贝": {
+          "anchors": 42,
+          "corners": 10,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.4
+        },
+        "袋布中-2XL": {
+          "anchors": 152,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "袋布里-2XL": {
+          "anchors": 104,
+          "corners": 0,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "袋-2XL": {
+          "anchors": 29,
+          "corners": 16,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.24,
+          "mean_corner_peak": 0.76
+        },
+        "右袖口-2XL": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "左袖口-2XL": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "左袖-2XL": {
+          "anchors": 32,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.91
+        },
+        "右袖-2XL": {
+          "anchors": 38,
+          "corners": 11,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.45
+        },
+        "下摆-2XL": {
+          "anchors": 4,
+          "corners": 28,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "后片-2XL": {
+          "anchors": 72,
+          "corners": 29,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.89
+        },
+        "前片-2XL": {
+          "anchors": 128,
+          "corners": 23,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.41,
+          "mean_corner_peak": 0.82
+        }
+      }
+    },
+    "a9a4d8a6ad49465981e2a98c1a24f0db.psd": {
+      "corners": {
+        "pieces": 10,
+        "corners": 42,
+        "corners_gt_1_5": 2,
+        "corners_gt_3": 0,
+        "max_corner_peak": 2.0,
+        "mean_corner_peak": 0.59,
+        "anchors": 553
+      },
+      "smooth": {
+        "anchors": 553,
+        "duplicates": 0,
+        "near": 0,
+        "half_steps": 0,
+        "stair_edges": 0,
+        "anchor_out_gt_0_5": 0,
+        "pen_out_gt_1": 326,
+        "outside_max": 0.47,
+        "pen_out_max": 1.44,
+        "regions": 10
+      },
+      "pieces": {
+        "前片-1": {
+          "anchors": 7,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.5
+        },
+        "前片-2": {
+          "anchors": 6,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.25
+        },
+        "前片-3": {
+          "anchors": 102,
+          "corners": 6,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.67
+        },
+        "前片-4": {
+          "anchors": 56,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "前片-5": {
+          "anchors": 58,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.67
+        },
+        "前片-6": {
+          "anchors": 59,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.33
+        },
+        "前片-7": {
+          "anchors": 57,
+          "corners": 3,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 1.0
+        },
+        "前片-8": {
+          "anchors": 31,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 1.0,
+          "mean_corner_peak": 0.75
+        },
+        "前片-9": {
+          "anchors": 31,
+          "corners": 4,
+          "corners_gt_1_5": 0,
+          "corners_gt_3": 0,
+          "max_corner_peak": 0.0,
+          "mean_corner_peak": 0.0
+        },
+        "前片-10": {
+          "anchors": 146,
+          "corners": 8,
+          "corners_gt_1_5": 2,
+          "corners_gt_3": 0,
+          "max_corner_peak": 2.0,
+          "mean_corner_peak": 0.75
+        }
+      }
+    }
+  }
+}

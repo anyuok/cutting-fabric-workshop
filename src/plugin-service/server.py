@@ -36,6 +36,8 @@ app.config['MAX_CONTENT_LENGTH']=None
 Image.MAX_IMAGE_PIXELS=None
 from app.uploads import register_uploads,uploaded_path
 register_uploads(app,ROOT/'local_data/uploads')
+from app.ai_cutline_route import register_ai_cutline_export
+register_ai_cutline_export(app,ROOT)
 def decode(value,mode):
     source=uploaded_path(value,ROOT/'local_data/uploads')
     return np.array(Image.open(source or io.BytesIO(base64.b64decode(value.split(',')[-1]))).convert(mode))
