@@ -86,6 +86,98 @@ class NotchTests(unittest.TestCase):
         self.assertLess(cv2.pointPolygonTest(outer,(115.,28.),False),0)
         self.assertLessEqual(path_boundary_error(repaired,paths),3.0)
 
+    def test_isolated_rectangular_edge_bite_is_bridged(self):
+        """8831 5XL hood/sleeve bite: an isolated near-rectangular notch with
+        four sharp corners on a long straight edge.  Auto tip detection used to
+        protect its close pocket, so the pen walked down the notch wall.
+        """
+        mask=_hood_like_bite()
+        binary=np.ascontiguousarray(mask>127,dtype=np.uint8)*255
+        bridged=_bridge_small_edge_notches(binary)
+        window=(185,15,245,55)
+        x0,y0,x1,y1=window
+        filled=int(np.count_nonzero((bridged[y0:y1,x0:x1]>0)&
+                                    (binary[y0:y1,x0:x1]==0)))
+        self.assertGreater(filled,0,'isolated bite was protected instead of bridged')
+        plain=_bridge_small_edge_notches(binary,protected_tips=[])
+        paths=mask_paths(mask,1.)
+        self.assertLessEqual(_deviation_to_boundary(paths,plain,window),1.5,
+                             'pen still walks into the notch wall')
+
+    def test_real_tip_scallop_and_narrow_tab_are_preserved(self):
+        """Reverse cases: a genuine convex tip, periodic scallops and a narrow
+        outward tab must not be bridged away by the A-round fix.
+        """
+        tip=np.zeros((400,300),np.uint8)
+        pts=np.array([[40,60],[150,40],[260,60],[270,200],[150,360],[30,200]],np.int32)
+        cv2.fillConvexPoly(tip,pts,255)
+        rgb=np.full((*tip.shape,3),255,np.uint8)
+        before=int(np.count_nonzero(tip[340:380,130:170]==0))
+        repaired,count=prepare_pattern_alpha(tip,rgb)
+        self.assertEqual(count,0)
+        self.assertEqual(int(np.count_nonzero(repaired[340:380,130:170]==0)),before,
+                         'genuine convex tip was squared into a fake notch')
+        scallop=np.zeros((140,400),np.uint8)
+        cv2.rectangle(scallop,(10,20),(390,120),255,-1)
+        for x in range(30,380,28):
+            cv2.ellipse(scallop,(x,20),(11,16),0,0,180,0,-1)
+        filled=int(((_bridge_small_edge_notches(scallop)>0)&(scallop==0)).sum())
+        self.assertLessEqual(filled,30,'periodic scallops were bridged away')
+        tab=np.zeros((220,420),np.uint8)
+        cv2.rectangle(tab,(20,50),(400,200),255,-1)
+        cv2.rectangle(tab,(150,30),(160,50),255,-1)
+        paths=mask_paths(tab,1.)
+        anchors=np.asarray(paths[0],float)[:,:2]
+        self.assertTrue(np.any(anchors[:,1]<=30),'narrow outward tab was removed')
+
+
+def _hood_like_bite():
+    """Hermetic simplified 8831 5XL hood bite (no production files needed).
+
+    A 14px-wide, 20px-deep notch cut into a long straight top edge.  Its left
+    wall shifts one pixel every six rows, and a short white cap crosses the
+    mouth, giving the close pocket four sharp corners and a sub-unit fill
+    ratio -- exactly the shape auto tip detection used to mislabel.
+    """
+    mask=np.zeros((240,420),np.uint8)
+    cv2.rectangle(mask,(20,20),(400,220),255,-1)
+    cx,width,depth=205,14,20
+    for y in range(20,20+depth):
+        shift=(y-20)//6
+        left=cx-width//2-shift
+        mask[y,left:left+width]=0
+    mask[20,cx-width//2-4:cx+width//2+4]=0
+    mask[21,cx-3:cx+3]=255
+    return mask
+
+
+def _deviation_to_boundary(paths,bridged,window):
+    """Max distance of sampled pen points to the should-be-bridged boundary."""
+    pad=4
+    padded=cv2.copyMakeBorder(bridged,pad,pad,pad,pad,cv2.BORDER_CONSTANT,value=0)
+    contours=cv2.findContours(padded,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    band=np.zeros_like(padded)
+    cv2.drawContours(band,contours,-1,255,1)
+    dist=cv2.distanceTransform(255-band,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    x0,y0,x1,y1=window
+    samples=[]
+    for path in paths:
+        for i,node in enumerate(path):
+            nxt=path[(i+1)%len(path)]
+            p0=np.asarray(node[:2],float)
+            p1=np.asarray(node[4:6],float) if len(node)>=6 else p0
+            p2=np.asarray(nxt[2:4],float) if len(nxt)>=6 else np.asarray(nxt[:2],float)
+            p3=np.asarray(nxt[:2],float)
+            for t in np.linspace(0.,1.,32,endpoint=False):
+                u=1.-t
+                samples.append(u**3*p0+3*u*u*t*p1+3*u*t*t*p2+t**3*p3)
+    pts=np.asarray(samples,float)
+    local=pts[(pts[:,0]>=x0)&(pts[:,0]<x1)&(pts[:,1]>=y0)&(pts[:,1]<y1)]
+    if not len(local):return float('inf')
+    xs=np.clip(np.rint(local[:,0]).astype(int)+pad,0,dist.shape[1]-1)
+    ys=np.clip(np.rint(local[:,1]).astype(int)+pad,0,dist.shape[0]-1)
+    return float(dist[ys,xs].max())
+
 
 def _curve_kinks(path,min_dot=0.94):
     """True when a long join turns harder than about 20°. Tight tips may be sharper."""

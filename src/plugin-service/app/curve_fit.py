@@ -240,7 +240,7 @@ def _real_tip_apexes(mask,max_depth=24.,max_width=36.):
     return tips
 
 
-def _drop_short_corner_folds(corners,orientation,protected_tips=()):
+def _drop_short_corner_folds(corners,orientation,protected_tips=(),forced_folds=()):
     """Ignore a narrow four-corner inward fold between two long edge runs."""
     corners=list(corners)
     if len(corners)<6:return corners,set()
@@ -250,12 +250,18 @@ def _drop_short_corner_folds(corners,orientation,protected_tips=()):
     for i in range(count):
         ids=[(i+j)%count for j in range(-1,5)]
         before,p0,p1,p2,p3,after=[np.asarray(corners[j][1],float) for j in ids]
-        if any(np.linalg.norm(p2-tip)<=25. or np.linalg.norm(p3-tip)<=25. for tip in protected_tips):
+        forced=any(all(x0<=p[0]<=x1 and y0<=p[1]<=y1 for p in (p0,p1,p2,p3))
+                   for x0,y0,x1,y1 in forced_folds)
+        if not forced and any(np.linalg.norm(p2-tip)<=25. or np.linalg.norm(p3-tip)<=25.
+                              for tip in protected_tips):
             continue
         lengths=[float(np.linalg.norm(v)) for v in (p0-before,p1-p0,p2-p1,p3-p2,after-p3)]
         mouth=float(np.linalg.norm(p3-p0))
-        if lengths[0]<100 or lengths[4]<100:continue
-        if not (8<=lengths[1]<=30 and lengths[2]<=15 and 8<=lengths[3]<=30 and mouth<=15):continue
+        if forced:
+            if not (4<=mouth<=32):continue
+        else:
+            if lengths[0]<100 or lengths[4]<100:continue
+            if not (8<=lengths[1]<=30 and lengths[2]<=15 and 8<=lengths[3]<=30 and mouth<=15):continue
         _,depth=_sideways(np.stack([p0,p1,p2,p3]),p0,p3)
         if depth<8:continue
         chord=p3-p0;side=p1-p0
@@ -454,11 +460,12 @@ def _clamp_segments(segments,outside,binary,max_out=0.75):
     return clamped
 
 
-def contour_path(contour,tolerance=1.,mask=None,max_out=1.,endpoint_guard=0,drop_short_folds=True,refine_err=None):
+def contour_path(contour,tolerance=1.,mask=None,max_out=1.,endpoint_guard=0,drop_short_folds=True,refine_err=None,forced_folds=None):
     """Match finished pens: zero-handle anchors, ~2° turns, sharp only at real corners.
 
     Bezier handles were bowing off the ink. Finished paths keep the handle on the
     anchor and stay smooth by placing the next point before the line visibly turns.
+    # TODO:Q20:待确认 像素中心/透明侧外缘的 Pen 基准未定：8831 5XL 上零内切与外弓上限冲突，见任务板 Q20。
     """
     raw=np.asarray(contour,dtype=float).reshape(-1,2)
     if len(raw)<3:return []
@@ -472,7 +479,8 @@ def contour_path(contour,tolerance=1.,mask=None,max_out=1.,endpoint_guard=0,drop
     sharp=_sharp_corners(raw)
     orientation=float(cv2.contourArea(raw.astype(np.float32),oriented=True))
     sharp=_collapse_narrow_inward_valleys(sharp,orientation,len(raw))
-    corners,fold_spans=_drop_short_corner_folds(sharp,orientation,tips) if drop_short_folds else (sharp,set())
+    corners,fold_spans=(_drop_short_corner_folds(sharp,orientation,tips,forced_folds or ())
+                        if drop_short_folds else (sharp,set()))
     min_x,max_x=float(raw[:,0].min()),float(raw[:,0].max())
     wide_side_corners=max_x-min_x>=6000.
     if len(corners)<2:
@@ -646,6 +654,22 @@ def _bridge_small_edge_notches(mask,max_depth=24.,max_width=36.,protected_tips=N
     return result
 
 
+def _protected_notch_boxes(mask,max_depth=24.,max_width=36.):
+    """Pockets HEAD's auto-tip guard keeps but explicit protected_tips=[] bridges."""
+    binary=np.ascontiguousarray(np.asarray(mask)>127,dtype=np.uint8)*255
+    plain=_bridge_small_edge_notches(binary,max_depth,max_width,protected_tips=[])
+    auto=_bridge_small_edge_notches(binary,max_depth,max_width)
+    added=((plain>0)&(auto==0)&(binary==0)).astype(np.uint8)
+    count,_,stats,_=cv2.connectedComponentsWithStats(added)
+    boxes=[]
+    for i in range(1,count):
+        x=int(stats[i,cv2.CC_STAT_LEFT]);y=int(stats[i,cv2.CC_STAT_TOP])
+        w=int(stats[i,cv2.CC_STAT_WIDTH]);h=int(stats[i,cv2.CC_STAT_HEIGHT])
+        if int(stats[i,cv2.CC_STAT_AREA])<4:continue
+        boxes.append((x-2,y-2,x+w+2,y+h+2))
+    return boxes
+
+
 def _outer_pixel_edges(contour,binary,amount=.5):
     """Move an external contour from boundary-pixel centers to its transparent edge."""
     points=np.asarray(contour,dtype=float).reshape(-1,2)
@@ -668,7 +692,7 @@ def _expanded_outer_mask(binary,amount):
     return np.asarray(outside<=amount,dtype=np.uint8)*255
 
 
-def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.,align_outer_ink=False,outer_offset=0.):
+def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.,align_outer_ink=False,outer_offset=0.,bridge_part_notches=False):
     """Return outer curves plus meaningful holes, excluding tiny alpha pinholes.
 
     By default small isolated edge notches are bridged so the pen skims past them
@@ -679,7 +703,11 @@ def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.,align_outer_ink=
     outer_pad=int(np.ceil(float(outer_offset)))+2 if outer_offset>0 else 0
     if outer_pad:
         binary=np.pad(binary,outer_pad,mode='constant')
-    if bridge_notches:binary=_bridge_small_edge_notches(binary)
+    forced=()
+    if bridge_notches:
+        if bridge_part_notches:
+            forced=_protected_notch_boxes(binary)
+        binary=_bridge_small_edge_notches(binary)
     curves,hierarchy=cv2.findContours(binary,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
     if hierarchy is None:return []
     outer_binary=_expanded_outer_mask(binary,float(outer_offset))
@@ -696,6 +724,7 @@ def mask_paths(mask,tolerance=1.,bridge_notches=True,max_out=1.,align_outer_ink=
             endpoint_guard=5 if bridge_notches else 0,
             drop_short_folds=bridge_notches,
             refine_err=(1. if outer_offset>0 else .25) if align_outer_ink or outer_offset>0 else None,
+            forced_folds=forced,
         ))
     for child,c in enumerate(curves):
         parent=hierarchy[0,child,3]

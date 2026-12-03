@@ -356,6 +356,12 @@ def _append_region(regions,name,layer_index,origin,notch_count,paths):
         'area_hint':(max(n[0] for n in nodes)-min(n[0] for n in nodes))*(max(n[1] for n in nodes)-min(n[1] for n in nodes)),
     })
 
+def _part_bridges_notches(name):
+    lower=name.lower()
+    return (any(key in name for key in ('帽','袖')) or
+            any(key in lower for key in ('hood','sleeve')))
+
+
 def read_regions(stream):
     psd=open_psd(stream);w,h=psd.size
     scale=min(1,(MAX_WORK_PIXELS/(w*h))**.5,4096/max(w,h))
@@ -401,13 +407,14 @@ def read_regions(stream):
                 if area>=min_piece and min(raster.size)>=24 and area<w*h*.95 and _is_paper_pattern(l.name,light):
                     alpha,notch_count=prepare_pattern_alpha(alpha,pixels[:,:,:3])
                     notch_total+=notch_count
+                    part_notches=_part_bridges_notches(l.name)
                     pieces=_merged_piece_alphas(alpha,min_piece)
                     if len(pieces)>1:
                         # One raster layer holding the whole nest — emit one region per island.
                         # Paths hug the white alpha edge; the PSD stroke effect stays a
                         # render effect and is not added to the geometry.
                         for i,(piece,x0,y0) in enumerate(pieces,1):
-                            piece_paths,_=snap_outlying_anchors(mask_paths(piece,1.),piece)
+                            piece_paths,_=snap_outlying_anchors(mask_paths(piece,1.,bridge_part_notches=part_notches),piece)
                             piece_white=opaque[y0:y0+piece.shape[0],x0:x0+piece.shape[1]]
                             piece_paths=_pull_anchors_to_white_alpha(piece_paths,piece_white)
                             # Prune in the alpha's own pixel frame, before the
@@ -427,7 +434,7 @@ def read_regions(stream):
                         x0,y0=max(0,x-FIT_PAD),max(0,y-FIT_PAD)
                         x1=min(alpha.shape[1],x+bw+FIT_PAD);y1=min(alpha.shape[0],y+bh+FIT_PAD)
                         crop=np.asarray(alpha)[y0:y1,x0:x1]
-                        paths,_=snap_outlying_anchors(mask_paths(crop,1.),crop)
+                        paths,_=snap_outlying_anchors(mask_paths(crop,1.,bridge_part_notches=part_notches),crop)
                         crop_white=opaque[y0:y1,x0:x1]
                         paths=_pull_anchors_to_white_alpha(paths,crop_white)
                         paths=_prune_redundant_anchors(paths,crop_white)
