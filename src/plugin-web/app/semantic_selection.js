@@ -13,6 +13,7 @@ function semanticStartLoading(state){
 }
 const semanticButton=document.createElement('button');semanticButton.id='semanticTool';semanticButton.textContent='候选选片';semanticButton.title='开启后，用保留／去除点击目标，预览不同范围并确认';semanticButton.setAttribute('aria-pressed','false');
 document.querySelector('[data-tool=seamRemove]').after(semanticButton);
+semanticButton.hidden=true;semanticButton.title='当前部署未包含模型';
 const semanticModelLabel=document.createElement('label');semanticModelLabel.className='semanticModelLabel';semanticModelLabel.hidden=true;semanticModelLabel.innerHTML='选片模型 <select id="semanticModel" aria-label="选片模型"><option value="semantic-sam">Semantic-SAM</option><option value="partglee">PartGLEE</option></select>';$('selectionContext').prepend(semanticModelLabel);
 function semanticModelName(model=$('semanticModel').value){return model==='partglee'?'PartGLEE':'Semantic-SAM'}
 $('semanticModel').onchange=()=>{if(semanticDialog.open)semanticCancel();render();status('已切换到 '+semanticModelName()+'，用保留／去除在衣片内部点击，再确认候选')};

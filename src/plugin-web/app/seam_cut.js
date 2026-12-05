@@ -185,7 +185,7 @@ async function seamModelAssist(){
 }
 function seamUseChoice(index){if(!seamChoices.length)return;seamChoiceTouched=true;seamChoiceIndex=index;seamChoiceRecorded=false;seamShowChoice()}
 $('seamCandidate').onclick=()=>{if(!seamChoices.length)return;seamUseChoice((seamChoiceIndex+1)%seamChoices.length)};
-const seamAssistButton=document.createElement('button');seamAssistButton.id='seamModelAssist';seamAssistButton.textContent='模型辅助';seamAssistButton.title='仅在当前点选旁增加模型候选，点缩略图才会替换本次选区，不会覆盖已完成部位';$('seamCandidate').after(seamAssistButton);seamAssistButton.onclick=seamModelAssist;
+const seamAssistButton=document.createElement('button');seamAssistButton.id='seamModelAssist';seamAssistButton.textContent='模型辅助';seamAssistButton.title='当前部署未包含模型';seamAssistButton.hidden=true;$('seamCandidate').after(seamAssistButton);seamAssistButton.onclick=seamModelAssist;
 const seamCandidateUpdate=updateCandidate;updateCandidate=function(){seamCandidateUpdate();if(seamChoices.length){$('previewCandidate').disabled=seamChoices.length<2;$('previewCandidate').textContent='接缝候选 '+(seamChoiceIndex+1)+' / '+seamChoices.length}};
 const seamPreviewCandidate=$('previewCandidate').onclick;$('previewCandidate').onclick=()=>seamChoices.length?$('seamCandidate').click():seamPreviewCandidate();
 $('seamUndoGuide').onclick=()=>{seamGuides.pop();seamClearChoices();$('seamUndoGuide').disabled=!seamGuides.length;render();status('已撤销最近补缝，请重新点选区域')};

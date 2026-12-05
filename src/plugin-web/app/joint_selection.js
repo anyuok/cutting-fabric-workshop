@@ -1,5 +1,7 @@
-/* Keep and remove are cumulative prompts for the same local segmentation. */
-let jointEnabled=true,jointState={positive:[],negative:[]},jointImage=null,jointRequest=0,jointTimer=null,jointPending=false,jointQueue=[];
+/* Keep and remove are cumulative prompts for the same local segmentation.
+   No-model deployment: joint recognition defaults OFF; restoring a project must
+   not re-enable it (it would call the hidden local model endpoint). */
+let jointEnabled=false,jointState={positive:[],negative:[]},jointImage=null,jointRequest=0,jointTimer=null,jointPending=false,jointQueue=[];
 const jointNotice=document.createElement('div');jointNotice.id='jointNotice';jointNotice.setAttribute('role','status');jointNotice.setAttribute('aria-live','polite');jointNotice.hidden=true;
 jointNotice.style.cssText='position:fixed;z-index:1000;top:175px;left:50%;transform:translateX(-50%);max-width:560px;padding:14px 20px;border:1px solid #87ad96;border-radius:8px;background:#f5fff8;color:#174c35;box-shadow:0 4px 20px #0002;pointer-events:none;white-space:pre-line';
 document.body.append(jointNotice);
@@ -16,6 +18,7 @@ function jointSyncButton(){
 }
 jointSyncButton();seamAssistButton.onclick=()=>{
  if(busy)return jointMessage('正在识别，请等待完成后切换');
+ if(document.getElementById('wholeGarment')?.hidden)return jointMessage('当前部署未包含模型，联合识别保持关闭');
  jointEnabled=!jointEnabled;jointReset();jointSyncButton();render();jointMessage(jointEnabled?'已开启联合识别：先在目标内部保留，再在误选的帽子、袖子内部去除；可继续补点':'已切换到接缝点选');
 };
 function jointPanelCandidate(state,{ignoreRange=false}={}){
@@ -110,7 +113,7 @@ const jointProject=$('projectFile').onchange;$('projectFile').onchange=async e=>
   const data=JSON.parse(await file.text());await jointProject(e);const saved=data.jointSelection;if(!saved)return;
   const validate=state=>state&&['positive','negative'].every(k=>Array.isArray(state[k])&&state[k].length<=64&&state[k].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=0&&p[1]>=0&&p[0]<image.width&&p[1]<image.height))&&state.positive.length+state.negative.length<=64;
   if(!validate(saved.prompts)||!validate(saved.applied))throw Error('联合识别提示格式无效');
-  jointState=structuredClone(saved.prompts);positive=structuredClone(saved.applied.positive);negative=structuredClone(saved.applied.negative);jointImage=image;jointEnabled=saved.enabled!==false;jointSyncButton();render();status('工程已恢复，包含保留／去除联合识别提示');
+  jointState=structuredClone(saved.prompts);positive=structuredClone(saved.applied.positive);negative=structuredClone(saved.applied.negative);jointImage=image;jointEnabled=false;jointSyncButton();render();status('工程已恢复，包含保留／去除联合识别提示；当前部署未包含模型，联合识别保持关闭');
  }catch(error){jointMessage('工程提示恢复未完成：'+error.message)}
 };
 const jointRender=render;render=function(){

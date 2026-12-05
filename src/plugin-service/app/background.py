@@ -4,7 +4,11 @@ import threading
 import hashlib
 import cv2
 import numpy as np
-import onnxruntime as ort
+from app.runtime import module_available
+if module_available('onnxruntime'):
+    import onnxruntime as ort
+else:
+    ort=None  # No-model deployment: remove_background() raises a clear error.
 
 _session=None
 _key=None
@@ -12,6 +16,7 @@ _alpha=None
 _lock=threading.Lock()
 def remove_background(image):
     global _session,_key,_alpha
+    if ort is None:raise ValueError('当前部署未包含模型，无法自动去背景')
     with _lock:
         key=(image.shape,hashlib.sha256(image.tobytes()).digest())
         if key==_key:return _alpha.copy()

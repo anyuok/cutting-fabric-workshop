@@ -4,7 +4,11 @@ import threading
 from pathlib import Path
 import cv2
 import numpy as np
-import onnxruntime as ort
+from app.runtime import module_available
+if module_available('onnxruntime'):
+    import onnxruntime as ort
+else:
+    ort=None  # No-model deployment: predict() raises a clear error when invoked.
 from app.learning import mask_prompt,apply_corrections
 
 def resized_labels(logits,width,height):
@@ -47,6 +51,7 @@ def choose_candidate(masks,scores,positive,negative):
 
 class SmartSegmenter:
     def __init__(self,model_folder=None):
+        if ort is None:raise ValueError('当前部署未包含模型运行时（onnxruntime），智能识别不可用')
         folder=Path(model_folder) if model_folder else Path(__file__).resolve().parents[1]/'models'
         options=ort.SessionOptions();options.intra_op_num_threads=4;options.log_severity_level=3
         options.enable_cpu_mem_arena=False

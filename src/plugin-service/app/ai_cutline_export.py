@@ -6,8 +6,7 @@ import numpy as np
 from psd_tools import PSDImage
 
 from app.ai_cutline import match_dh1036
-from app.psd_export import annotate_psd
-from app.reference import layer_paths
+from app.psd_export import annotate_psd,read_piece_paths
 
 
 def _front_layer_index(psd_path: Path) -> int:
@@ -22,15 +21,14 @@ def _front_layer_index(psd_path: Path) -> int:
     return matches[0]
 
 
-def _verify_export(output_path: Path, expected: dict[str, list]) -> dict[str, dict]:
+def _verify_export(output_path: Path, expected: dict[str, list],
+                   source_layer_index: int | None = None) -> dict[str, dict]:
     psd = PSDImage.open(output_path)
-    named = {layer.name: layer for layer in psd.descendants()}
     verification = {}
     for piece_id, expected_points in expected.items():
-        layer = named.get(piece_id)
-        if layer is None or not layer.has_vector_mask():
-            raise ValueError(f"exported vector mask is missing: {piece_id}")
-        paths = layer_paths(layer, psd.size)
+        paths = read_piece_paths(psd, piece_id, source_layer_index=source_layer_index)
+        if not paths:
+            raise ValueError(f"exported path is missing: {piece_id}")
         if len(paths) != 1:
             raise ValueError(f"expected one exported path for {piece_id}, found {len(paths)}")
         actual = np.asarray(paths[0], dtype=np.float64)[:, :2]
@@ -82,7 +80,7 @@ def export_dh1036(ai_path: Path, source_psd_path: Path, output_psd_path: Path) -
         ) as temporary:
             temporary.write(payload)
             temporary_path = Path(temporary.name)
-        verification = _verify_export(temporary_path, expected)
+        verification = _verify_export(temporary_path, expected, source_layer_index=layer_index)
         os.replace(temporary_path, output_psd_path)
         temporary_path = None
     finally:

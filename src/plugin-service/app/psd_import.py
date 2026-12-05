@@ -362,6 +362,50 @@ def _part_bridges_notches(name):
             any(key in lower for key in ('hood','sleeve')))
 
 
+# numpy() allocates a float32 buffer of the layer's bounding box; an oversized
+# layer is left undecided rather than risking a multi-GB spike during import.
+CARRIER_TRANSPARENCY_MAX_PIXELS=32_000_000
+
+
+def _carrier_is_transparent(layer):
+    """True/False/None: whether the layer's transparency channel is all zero.
+
+    None means it could not be determined safely. numpy() is used instead of
+    topil() because a CMYK carrier has no 'A' band even though its record does
+    carry a transparency channel.
+    """
+    try:
+        left,top,right,bottom=layer.bbox
+    except Exception:return None
+    if max(0,right-left)*max(0,bottom-top)>CARRIER_TRANSPARENCY_MAX_PIXELS:return None
+    try:
+        data=layer.numpy()
+    except Exception:return None
+    if data is None or data.ndim!=3 or data.shape[2]<2:return None
+    return float(data[...,-1].max())==0.0
+
+
+def _carrier_shaped_layers(psd):
+    """Descendant indexes of layers that look like exported path carriers.
+
+    annotate_psd writes each piece path on a fully transparent carrier layer
+    named '<piece> · L<source index> · 路径'. A re-imported export skips them,
+    so the document reports the same pieces as before the export and the source
+    layers are traced exactly as they would be in an unexported document.
+    """
+    from app.psd_export import parse_carrier_name
+    shaped=set()
+    for index,l in enumerate(psd.descendants()):
+        parsed=parse_carrier_name(getattr(l,'name',''))
+        if parsed is None or l.is_group():continue
+        try:
+            if not l.has_vector_mask():continue
+        except Exception:continue
+        if _carrier_is_transparent(l) is False:continue
+        shaped.add(index)
+    return shaped
+
+
 def read_regions(stream):
     psd=open_psd(stream);w,h=psd.size
     scale=min(1,(MAX_WORK_PIXELS/(w*h))**.5,4096/max(w,h))
@@ -377,7 +421,15 @@ def read_regions(stream):
     if source.size!=size:source=source.resize(size,Image.Resampling.LANCZOS)
     regions=[];auto_count=0;skipped=[];notch_total=0;merged_splits=0
     min_piece=max(256,int(w*h*.0008))
+    # An exported document states its pieces on carrier layers; the source
+    # layers must not be auto-traced again or every piece would appear twice.
+    # Carriers written by an export must never become pieces of their own.
+    suppressed=_carrier_shaped_layers(psd)
     for layer_index,l in enumerate(psd.descendants()):
+        if layer_index in suppressed:
+            # Reported rather than dropped silently, so a layer that merely
+            # looks like a carrier can still be noticed by the caller.
+            skipped.append(getattr(l,'name',''));continue
         if not l.is_visible():continue
         paths=layer_paths(l,size)
         if not paths and l.mask and l.is_group():

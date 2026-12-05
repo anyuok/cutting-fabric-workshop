@@ -25,5 +25,15 @@ class ForegroundTests(unittest.TestCase):
             r=server.app.test_client().post('/api/foreground',json={'image':'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()})
         self.assertEqual(r.status_code,200,r.json)
         self.assertIn('mask',r.json)
+    def test_foreground_degrades_without_model(self):
+        b=io.BytesIO();Image.new('RGB',(16,16),'white').save(b,format='PNG')
+        with patch.object(server,'foreground_model_ready',return_value=False),patch.object(server,'remove_background',side_effect=AssertionError('must not call the model')):
+            r=server.app.test_client().post('/api/foreground',json={'image':'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()})
+        self.assertEqual(r.status_code,200,r.json)
+        self.assertEqual(r.json.get('mode'),'degraded')
+        self.assertFalse(r.json.get('source_alpha'))
+        from PIL import Image as _I
+        mask=_I.open(io.BytesIO(base64.b64decode(r.json['mask'].split(',',1)[1])))
+        self.assertEqual(np.asarray(mask).min(),255)
     def test_bundle_export_removed(self):
         self.assertNotIn('/api/export',{r.rule for r in server.app.url_map.iter_rules()})

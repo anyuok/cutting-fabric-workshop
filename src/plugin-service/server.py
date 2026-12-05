@@ -19,7 +19,7 @@ from app.expansion import stroke_regions
 from app.matching import outline_mask,image_proposals,rank_masks
 from app.training import TrainingJobs
 from app.trained_predictor import active_job
-from app.runtime import ASSET_ROOT,data_root
+from app.runtime import ASSET_ROOT,data_root,module_available
 from app.model_package import export_model,import_model
 from app.psd_samples import import_psd_samples
 from app.semantic_selection import semantic_candidates, validate_point, validate_model, MODEL_LABELS, request_ident, candidate_status, cancel_candidate
@@ -56,6 +56,12 @@ def request_region(d,name,alpha=None):
         if value is not None and value.shape!=alpha.shape:raise ValueError('前景蒙版尺寸与图片不一致')
         value=np.minimum(value,alpha) if value is not None else alpha
     return value
+
+def foreground_model_ready():
+    # No-model deployment (Q25 covers both cases): missing onnxruntime package or
+    # missing background.onnx weights → /api/foreground degrades instead of failing.
+    return (module_available('onnxruntime')
+            and (Path(__file__).resolve().parent/'models'/'background.onnx').is_file())
 @app.get('/')
 def index(): return send_file(WEB_ROOT/'index.html')
 @app.get('/guide.md')
@@ -272,6 +278,11 @@ def foreground():
             return jsonify(mask='data:image/png;base64,'+base64.b64encode(out.getvalue()).decode(),source_alpha=False,mode='flat-pattern',region_count=count)
     image,alpha=model_image(request.json['image'])
     source_alpha=alpha is not None
+    if alpha is None and not foreground_model_ready():
+        # Degraded, explicitly announced — never a silent fake "background removed".
+        # Keeps PSD one-click / plain uploads / project restore working without the model.
+        full=np.full(image.shape[:2],255,np.uint8)
+        return jsonify(mask='data:image/png;base64,'+base64.b64encode(png(full)).decode(),source_alpha=False,mode='degraded')
     if alpha is None:alpha=remove_background(image)
     return jsonify(mask='data:image/png;base64,'+base64.b64encode(png(alpha)).decode(),source_alpha=source_alpha)
 @app.post('/api/paths')

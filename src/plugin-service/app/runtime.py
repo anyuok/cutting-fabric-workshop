@@ -1,8 +1,18 @@
 """Keep installed resources immutable and user training data persistent."""
+import importlib.util
 import os,sys
 from pathlib import Path
 
 ASSET_ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parents[1]))
+
+
+def module_available(name):
+    # Deployment without model runtimes: probe instead of importing, so a missing
+    # package never breaks service startup (same pattern as TrainingJobs.readiness).
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError,ValueError):
+        return False
 
 
 def data_root(*,frozen=None,platform=None,environ=None,home=None):
