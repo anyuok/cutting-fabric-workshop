@@ -265,6 +265,13 @@ class RealXSOuterInkEdgeRegression(unittest.TestCase):
             distances=boundary_distance[points[:,1]+FIT_PAD,points[:,0]+FIT_PAD]
             self.assertLessEqual(float(np.percentile(distances,95)),3.,
                                  name+' pen left the white alpha edge')
+            # F-08 guard, inner=0 form: the pen hugs the white alpha edge
+            # from the inside (self-drawn line), so the median anchor
+            # distance must stay within 1.5px; a frame mismatch would push
+            # it to the outer render stroke distance.
+            median=float(np.median(distances))
+            self.assertLessEqual(median,1.5,
+                                 name+' pen drifted off the white alpha edge')
 
     def test_outer_pens_follow_transparent_side_of_one_pixel_ink(self):
         groups={

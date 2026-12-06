@@ -1,5 +1,6 @@
 """Fit editable cubic paths to pixel outlines without rounding detected corners."""
 import cv2
+import math
 import numpy as np
 
 
@@ -927,11 +928,6 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
     if not ext:return [unchanged(p) for p in paths]
     ring=max(ext,key=cv2.contourArea).reshape(-1,2)
     corners=[np.asarray(p,float) for _,p in _sharp_corners(ring)]
-    if not corners:return [unchanged(p) for p in paths]
-    corner_mask=np.zeros_like(pb)
-    for c in corners:
-        cv2.circle(corner_mask,(int(round(float(c[0]))),int(round(float(c[1])))),
-                   int(corner_radius),255,-1)
     band=np.zeros_like(pb)
     cv2.drawContours(band,ext,-1,255,1)
     _,labels=cv2.distanceTransformWithLabels(
@@ -972,6 +968,78 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
     def zero_knot(xy):
         return [float(xy[0]),float(xy[1])]*3
 
+    # ---- chord-cut corner candidates (2026-12-06 real-corner verdict) ----
+    # The 60° _sharp_corners rule misses genuine boundary turns such as where
+    # the armhole curve meets the straight side seam, so the pen shears
+    # straight from the anchor above the corner to the one below it and the
+    # corner never gets a knot. Detect them independently of _sharp_corners:
+    # a corner-cutting chord dives INTO the solid (depth = distance to the
+    # nearest solid edge, from dist_in). A depth in (min_peak, max_peak] marks
+    # a real corner; project the deepest point back onto the boundary as a
+    # corner candidate. Deeper dives are deliberate notch bridges, and a chord
+    # spanning a 15-20px notch runs OUTSIDE the solid (depth 0 there), so the
+    # notches the user wants the pen to keep crossing are excluded for free.
+    # Stage A/B below are reused unchanged.
+    if paths:
+        dist_in=cv2.distanceTransform(pb,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        for _p in paths:
+            _arr=np.asarray([n[:2] for n in _p],float)+pad
+            _n=len(_arr)
+            if _n<3:continue
+            for _k in range(_n):
+                _a=_arr[_k];_b=_arr[(_k+1)%_n]
+                _best=(-1.,None)
+                for _t in np.linspace(0.,1.,41):
+                    _q=_a+(_b-_a)*_t
+                    _ix=int(round(_q[0]));_iy=int(round(_q[1]))
+                    if not(0<=_iy<pb.shape[0] and 0<=_ix<pb.shape[1]):continue
+                    _d=float(dist_in[_iy,_ix])
+                    if _d>_best[0]:_best=(_d,_q)
+                _peak,_q=_best
+                if _q is None or not(min_peak<_peak<=max_peak):continue
+                _m=boundary_target(_q[0],_q[1])
+                if _m is not None:corners.append(_m)
+        # dedupe candidates closer than 3px (one corner, several chords)
+        _uniq=[]
+        for _c in corners:
+            if all(float(np.linalg.norm(_c-_u))>=3. for _u in _uniq):
+                _uniq.append(_c)
+        corners=_uniq
+    if not corners:return [unchanged(p) for p in paths]
+
+    def convex_corner(c,arm=25):
+        """True for a CONVEX boundary turn (the corner kind the user wants
+        knots on): the chord across the two 25px arc arms cuts through the
+        solid. A notch-mouth corner (the lips of a 15-20px gap the pen must
+        keep crossing) spans the opening, so its chord midpoint lies outside
+        the solid — those are deliberately left alone."""
+        _ring_np=np.asarray(ring,float)
+        _idx=int(np.argmin(np.linalg.norm(_ring_np-np.asarray(c,float),axis=1)))
+        _n=len(_ring_np)
+        _lo=_ring_np[(_idx-arm)%_n];_hi=_ring_np[(_idx+arm)%_n]
+        _mid=(_lo+_hi)*0.5
+        _ix=int(round(_mid[0]));_iy=int(round(_mid[1]))
+        if not(0<=_iy<pb.shape[0] and 0<=_ix<pb.shape[1]):return False
+        return bool(pb[_iy,_ix]>0)
+
+    corners_snap=[c for c in corners if convex_corner(c)]
+    if not corners:return [unchanged(p) for p in paths]
+
+    def path_samples_of(nodes,pad,step=41):
+        _a=np.asarray([n[:2] for n in nodes],float)+pad
+        _m=len(_a)
+        _out=[]
+        for _i in range(_m):
+            _p0=_a[_i];_p1=_a[(_i+1)%_m]
+            for _t in np.linspace(0.,1.,step,endpoint=False):
+                _out.append(_p0+(_p1-_p0)*_t)
+        return np.asarray(_out) if _out else np.zeros((0,2))
+
+    corner_mask=np.zeros_like(pb)
+    for c in corners:
+        cv2.circle(corner_mask,(int(round(float(c[0]))),int(round(float(c[1])))),
+                   int(corner_radius),255,-1)
+
     result=[]
     for path in paths:
         nodes=[list(map(float,n)) for n in path]
@@ -982,6 +1050,112 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
             result.append(unchanged(nodes))
             continue
         inserted=0
+        # Distance-to-mask map for the snap geometric guard (see below).
+        _dist_out=cv2.distanceTransform(
+            (~np.pad(solid,pad,mode='constant')).astype(np.uint8),
+            cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        # Distance map to the bridged gap fill: a notch MOUTH corner is
+        # convex once the gap is bridged, so it passes the convexity test and
+        # would otherwise be snapped onto — which narrows the gap crossing.
+        # Same 10px proximity rule as the c4 notch ruling (verify script).
+        _fill=(_bridge_small_edge_notches(binary)>127)&~solid
+        _dist_fill=cv2.distanceTransform(
+            (~np.pad(_fill,pad,mode='constant')).astype(np.uint8),
+            cv2.DIST_L2,cv2.DIST_MASK_PRECISE) if _fill.any() else None
+        # Stage A0: snap a zero-handle anchor that sits within 2.5px of a
+        # corner onto the corner itself. Some real corners (e.g. the fly
+        # plackets) already have the pen passing within ~1px — the boundary
+        # turn is tiny, so Stage A finds no exposed pocket — but the knot
+        # still sits 2px away from the turn. Relocating that knot puts the
+        # corner on the path WITH a knot without inserting anything. Never
+        # move handled anchors (they shape the curve), never move onto an
+        # occupied point, and cap the number of snaps.
+        _snapped=0
+        for c in corners_snap:
+            if _snapped>=8 or inserted>=max_inserts:break
+            tgt=np.asarray(c,float)-pad
+            n=len(nodes)
+            best=None
+            for j,node in enumerate(nodes):
+                if len(node)>=6 and (
+                        float(np.hypot(node[2]-node[0],node[3]-node[1]))>=1e-6 or
+                        float(np.hypot(node[4]-node[0],node[5]-node[1]))>=1e-6):
+                    continue                     # handled anchor: skip
+                d=float(np.linalg.norm(np.asarray(node[:2],float)-tgt))
+                if best is None or d<best[0]:best=(d,j)
+            # Snap window (1.5, 2.5]px: below 1.5px the corner already counts
+            # as anchored (this module's own acceptance threshold), so the
+            # snap buys nothing — and it costs: a knot moved onto the
+            # boundary MERGES its pocket with the neighbouring corner pocket
+            # (Stage A keeps only the deepest point per connected component),
+            # which silently drops the neighbouring corner fix (measured:
+            # 4XL 后片1-16 lost its (3110,388) knot when a 1.41px snap fired
+            # at (3144,390)). Above 2.5px the snap would move the outline too
+            # far from where the pen was drawn.
+            if best is None or not (1.5<best[0]<=2.5):continue
+            _d0,_j=best
+            # notch-mouth guard: never snap a knot onto a bridged gap mouth
+            # (<=10px from the gap fill) — the pen must stay straight across
+            # the gap, the corner there needs no knot (c4 ruling 2/3).
+            if _dist_fill is not None:
+                _fx=int(round(float(c[0])));_fy=int(round(float(c[1])))
+                if (0<=_fy<_dist_fill.shape[0] and 0<=_fx<_dist_fill.shape[1]
+                        and float(_dist_fill[_fy,_fx])<=10.):
+                    continue
+            # the pen must already trace the corner closely, otherwise this
+            # is a shape problem for Stage A/B, not a missing knot
+            _near=1e9
+            _arr=np.asarray([nd[:2] for nd in nodes],float)+pad
+            for _k in range(n):
+                _a=_arr[_k];_b=_arr[(_k+1)%_n]
+                _v=_b-_a;_l2=float(_v@_v)
+                _t=float(np.clip(((c-_a)@_v/_l2),0.,1.)) if _l2>1e-9 else 0.
+                _near=min(_near,float(np.linalg.norm(_a+_t*_v-c)))
+            if _near>1.5:continue
+            # Geometric snap guard (2026-12-06 verdict task 1b): a snap moves
+            # the knot onto the corner by construction, so "outline must not
+            # move" is self-contradictory. The invariant that actually
+            # matters is: the drawn outline must keep hugging the white
+            # mask. Accept the snap only when, afterwards, the drawn path
+            # stays within 1.5px of the solid mask.
+            #
+            # Guard SCOPE (2026-12-06 P0): only the two chords adjacent to
+            # the snapped knot. Justification, not a heuristic radius: nodes
+            # carry zero handles here (handled anchors are skipped above), so
+            # the pen is a polyline and moving knot j changes exactly segment
+            # (j-1,j) and segment (j,j+1); every other sample is bit-identical.
+            # A whole-path maximum is wrong: a single bridged notch chord
+            # elsewhere on the piece sits 2.0-4.5px off the mask by design
+            # (measured: front piece 3.162, right sleeve 3.606, left sleeve
+            # 4.472), which used to veto EVERY snap on those pieces. The
+            # effective radius is therefore the arc length of those two
+            # chords (typically 30-120px) around the knot.
+            #
+            # 1.5px is the measured baseline: the placket chords already sit
+            # 1.414px off the mask edge (raster tooth + chord quantisation
+            # and the 1px mask diagonal), while the rejected right-hood
+            # mis-snap candidate has its adjacent chord 2.00px off the mask
+            # there — a shape problem that belongs to Stage A insertion, not
+            # to snapping (diag_snap_guard_narrow.py re-measures both).
+            _trial=[nd for nd in nodes]
+            _trial[_j]=zero_knot(tgt)
+            _m=len(_trial)
+            _w=0.
+            for _k in ((_j-1)%_m,_j):
+                _a=np.asarray(_trial[_k][:2],float)+pad
+                _b=np.asarray(_trial[(_k+1)%_m][:2],float)+pad
+                for _t in np.linspace(0.,1.,13):
+                    _q=_a+(_b-_a)*_t
+                    _ix=int(round(_q[0]));_iy=int(round(_q[1]))
+                    if not(0<=_iy<_dist_out.shape[0] and
+                           0<=_ix<_dist_out.shape[1]):
+                        _w=9e9;break
+                    _w=max(_w,float(_dist_out[_iy,_ix]))
+                if _w>1.5:break
+            if _w>1.5:continue
+            nodes[_j]=zero_knot(tgt)
+            _snapped+=1
+            inserted+=1
         # Stage A: corner pockets where the white piece is outside the pen.
         for _ in range(rounds):
             if inserted>=max_inserts:break
@@ -1026,7 +1200,11 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
                 # Stage B below pulls any resulting outward bow back inside
                 # max_outward; accept the corner knot on net inward improvement.
                 xy=target-pad
-                if any(float(np.linalg.norm(np.asarray(node[:2],float)-xy))<1. for node in nodes):continue
+                # Near-duplicate guard, 1.5px (same threshold as the "corner
+                # is anchored" acceptance rule): a knot placed closer than
+                # 1.5px to an existing knot adds no geometry, it only adds a
+                # node (measured: 4XL 后片1-5 got a 1.14px duplicate knot).
+                if any(float(np.linalg.norm(np.asarray(node[:2],float)-xy))<1.5 for node in nodes):continue
                 # Net improvement: inserting this knot must shrink the pocket.
                 trial=nodes[:k+1]+[zero_knot(xy)]+nodes[k+1:]
                 trial_dt=cv2.distanceTransform(255-fill_of(trial),cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
@@ -1056,7 +1234,7 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
                 m=boundary_target(q[0],q[1])
                 if m is None:continue
                 if min(float(np.linalg.norm(m-a)),float(np.linalg.norm(m-b)))<=2.5:continue
-                if any(float(np.linalg.norm(np.asarray(node[:2],float)-(m-pad)))<1. for node in nodes):continue
+                if any(float(np.linalg.norm(np.asarray(node[:2],float)-(m-pad)))<1.5 for node in nodes):continue
                 if max(peak_out(a,m),peak_out(m,b))>=peak-0.1:continue
                 t=float(np.clip((m-a)@v/(length*length),0.,1.))
                 relays.append((k,t,m-pad))
@@ -1067,3 +1245,801 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
             inserted+=len(relays)
         result.append(unchanged(nodes))
     return result
+
+
+# --------------------------------------------------------------------------
+# Visible-outline offset stage (v2 plan §1.2, reviewed 2026-12-05 R1-R3).
+# The visible dark stroke band inner edge (d == inner_offset isosurface of the
+# RAW layer alpha) is the pen target; all work stays in the alpha frame.
+# --------------------------------------------------------------------------
+
+def _angle_diff(b,a):
+    d=(b-a)%(2*math.pi)
+    if d>math.pi:d-=2*math.pi
+    return d
+
+
+def _corner_normal(d_out,corner):
+    """Outward gradient normal of the raw-alpha distance field at a corner."""
+    cx=float(corner[0]);cy=float(corner[1])
+    gx=_sample_outside(d_out,(cx+3.,cy))-_sample_outside(d_out,(cx-3.,cy))
+    gy=_sample_outside(d_out,(cx,cy+3.))-_sample_outside(d_out,(cx,cy-3.))
+    return _unit(np.array([gx,gy]))
+
+
+def visible_outline_reference(white,inner_offset,exclude=None):
+    """Build the visible-outline reference for a piece crop.
+
+    Returns (band, band_dt, labels, band_xy, d_out, P) where band/d_out are in
+    the padded frame (+P) and band_xy are (x, y) crop-frame band pixels.
+
+    No array-border kill: with P = ceil(inner)+2 the d==inner isosurface is
+    always fully contained in the padded array, so a band touching the array
+    border is the legitimate visible outline around an alpha that reaches the
+    layer-raster edge. The band is stripped of the 1px exclusion neighbourhood
+    so no artificial band forms along the exclusion boundary.
+    """
+    arr=np.asarray(white)
+    raw=arr>127 if arr.dtype!=bool else arr
+    inner=float(inner_offset)
+    pad=max(2,int(math.ceil(inner))+2)
+    padded=np.pad(raw.astype(np.uint8)*255,pad,mode='constant')
+    d_out=cv2.distanceTransform(255-padded,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    ref=d_out<=inner
+    excl_adj=None
+    if exclude is not None:
+        excl=np.pad(np.asarray(exclude,bool),pad,mode='constant')
+        ref=ref&~excl
+        excl_adj=cv2.dilate(excl.astype(np.uint8),np.ones((3,3),np.uint8),1)>0
+    band=ref&(cv2.dilate((~ref).astype(np.uint8),np.ones((3,3),np.uint8),1)>0)
+    if excl_adj is not None:
+        band&=~excl_adj
+    band_dt,labels=cv2.distanceTransformWithLabels(
+        (255-band.astype(np.uint8)*255),cv2.DIST_L2,cv2.DIST_MASK_PRECISE,
+        labelType=cv2.DIST_LABEL_PIXEL)
+    by,bx=np.nonzero(band)
+    band_xy=np.stack([bx,by],1)
+    # label -> band pixel index, derived from the labels the band pixels
+    # carry themselves (cv2 label numbering is not row-major)
+    band_label_ids=labels[by,bx]
+    label_map=np.zeros(int(band_label_ids.max())+1,np.int32)
+    label_map[band_label_ids]=np.arange(len(band_xy))
+    return band,band_dt,labels,label_map,band_xy,d_out,pad
+
+
+class _Emitter:
+    """Point emitter with duplicate suppression and fold-back detection."""
+
+    def __init__(self):
+        self.pts=[]
+        self._dir=None
+
+    def emit(self,p,project,force=False):
+        pr=project(p)
+        q=p if pr is None else pr
+        if self.pts:
+            if float(np.linalg.norm(q-self.pts[-1]))<0.5:
+                return True
+            if not force and self._dir is not None and len(self.pts)>=2:
+                v=q-self.pts[-1]
+                if len(v)==2 and float(v@self._dir)<0.:
+                    return False
+        self.pts.append(q)
+        if len(self.pts)>=2:
+            self._dir=_unit(self.pts[-1]-self.pts[-2])
+        return True
+
+    def truncate(self,mark):
+        del self.pts[mark:]
+
+
+def _emit_corner_join(emit,a,d_in,d_out,n_in,n_out,r,project):
+    """Offset one corner anchor: arc at convex corners, miter at concave,
+    single shifted point when near-collinear. Falls back to the corner
+    gradient point when the emitted sequence would fold back on itself."""
+    start=len(emit.pts)
+    cross=float(d_in[0]*d_out[1]-d_in[1]*d_out[0])
+    if abs(cross)<1e-3:
+        emit.emit(a+_unit(n_in+n_out)*r,project,force=True)
+        return
+    p1=a+n_in*r;p2=a+n_out*r
+    mat=np.array([[d_in[0],-d_out[0]],[d_in[1],-d_out[1]]])
+    try:
+        ts=np.linalg.solve(mat,p2-p1)
+    except np.linalg.LinAlgError:
+        emit.emit(a+_unit(n_in+n_out)*r,project,force=True)
+        return
+    q=p1+ts[0]*d_in
+    m=q-a
+    if float(np.linalg.norm(m))>r+0.5:
+        # convex corner: round join arc through the miter direction
+        a1=math.atan2(n_in[1],n_in[0]);a2=math.atan2(n_out[1],n_out[0])
+        am=math.atan2(m[1],m[0])
+        sweep=_angle_diff(a2,a1)
+        if _angle_diff(am,a1)*sweep<=0.:
+            sweep=sweep-math.copysign(2*math.pi,sweep)
+        max_step=2*math.acos(max(0.,1.-0.4/r))
+        nseg=max(2,int(math.ceil(abs(sweep)/max_step)))
+        for k in range(nseg+1):
+            ang=a1+sweep*k/nseg
+            p=a+r*np.array([math.cos(ang),math.sin(ang)])
+            if not emit.emit(p,project):
+                break
+        if len(emit.pts)==start:
+            emit.emit(a+r*np.asarray(n_out,float),project,force=True)
+        return
+    # concave corner: miter with cap
+    if float(np.linalg.norm(m))<=3*r+2:
+        emit.emit(q,project,force=True)
+    else:
+        emit.emit(a+_unit(n_in+n_out)*r,project,force=True)
+
+
+def _flood_chord_voids(paths,raw_b,d_out,pad,zone):
+    """Bridge zones for path-level fold/valley bridges the mask XOR misses:
+    flood raw-transparent pockets that input chords cross (8831-type V
+    pockets). Flood runs inside the chord bbox +/- (observed crossing depth
+    + 8px, capped at 96px) to bound the cost; leaking background pixels are
+    bounded by the same window."""
+    K3=np.ones((3,3),np.uint8)
+    height,width=zone.shape
+    void=np.pad((~raw_b).astype(np.uint8),pad,mode='constant')>0
+    for path in paths:
+        pts=np.asarray([n[:2] for n in path],float)
+        n=len(pts)
+        if n<2:continue
+        for i in range(n):
+            a=pts[i];b=pts[(i+1)%n]
+            length=float(np.linalg.norm(b-a))
+            if length<2.:continue
+            steps=int(length)+1
+            ts=np.linspace(0.,1.,steps)[:,None]
+            samples=a+(b-a)[None,:]*ts
+            sp=samples+pad
+            ok=((sp[:,0]>=0)&(sp[:,1]>=0)&(sp[:,0]<width)&(sp[:,1]<height))
+            if not ok.any():continue
+            si=np.rint(sp[ok]).astype(int)
+            dvals=d_out[si[:,1],si[:,0]]
+            if float(dvals.max())<=2.0:continue
+            depth=float(dvals.max())
+            rad=min(depth+8.,96.)
+            x0=int(max(0,np.floor(si[:,0].min())-rad))
+            y0=int(max(0,np.floor(si[:,1].min())-rad))
+            x1=int(min(width,np.ceil(si[:,0].max())+rad))
+            y1=int(min(height,np.ceil(si[:,1].max())+rad))
+            if x1<=x0 or y1<=y0:continue
+            seed=np.zeros((y1-y0,x1-x0),np.uint8)
+            over=si[(si[:,0]>=x0)&(si[:,0]<x1)&(si[:,1]>=y0)&(si[:,1]<y1)]
+            for xx,yy in over[(d_out[over[:,1],over[:,0]]>0.5)]:
+                seed[yy-y0,xx-x0]=1
+            if not seed.any():continue
+            flood=cv2.dilate(seed,K3,1)
+            win_void=void[y0:y1,x0:x1]
+            for _ in range(100):
+                grown=cv2.dilate(flood,K3,1)&win_void
+                if bool((grown==flood).all()):break
+                flood=grown
+            zone[y0:y1,x0:x1]|=flood>0
+    return zone
+
+
+def offset_paths_to_visible_outline(paths,white_raw,inner_offset,prepared=None,
+                                    exclude=None,outside_doc=None):
+    """End-stage outward offset of fitted paths onto the visible dark stroke
+    band inner edge (alpha frame). inner_offset <= 0 returns paths unchanged
+    without any computation."""
+    if not paths or not inner_offset or inner_offset<=0:
+        return paths
+    r=float(inner_offset)
+    arr=np.asarray(white_raw)
+    raw=arr>127 if arr.dtype!=bool else arr
+    band,band_dt,labels,label_map,band_xy,d_out,pad=visible_outline_reference(raw,r,exclude)
+    K3=np.ones((3,3),np.uint8)
+
+    fit_src=prepared if prepared is not None else white_raw
+    fit=_bridge_small_edge_notches(
+        (np.asarray(fit_src)>127).astype(np.uint8)*255)>0
+    # plan §4.1(2): zone dilation ">= 2 px". The offset crossing of a bridged
+    # notch rides inner px outward of the fit boundary, so the dilation must
+    # cover the crossing anchors and the band pixels adjacent to the filled
+    # notch: ceil(inner)+2.
+    zone=cv2.dilate(np.pad((fit^raw).astype(np.uint8),pad,mode='constant'),
+                    K3,int(math.ceil(r))+2)>0
+    zone=_flood_chord_voids(paths,raw,d_out,pad,zone)
+
+    zone_p=zone
+    doc_dil=None
+    if outside_doc is not None:
+        doc_dil=cv2.dilate(np.pad(np.asarray(outside_doc,bool),pad,
+                                  mode='constant').astype(np.uint8),K3,3)>0
+
+    def in_zone(p):
+        x=int(np.clip(round(float(p[0]))+pad,0,zone_p.shape[1]-1))
+        y=int(np.clip(round(float(p[1]))+pad,0,zone_p.shape[0]-1))
+        return bool(zone_p[y,x])
+
+    def dt_at(p):
+        x=int(np.clip(round(float(p[0]))+pad,0,band_dt.shape[1]-1))
+        y=int(np.clip(round(float(p[1]))+pad,0,band_dt.shape[0]-1))
+        return float(band_dt[y,x])
+
+    def project(p):
+        if in_zone(p):
+            return None
+        x=int(np.clip(round(float(p[0]))+pad,0,band_dt.shape[1]-1))
+        y=int(np.clip(round(float(p[1]))+pad,0,band_dt.shape[0]-1))
+        dt=float(band_dt[y,x])
+        if dt<=0.5:
+            return np.asarray(p,float)   # already on the band
+        if dt>r+3.:
+            return None
+        lab=int(labels[y,x])
+        if not (0<lab<len(label_map)):
+            return None
+        bx,by=band_xy[label_map[lab]]
+        best=None;target=None
+        for dy in range(-3,4):
+            for dx in range(-3,4):
+                xx=int(bx)+dx;yy=int(by)+dy
+                if 0<=xx<band_dt.shape[1] and 0<=yy<band_dt.shape[0] and band[yy,xx]:
+                    d=(xx-pad-float(p[0]))**2+(yy-pad-float(p[1]))**2
+                    if best is None or d<best:
+                        best=d;target=np.array([xx-pad,yy-pad],float)
+        if target is None or in_zone(target):
+            return None
+        return target
+
+    # raw-alpha external contour corners (corner set per plan §1.2, not taken
+    # from the expanded reference)
+    ext=cv2.findContours(np.pad(raw.astype(np.uint8),pad,mode='constant'),
+                         cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+    raw_corners=[]
+    for ctr in ext:
+        ring=ctr.reshape(-1,2)
+        for _idx,c in _sharp_corners(ring):
+            raw_corners.append(np.array([float(c[0])-pad,float(c[1])-pad]))
+
+    loops=[]
+    for path in paths:
+        nodes=[list(map(float,node)) for node in path]
+        if len(nodes)<3:
+            loops.append({'orig':nodes,'pts':None})
+            continue
+        pts=np.asarray([n[:2] for n in nodes],float)
+        loops.append({'orig':nodes,'pts':pts})
+    # map raw corners to nearest loop anchor (<=3px)
+    corner_map={}
+    for ci,c in enumerate(raw_corners):
+        best=None
+        for li,loop in enumerate(loops):
+            if loop['pts'] is None:continue
+            d=np.linalg.norm(loop['pts']-c,axis=1)
+            k=int(np.argmin(d))
+            if d[k]<=3.0 and (best is None or d[k]<best[0]):
+                best=(float(d[k]),li,k)
+        if best is not None:
+            corner_map[ci]=(best[1],best[2])
+
+    new_loops=[]
+    for li,loop in enumerate(loops):
+        if loop['pts'] is None:
+            new_loops.append(loop['orig'])
+            continue
+        pts=loop['pts']
+        n=len(pts)
+        area=cv2.contourArea(pts.astype(np.float32).reshape(-1,1,2),oriented=True)
+        normals=[]
+        for i in range(n):
+            a=pts[i];b=pts[(i+1)%n]
+            dv=b-a;length=float(np.linalg.norm(dv))
+            if length<1e-6:
+                normals.append(None);continue
+            dv=dv/length
+            perp=np.array([dv[1],-dv[0]])
+            mid=(a+b)/2+pad
+            s_plus=_sample_outside(d_out,mid+perp*1.5)
+            s_minus=_sample_outside(d_out,mid-perp*1.5)
+            if s_plus>s_minus+1e-9:
+                normals.append(perp)
+            elif s_minus>s_plus+1e-9:
+                normals.append(-perp)
+            else:
+                normals.append(perp if area<0 else -perp)
+        loop_corners={k:v for k,v in corner_map.items() if v[0]==li}
+        # one anchor may host several corners: keep the closest per anchor
+        anchor_corner={}
+        for ci,(l,k) in loop_corners.items():
+            d=float(np.linalg.norm(pts[k]-raw_corners[ci]))
+            if k not in anchor_corner or d<anchor_corner[k][1]:
+                anchor_corner[k]=(ci,d)
+        emit=_Emitter()
+        for i in range(n):
+            a=pts[i]
+            n_in=normals[(i-1)%n];n_out=normals[i]
+            if n_in is None:n_in=n_out
+            if n_out is None:n_out=n_in
+            if n_in is None or n_out is None:
+                emit.emit(a,project,force=True);continue
+            d_in=_unit(pts[i]-pts[(i-1)%n]);d_out_dir=_unit(pts[(i+1)%n]-pts[i])
+            if i in anchor_corner:
+                _emit_corner_join(emit,a,d_in,d_out_dir,n_in,n_out,r,project)
+            else:
+                n_avg=_unit(n_in+n_out) if float(n_in@n_out)>-0.9 else n_out
+                emit.emit(a+n_avg*r,project,force=True)
+        if len(emit.pts)<3:
+            new_loops.append(loop['orig']);continue
+        new_loops.append(emit.pts)
+
+    # chord refinement: insert band anchors where straight chords deviate >1px
+    def refine(point_lists,rounds=2):
+        for _ in range(rounds):
+            inserted=0
+            out=[]
+            for lst in point_lists:
+                m=len(lst)
+                res=[]
+                for i in range(m):
+                    a=lst[i];b=lst[(i+1)%m]
+                    res.append(a)
+                    length=float(np.linalg.norm(b-a))
+                    if length<4.:continue
+                    steps=max(4,int(length))
+                    ts=np.linspace(0.,1.,steps+1)[1:-1]
+                    worst_t=None;worst_d=1.0
+                    for t in ts:
+                        p=a+(b-a)*float(t)
+                        if in_zone(p):continue
+                        d=dt_at(p)
+                        if d>worst_d:
+                            worst_d=d;worst_t=float(t)
+                    if worst_t is None:continue
+                    p=a+(b-a)*worst_t
+                    pr=project(p)
+                    if pr is None:continue
+                    if min(float(np.linalg.norm(pr-a)),float(np.linalg.norm(pr-b)))<=1.0:
+                        continue
+                    # F-10: an insert closer than 1px to ANY existing anchor
+                    # (round-start list + inserts made earlier in this round,
+                    # not just this chord's endpoints) is a duplicate.
+                    if float(np.linalg.norm(
+                            np.asarray(list(lst)+list(res),float)[:,:2]-pr,
+                            axis=1).min())<=1.0:
+                        continue
+                    res.append(pr);inserted+=1
+                out.append(res)
+            point_lists=out
+            if not inserted:break
+        return point_lists
+
+    point_lists=refine(new_loops)
+
+    # ---- band alignment pass (2026-12-06 fix round). The offset of the fit
+    # path can leave the visible band where the fit crosses a narrow slit the
+    # band skips (pen dives into the slit while the band bridges its mouth:
+    # 门襟 29px class) or where the fit bridges the valleys flanking a cloth
+    # finger the band wraps (pen cuts the finger base: 帽/袖 18-22px class).
+    # Re-align every maximal run of anchors farther than 2px from the band and
+    # outside bridge zones: shortcut with the endpoint chord when the chord
+    # hugs the band, else walk the band between the endpoints and insert
+    # anchors along the walk.
+    band_index={}
+    for kpx,(bpx,bpy) in enumerate(band_xy):
+        band_index[(int(bpx),int(bpy))]=kpx
+
+    def nearest_band_px(p):
+        x=int(np.clip(round(float(p[0]))+pad,0,band_dt.shape[1]-1))
+        y=int(np.clip(round(float(p[1]))+pad,0,band_dt.shape[0]-1))
+        lab=int(labels[y,x])
+        if not (0<lab<len(label_map)):
+            return None
+        kidx=label_map[lab]
+        bpx,bpy=band_xy[kidx]
+        if not band[int(bpy),int(bpx)]:
+            return None
+        return (bpx,bpy)
+
+    def band_walk(pa,pb,max_hops=600):
+        from collections import deque
+        ka=band_index.get((int(pa[0]),int(pa[1])))
+        kb=band_index.get((int(pb[0]),int(pb[1])))
+        if ka is None or kb is None:
+            return None
+        prev={ka:None}
+        dq=deque([ka])
+        found=ka==kb
+        while dq and not found:
+            cur=dq.popleft()
+            cx,cy=band_xy[cur]
+            for ddx in (-1,0,1):
+                for ddy in (-1,0,1):
+                    if ddx==0 and ddy==0:
+                        continue
+                    nk=band_index.get((int(cx)+ddx,int(cy)+ddy))
+                    if nk is not None and nk not in prev:
+                        prev[nk]=cur
+                        if nk==kb:
+                            found=True
+                            break
+                        dq.append(nk)
+                if found:
+                    break
+        if not found:
+            return None
+        seq=[]
+        cur=kb
+        while cur is not None:
+            seq.append(cur)
+            cur=prev[cur]
+        seq.reverse()
+        if len(seq)>max_hops:
+            return None
+        return seq
+
+    def chord_hugs_band(a,b):
+        L=float(np.linalg.norm(b-a))
+        steps=max(8,int(L))
+        for t in np.linspace(0.,1.,steps+1)[1:-1]:
+            p=a+(b-a)*float(t)
+            if in_zone(p):
+                continue
+            if dt_at(p)>2.0:
+                return False
+        return True
+
+    from collections import deque as _deque
+
+    def pen_raster_dt(lists):
+        # rasterize the pen POLYLINE (not just anchors): anchor spacing is
+        # 3-4px, so a vertex-only raster marks most band pixels >2px away and
+        # fakes far-band detection.
+        msk=np.zeros(band.shape,np.uint8)
+        for l2 in lists:
+            pl=np.rint(np.asarray(l2,float)+pad).astype(np.int32)
+            pl=pl[(pl[:,0]>=0)&(pl[:,1]>=0)&
+                  (pl[:,0]<msk.shape[1])&(pl[:,1]<msk.shape[0])]
+            if len(pl)>=2:
+                cv2.polylines(msk,[pl.reshape(-1,1,2)],True,255,1)
+            elif len(pl)==1:
+                msk[pl[0,1],pl[0,0]]=255
+        return cv2.distanceTransform(255-msk,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+
+    # far-band wrap components (2026-12-06): band pixels the pen polyline
+    # does not hug (>2px) and outside bridge zones, grouped into connected
+    # components. A cloth finger between bridged valleys leaves the band
+    # wrap as one such component (often severed from the main ring at the
+    # finger base by the sibling exclusion), so chords that cut across it
+    # are reconnected through the component's own pixels.
+    _pl_dt=pen_raster_dt(point_lists)
+    _fby,_fbx=np.nonzero(band)
+    _fmk=(_pl_dt[_fby,_fbx]>2.0)&(~zone[_fby,_fbx])
+    far_comps=[]
+    if _fmk.any():
+        _fimg=np.zeros(band.shape,np.uint8)
+        _fimg[_fby,_fbx]=255
+        _nf,_flab,_,_=cv2.connectedComponentsWithStats(_fimg,8)
+        for _ci in range(1,_nf):
+            _sel=np.nonzero(_flab[_fby,_fbx]==_ci)[0]
+            if not len(_sel) or len(_sel)>1200:
+                continue
+            _pts=np.asarray([(int(_fbx[t]),int(_fby[t])) for t in _sel],float)
+            _cmask=np.zeros(band.shape,np.uint8)
+            _cmask[_pts[:,1].astype(int),_pts[:,0].astype(int)]=255
+            far_comps.append({
+                'pts':_pts,
+                'set':set((int(x),int(y)) for x,y in _pts),
+                'idx':{(int(x),int(y)):t2 for t2,(x,y) in enumerate(_pts)},
+                'dt':cv2.distanceTransform((255-_cmask).astype(np.uint8),
+                                           cv2.DIST_L2,cv2.DIST_MASK_PRECISE),
+            })
+
+    def _comp_chain(c2,pa,pb):
+        # ordered band chain through the component from the pixel nearest pa
+        # to the pixel nearest pb (BFS tree over the component)
+        pts=c2['pts']
+        i1=int(np.argmin(np.linalg.norm(pts-pa,axis=1)))
+        i2=int(np.argmin(np.linalg.norm(pts-pb,axis=1)))
+        if i1==i2 or len(pts)<4:
+            return None
+        st=c2['set']
+        idxm=c2['idx']
+        tree={i1:None}
+        dq=_deque([i1])
+        while dq:
+            cur=dq.popleft()
+            cx,cy=pts[cur]
+            for ddx in (-1,0,1):
+                for ddy in (-1,0,1):
+                    if ddx==0 and ddy==0:
+                        continue
+                    idx=idxm.get((int(cx)+ddx,int(cy)+ddy))
+                    if idx is None or idx in tree:
+                        continue
+                    tree[idx]=cur
+                    dq.append(idx)
+        if i2 not in tree:
+            return None
+        seq2=[]
+        cur=i2
+        while cur is not None:
+            seq2.append(cur)
+            cur=tree[cur]
+        seq2.reverse()
+        return [pts[t2] for t2 in seq2] if len(seq2)>=4 else None
+
+    for li,lst in enumerate(point_lists):
+        m=len(lst)
+        if m<4:
+            continue
+        # runs of anchors off-band regardless of zone: a slit the band skips
+        # may sit inside the bridge zone while the pen dives into it, which
+        # violates ruling 2 (the path must not enter the gap) just the same.
+        # The chord test below still requires the replacement chord to hug
+        # the band, so genuinely bridged wide notches (band rim under the
+        # crossing) are never shortcut.
+        far=[dt_at(p)>2.0 for p in lst]
+        if not any(far):
+            continue
+        k=0
+        while k<m:
+            if not far[k]:
+                k+=1
+                continue
+            j=k
+            while j<m and far[j]:
+                j+=1
+            if k==0 and j==m:
+                break  # whole loop off-band: leave untouched
+            A=np.asarray(lst[k-1],float)
+            B=np.asarray(lst[j%m],float)
+            ins=[]
+            if chord_hugs_band(A,B):
+                # The chord hugs the band while the run's anchors dive off
+                # it (a slit the band skips): drop the run and re-fill the
+                # chord by projecting chord samples onto the band, keeping
+                # the same spacing/duplication guards as the walk branch.
+                last=A
+                steps3=max(6,int(np.linalg.norm(B-A)))
+                for t in np.linspace(0.,1.,steps3+1)[1:-1]:
+                    p=A+(B-A)*float(t)
+                    if in_zone(p):
+                        continue
+                    pr=project(p)
+                    if pr is None:
+                        continue
+                    p2=np.asarray(pr,float)
+                    if float(np.linalg.norm(p2-last))<2.0:
+                        continue
+                    if float(np.linalg.norm(np.asarray(lst,float)-p2,axis=1).min())<=1.0:
+                        continue
+                    ins.append(p2)
+                    last=p2
+            else:
+                pts_walk=None
+                # prefer a severed wrap component near the chord (finger
+                # between bridged valleys): connect A..B around the finger
+                # through the component's own pixels
+                steps2=max(6,int(np.linalg.norm(B-A)))
+                for c2 in far_comps:
+                    cd=c2['dt']
+                    near=False
+                    for t in np.linspace(0.,1.,steps2+1):
+                        p=A+(B-A)*float(t)
+                        x=int(np.clip(round(p[0])+pad,0,cd.shape[1]-1))
+                        y=int(np.clip(round(p[1])+pad,0,cd.shape[0]-1))
+                        if cd[y,x]<=8.0:
+                            near=True
+                            break
+                    if not near:
+                        continue
+                    chain2=_comp_chain(c2,A+pad,B+pad)
+                    if chain2:
+                        pts_walk=chain2
+                        break
+                if pts_walk is None:
+                    pa=nearest_band_px(A)
+                    pb=nearest_band_px(B)
+                    seq=band_walk(pa,pb) if pa is not None and pb is not None else None
+                    if seq:
+                        pts_walk=[np.asarray(band_xy[t],float) for t in seq]
+                if pts_walk:
+                    # keep only anchors outside bridge zones; the chords across
+                    # zone gaps stay straight (fit crossing preserved) because
+                    # refine skips zone chords
+                    keep=[]
+                    last=A
+                    for p in pts_walk:
+                        p2=np.asarray(p,float)-pad
+                        if in_zone(p2):
+                            continue
+                        if float(np.linalg.norm(p2-last))<2.0:
+                            continue
+                        if float(np.linalg.norm(np.asarray(lst,float)-p2,axis=1).min())<=1.0:
+                            continue
+                        keep.append(p2)
+                        last=p2
+                    if keep and float(np.linalg.norm(keep[-1]-B))<2.0:
+                        keep.pop()
+                    ins=keep
+            if ins:
+                lst[k:j]=ins
+                m=len(lst)
+                far=[dt_at(p)>2.0 for p in lst]
+                k=k+len(ins)+1
+            else:
+                k=j
+
+    # ---- band detour insertion (2026-12-06 fix round): where the pen cuts
+    # across a cloth finger the band wraps (the finger sits between valleys
+    # the fit stage bridged), insert anchors along the band wrap. Zone band
+    # pixels are skipped, so the chords across bridged pockets stay straight
+    # (ruling 2). The wrap is often an ISOLATED band component (the ring is
+    # severed at the finger base by the sibling exclusion), so the connection
+    # points are the wrap chain's two ends mapped to their nearest pen anchors.
+
+    def _detour_fix(lists):
+        pl_dt=pen_raster_dt(lists)
+        by2,bx2=np.nonzero(band)
+        fmk=(pl_dt[by2,bx2]>2.0)&(~zone[by2,bx2])
+        if not fmk.any():
+            return lists
+        fimg=np.zeros(band.shape,np.uint8)
+        # component seeds = FAR band pixels only (pen polyline >2px away and
+        # outside bridge zones); building components from ALL band pixels
+        # makes every wrap merge into the main ring and the pass a no-op.
+        fimg[by2[fmk],bx2[fmk]]=255
+        nf2,flab2,_,_=cv2.connectedComponentsWithStats(fimg,8)
+        bidx={}
+        for k2,(bpx,bpy) in enumerate(zip(bx2,by2)):
+            bidx[(int(bpx),int(bpy))]=k2
+
+        def up_path(k2,tree):
+            seq2=[]
+            cur=k2
+            while cur is not None and cur in tree:
+                seq2.append(cur)
+                cur=tree[cur]
+            return seq2
+
+        for ci in range(1,nf2):
+            srcs=[k2 for k2 in range(len(by2)) if flab2[by2[k2],bx2[k2]]==ci]
+            prev={k2:None for k2 in srcs}
+            dq2=_deque(srcs)
+            while dq2:
+                cur=dq2.popleft()
+                cx,cy=band_xy[cur]
+                for ddx in (-1,0,1):
+                    for ddy in (-1,0,1):
+                        if ddx==0 and ddy==0:
+                            continue
+                        nk=bidx.get((int(cx)+ddx,int(cy)+ddy))
+                        if nk is None or nk in prev:
+                            continue
+                        if float(pl_dt[band_xy[nk][1],band_xy[nk][0]])<=1.8:
+                            continue  # pen-hugged band: a connection side
+                        prev[nk]=cur
+                        dq2.append(nk)
+            if not srcs or len(prev)>1200:
+                continue
+            # connect: the two ADJACENT pen anchors closest to the wrap
+            # component flank the cut; insert the component's band chain
+            # between them.
+            arr_all=[np.asarray(l2,float) for l2 in lists]
+            comp=np.asarray([band_xy[k2] for k2 in prev],float)-pad
+            na=nb=None
+            for li2,larr in enumerate(arr_all):
+                if len(larr)<3:
+                    continue
+                d=np.linalg.norm(larr[:,None,:]-comp[None,:,:],axis=2).min(axis=1)
+                n3=len(larr)
+                for k3 in range(n3):
+                    k4=(k3+1) % n3
+                    cost=float(d[k3])+float(d[k4])
+                    if na is None or cost<na[0]:
+                        na=(cost,li2,k3)
+                        nb=(cost,li2,k4)
+            if na is not None and na[0]>120.0:
+                na=None
+            if na is None or na[1]!=nb[1] or na[2]==nb[2]:
+                continue
+            lst=lists[na[1]]
+            i_a,i_b=sorted((na[2],nb[2]))
+            if i_b-i_a>max(8,len(lst)//3):
+                continue
+            larr=arr_all[na[1]]
+            p1=comp[int(np.argmin(np.linalg.norm(comp-larr[i_a],axis=1)))]
+            p2=comp[int(np.argmin(np.linalg.norm(comp-larr[i_b],axis=1)))]
+            # component pixel indices nearest to the two anchors
+            k1=k2=None
+            for k5 in prev:
+                if np.allclose(band_xy[k5]-pad,p1):
+                    k1=k5
+                if np.allclose(band_xy[k5]-pad,p2):
+                    k2=k5
+            if k1 is None or k2 is None or k1==k2:
+                continue
+            seq=up_path(k1,prev)
+            seq2=up_path(k2,prev)
+            seq2.reverse()
+            chain=seq+seq2
+            if len(chain)<4:
+                continue
+            ins=[]
+            last=np.asarray(lst[i_a],float)
+            for t3 in chain:
+                p3=np.asarray(band_xy[t3],float)-pad
+                if in_zone(p3):
+                    continue
+                if float(np.linalg.norm(p3-last))<2.5:
+                    continue
+                if float(np.linalg.norm(np.asarray(lst,float)-p3,axis=1).min())<=1.0:
+                    continue
+                ins.append(p3)
+                last=p3
+            if ins and float(np.linalg.norm(ins[-1]-np.asarray(lst[i_b],float)))<2.5:
+                ins.pop()
+            if ins:
+                # the straight connection chords anchor->chain and
+                # chain->anchor must hug the band too; a jump to a far
+                # chain end would leave the pen hanging off the band
+                # (regression guard: 左袖-5XL p2v 11px sample)
+                hug=True
+                for ca,cb in ((larr[i_a],ins[0]),(ins[-1],larr[i_b])):
+                    L=float(np.linalg.norm(cb-ca))
+                    for t in np.linspace(0.,1.,max(4,int(L))+1)[1:-1]:
+                        p=ca+(cb-ca)*float(t)
+                        if in_zone(p):
+                            continue
+                        if dt_at(p)>2.0:
+                            hug=False
+                            break
+                    if not hug:
+                        break
+                if hug:
+                    lst[i_a+1:i_b]=ins
+                    pl_dt=pen_raster_dt(lists)
+        return lists
+
+    point_lists=_detour_fix(point_lists)
+
+    # corner self-check: push each raw corner to the visible outline and make
+    # sure an anchor exists within 1.5px, unless the pushed target lies in a
+    # bridged zone or no band is reachable there
+    for ci,c in enumerate(raw_corners):
+        if doc_dil is not None:
+            x=int(np.clip(round(float(c[0]))+pad,0,doc_dil.shape[1]-1))
+            y=int(np.clip(round(float(c[1]))+pad,0,doc_dil.shape[0]-1))
+            if doc_dil[y,x]:
+                continue
+        # d_out lives in the padded frame; c is in the crop frame — sample
+        # the gradient at the padded coordinates (same +pad as doc_dil above)
+        gnorm=_corner_normal(d_out,(float(c[0])+pad,float(c[1])+pad))
+        raw_t=c+gnorm*r
+        pr=project(raw_t)
+        if pr is None:
+            continue
+        best=None
+        for li,lst in enumerate(point_lists):
+            if not lst:continue
+            arr2=np.asarray(lst,float)
+            d=np.linalg.norm(arr2-pr,axis=1)
+            k=int(np.argmin(d))
+            if best is None or d[k]<best[0]:
+                best=(float(d[k]),li,k,float(np.linalg.norm(arr2[k]-c)))
+        if best is None or best[0]<=1.5:
+            continue
+        _d,li,k,dc=best
+        if dc>6.0:
+            continue
+        point_lists[li].insert(k+1,pr)
+
+    point_lists=refine(point_lists,rounds=1)
+
+    out=[]
+    for li,lst in enumerate(point_lists):
+        if not lst or len(lst)<3:
+            out.append(loops[li]['orig']);continue
+        nodes=[[float(p[0]),float(p[1]),float(p[0]),float(p[1]),float(p[0]),float(p[1])]
+               for p in lst]
+        out.append(nodes)
+    return out
+

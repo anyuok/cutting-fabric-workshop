@@ -7,7 +7,7 @@ from psd_tools.constants import ColorMode
 from psd_tools.api.utils import get_transparency_index,has_transparency
 from app.reference import layer_paths
 from app.engine import contours
-from app.curve_fit import mask_paths,prepare_pattern_alpha,snap_outlying_anchors,reinforce_corner_anchors
+from app.curve_fit import mask_paths,prepare_pattern_alpha,snap_outlying_anchors,reinforce_corner_anchors,offset_paths_to_visible_outline
 
 MAX_WORK_PIXELS=18000000
 # psd-tools default is 4GiB; 12k×10k layout composites peak around 6GiB+.
@@ -35,6 +35,135 @@ def _layer_outer_stroke_width(layer):
             width=max(width,float(getattr(effect,'size',0.))*effect_scale*outside_fraction)
         current=getattr(current,'parent',None)
     return width
+
+
+def _stroke_chain(layer):
+    """Enabled Stroke effects in render order: outermost parent group first
+    (parent styles render above child layers), file order preserved within
+    one node. Returns ([(raw_size, position_name, (r,g,b), effective_size)],
+    own) with own=True when the layer itself carries a stroke."""
+    blocks=[];own=False
+    current=layer
+    while current is not None:
+        effects=getattr(current,'effects',())
+        scale=float(getattr(effects,'scale',100.))/100.
+        find=getattr(effects,'find',None)
+        node=[]
+        if find is not None:
+            for effect in find('Stroke',enabled=True):
+                color=getattr(effect,'color',{}) or {}
+                rgb=(int(color.get(b'Rd  ',0)),int(color.get(b'Grn ',0)),int(color.get(b'Bl  ',0)))
+                position=getattr(getattr(effect,'position',None),'name',None)
+                size=float(getattr(effect,'size',0.))
+                node.append((size,position,rgb,size*scale))
+        if current is layer and node:
+            own=True
+        blocks.append(node)
+        current=getattr(current,'parent',None)
+    strokes=[]
+    for node in reversed(blocks):
+        strokes.extend(node)
+    return strokes,own
+
+
+# 用户 2026-12-06 方向纠正：钢笔目标改回「图层自绘线」——贴白 Alpha 边缘
+# 内侧的自绘暗线（外移量 = 0）。描边栈推导逻辑原样保留在本开关之后，以便
+# 日后回退到「可见描边带内缘」目标；开关关闭时 read_regions 完全跳过
+# offset 阶段，路径行为与该阶段引入前的 HEAD 一致。
+VISIBLE_OUTLINE_OFFSET_ENABLED = False
+
+
+def visible_outline_offsets(layer):
+    """(inner, outer) of the visible dark stroke band adjacent outward from
+    the alpha edge, derived exactly from the file's stroke stack via interval
+    endpoints (no sampling). Breakpoints = {0} ∪ {OUTSIDE effective} ∪
+    {CENTER effective/2}; within each interval the topmost covering stroke
+    wins; dark = luma<128. Returns the first contiguous dark band scanning
+    outward, or (0,0) without one.
+
+    Fallback (plan §1.1 / F-04): when the layer itself carries a stroke the
+    cross-node stacking order is undeterminable, so return (0,0) — the pen
+    falls back to the white alpha edge; callers report this via warnings.
+
+    2026-12-06 direction change: the pen target is the layer's own drawn
+    line at the white alpha edge (offset 0), per the user ruling. The whole
+    derivation is kept behind VISIBLE_OUTLINE_OFFSET_ENABLED; when disabled
+    this returns (0.0, 0.0) unconditionally and callers skip the offset
+    stage entirely.
+    """
+    if not VISIBLE_OUTLINE_OFFSET_ENABLED:
+        return 0.0,0.0
+    strokes,own=_stroke_chain(layer)
+    if own or not strokes:
+        return 0.0,0.0
+    breaks={0.0}
+    for _size,position,_rgb,effective in strokes:
+        if position=='OUTSIDE':breaks.add(float(effective))
+        elif position=='CENTER':breaks.add(float(effective)/2.)
+    ordered=sorted(breaks)
+    bounds=list(zip(ordered,ordered[1:]))
+    if ordered:bounds.append((ordered[-1],ordered[-1]+1e9))
+    def topmost(lo,hi):
+        mid=(lo+hi)/2.
+        for _size,position,rgb,effective in strokes:
+            if position=='OUTSIDE' and 0.<mid<=effective+1e-9:return rgb
+            if position=='CENTER' and abs(mid)<=effective/2.+1e-9:return rgb
+        return None
+    inner=outer=0.0;started=False
+    for lo,hi in bounds:
+        rgb=topmost(lo,hi)
+        dark=rgb is not None and (0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])<128.
+        if dark and not started:
+            started=True;inner,outer=lo,hi
+        elif dark and started:
+            outer=hi
+        elif started:break
+    return (inner,outer) if started else (0.0,0.0)
+
+
+def _outline_context(psd,layer):
+    """(sibling alpha union, outside-document mask) in the layer raster frame.
+
+    The group stroke does not paint inside the union of all sibling alphas and
+    is clipped at the document boundary, so neither region may be treated as
+    visible-outline reference. Sibling rasters above ~3e7 px are integer-step
+    downsampled and nearest-upsampled back (approximate paste; not triggered
+    by the audited production files)."""
+    from app.psd_export import parse_carrier_name
+    left,top=layer.bbox[0],layer.bbox[1]
+    ww,hh=layer.bbox[2]-left,layer.bbox[3]-top
+    outside_doc=np.zeros((hh,ww),bool)
+    if left<0:outside_doc[:, :min(ww,-left)]=True
+    if top<0:outside_doc[:min(hh,-top), :]=True
+    if left+ww>psd.width:outside_doc[:, max(0,psd.width-left):]=True
+    if top+hh>psd.height:outside_doc[max(0,psd.height-top):, :]=True
+    union=np.zeros((hh,ww),bool)
+    parent=layer.parent
+    for s in psd.descendants():
+        if s is layer or getattr(s,'parent',None) is not parent:continue
+        if s.is_group() or not s.is_visible():continue
+        if parse_carrier_name(getattr(s,'name','')) is not None:continue
+        kw,kh=s.bbox[2]-s.bbox[0],s.bbox[3]-s.bbox[1]
+        if kw<=0 or kh<=0:continue
+        sx0,sy0=s.bbox[0]-left,s.bbox[1]-top
+        if sx0>=ww or sy0>=hh or sx0+kw<=0 or sy0+kh<=0:continue
+        try:raster=s.topil()
+        except Exception:continue
+        if raster is None or 'A' not in raster.getbands():continue
+        alpha_s=np.asarray(raster.convert('RGBA'))[:,:,3]>127
+        if s.mask and not s.mask.disabled:
+            local=Image.new('L',raster.size,s.mask.background_color)
+            local.paste(s.mask.topil(),(s.mask.left-s.left,s.mask.top-s.top))
+            alpha_s=alpha_s&(np.asarray(local)>127)
+        area=int(alpha_s.shape[0])*int(alpha_s.shape[1])
+        if area>3e7:
+            step=int(np.sqrt(area/3e7))+1
+            alpha_s=np.repeat(np.repeat(alpha_s,step,axis=0),step,axis=1)[:kh,:kw]
+        ys0,xs0=max(0,sy0),max(0,sx0)
+        ys1=min(hh,sy0+alpha_s.shape[0]);xs1=min(ww,sx0+alpha_s.shape[1])
+        if ys1<=ys0 or xs1<=xs0:continue
+        union[ys0:ys1,xs0:xs1]|=alpha_s[ys0-sy0:ys1-sy0,xs0-sx0:xs1-sx0]
+    return union,outside_doc
 
 def encode_png(image):
     out=io.BytesIO()
@@ -420,6 +549,7 @@ def read_regions(stream):
     if source is None:raise ValueError('PSD 没有可读取的图片内容')
     if source.size!=size:source=source.resize(size,Image.Resampling.LANCZOS)
     regions=[];auto_count=0;skipped=[];notch_total=0;merged_splits=0
+    own_stroke_layers=[]
     min_piece=max(256,int(w*h*.0008))
     # An exported document states its pieces on carrier layers; the source
     # layers must not be auto-traced again or every piece would appear twice.
@@ -459,12 +589,23 @@ def read_regions(stream):
                 if area>=min_piece and min(raster.size)>=24 and area<w*h*.95 and _is_paper_pattern(l.name,light):
                     alpha,notch_count=prepare_pattern_alpha(alpha,pixels[:,:,:3])
                     notch_total+=notch_count
+                    # Visible dark stroke band inner edge from the file's own
+                    # stroke stack (alpha-frame px). 0 means: no offset, the
+                    # pen stays on the white alpha edge and the crop pad stays
+                    # untouched so the paths remain point-identical.
+                    inner_offset,_outer=visible_outline_offsets(l)
+                    if inner_offset>30.:
+                        raise ValueError(f'{l.name} 可见描边带内缘偏移 {inner_offset:.2f}px 超过 30px 上限，需人工确认描边栈')
+                    if VISIBLE_OUTLINE_OFFSET_ENABLED and _stroke_chain(l)[1]:
+                        own_stroke_layers.append(l.name)
+                    pad_extra=int(np.ceil(inner_offset))+2 if inner_offset>0 else 0
+                    outline_ctx=_outline_context(psd,l) if inner_offset>0 else None
                     part_notches=_part_bridges_notches(l.name)
-                    pieces=_merged_piece_alphas(alpha,min_piece)
+                    pieces=_merged_piece_alphas(alpha,min_piece,pad=FIT_PAD+pad_extra)
                     if len(pieces)>1:
                         # One raster layer holding the whole nest — emit one region per island.
-                        # Paths hug the white alpha edge; the PSD stroke effect stays a
-                        # render effect and is not added to the geometry.
+                        # The pen hugs the visible dark stroke band inner edge;
+                        # the PSD stroke effect stays a render effect beyond that.
                         for i,(piece,x0,y0) in enumerate(pieces,1):
                             piece_paths,_=snap_outlying_anchors(mask_paths(piece,1.,bridge_part_notches=part_notches),piece)
                             piece_white=opaque[y0:y0+piece.shape[0],x0:x0+piece.shape[1]]
@@ -476,6 +617,15 @@ def read_regions(stream):
                             # Corner reinforcement runs after pruning, still in the
                             # alpha's own pixel frame, so the added knots survive.
                             piece_paths=reinforce_corner_anchors(piece_paths,piece_white)
+                            if inner_offset>0:
+                                # End-stage outward offset onto the visible
+                                # outline, still in the alpha frame (before
+                                # _scale_paths) per plan §1.1 / F-14.
+                                union,out_doc=outline_ctx
+                                exclude=union[y0:y0+piece.shape[0],x0:x0+piece.shape[1]]|out_doc[y0:y0+piece.shape[0],x0:x0+piece.shape[1]]
+                                piece_paths=offset_paths_to_visible_outline(
+                                    piece_paths,piece_white,inner_offset,prepared=piece,
+                                    exclude=exclude,outside_doc=out_doc[y0:y0+piece.shape[0],x0:x0+piece.shape[1]])
                             piece_paths=_scale_paths(_offset_paths(piece_paths,x0,y0),sx,sy,l.left,l.top)
                             if not piece_paths:continue
                             _append_region(regions,f'{l.name}-{i}',layer_index,'alpha',0,piece_paths)
@@ -483,14 +633,20 @@ def read_regions(stream):
                         continue
                     x,y,bw,bh=cv2.boundingRect((np.asarray(alpha)>127).astype(np.uint8))
                     if bw:
-                        x0,y0=max(0,x-FIT_PAD),max(0,y-FIT_PAD)
-                        x1=min(alpha.shape[1],x+bw+FIT_PAD);y1=min(alpha.shape[0],y+bh+FIT_PAD)
+                        x0,y0=max(0,x-FIT_PAD-pad_extra),max(0,y-FIT_PAD-pad_extra)
+                        x1=min(alpha.shape[1],x+bw+FIT_PAD+pad_extra);y1=min(alpha.shape[0],y+bh+FIT_PAD+pad_extra)
                         crop=np.asarray(alpha)[y0:y1,x0:x1]
                         paths,_=snap_outlying_anchors(mask_paths(crop,1.,bridge_part_notches=part_notches),crop)
                         crop_white=opaque[y0:y1,x0:x1]
                         paths=_pull_anchors_to_white_alpha(paths,crop_white)
                         paths=_prune_redundant_anchors(paths,crop_white)
                         paths=reinforce_corner_anchors(paths,crop_white)
+                        if inner_offset>0:
+                            union,out_doc=outline_ctx
+                            exclude=union[y0:y1,x0:x1]|out_doc[y0:y1,x0:x1]
+                            paths=offset_paths_to_visible_outline(
+                                paths,crop_white,inner_offset,prepared=crop,
+                                exclude=exclude,outside_doc=out_doc[y0:y1,x0:x1])
                         paths=_scale_paths(_offset_paths(paths,x0,y0),sx,sy,l.left,l.top)
                     else:paths=[]
                     origin='alpha'
@@ -502,4 +658,6 @@ def read_regions(stream):
     if size!=(w,h):warnings.append('预览及现有导出使用缩小后的工作尺寸，不能当作原尺寸生产文件')
     if auto_count:warnings.append('自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口')
     if merged_splits:warnings.append(f'检测到合并拼版图层，已按连通域拆成 {merged_splits} 片')
+    if own_stroke_layers:
+        warnings.append('图层自身带描边、跨节点堆叠顺序无法确定，这些图层已退回白 Alpha 边缘：'+', '.join(own_stroke_layers))
     return {'width':size[0],'height':size[1],'original_size':[w,h],'resized':size!=(w,h),'image':encode_png(source.convert('RGBA')),'regions':regions,'auto_count':auto_count,'notch_count':notch_total,'skipped_layers':skipped,'fit_tolerance_original_px':1.,'warnings':warnings}
