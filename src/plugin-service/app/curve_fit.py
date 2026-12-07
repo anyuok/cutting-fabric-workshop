@@ -893,6 +893,177 @@ def path_boundary_error(mask,paths,padding=24):
     return float(max(dt[traced>0].max(),dr[target>0].max()))
 
 
+def _seg_samples(a,b):
+    """Samples of the DRAWN curve between two path nodes at ~1.5 samples per
+    px of chord (denser than 1/px so a handled neighbour's arc cannot slip a
+    1-2px deviation peak between samples): cubic bezier when the nodes carry
+    handles, the straight chord otherwise (zero-handle 6-tuples degenerate to
+    their node positions). Node layout follows the rest of the module:
+    node[2:4] is the incoming handle and node[4:6] the outgoing one, so the
+    control points are a[4:6] and b[2:4] (same order as the sampled-path
+    helper above and psd_import)."""
+    p0=np.asarray(a[:2],float)
+    p3=np.asarray(b[:2],float)
+    p1=np.asarray(a[4:6],float) if len(a)>=6 else p0
+    p2=np.asarray(b[2:4],float) if len(b)>=6 else p3
+    m=int(math.ceil(1.5*float(np.linalg.norm(p3-p0))))+1
+    t=np.linspace(0.,1.,max(2,m))[:,None]
+    u=1.-t
+    return u*u*u*p0+3*u*u*t*p1+3*u*t*t*p2+t*t*t*p3
+
+
+def _point_seg_dist(center,a,b):
+    """Distance from ``center`` to the straight segment a-b."""
+    v=b-a;l2=float(v@v)
+    t=0. if l2<1e-12 else float(np.clip((np.asarray(center,float)-a)@v/l2,0.,1.))
+    return float(np.linalg.norm(a+t*v-np.asarray(center,float)))
+
+
+def _local_edge_max(seq,center,edge_dist,pad,radius=40.):
+    """Max distance from the mask EDGE over the drawn-curve samples within
+    ``radius`` px of ``center`` (an (x,y) point in the path frame).
+
+    ``edge_dist`` is distance-to-boundary: inside depth for solid pixels,
+    outside distance for non-solid pixels. (``cv2`` distance transforms are
+    pixel-centre distances, so a sample on the boundary pixel pair reads
+    about 1.0, not 0.) Outside-only distance is NOT enough — a chord that
+    shears straight through the piece has every sample INSIDE the solid
+    (reading 0) while it visibly cuts a corner; measured on the shipped 5XL
+    sample (see reviews/2026-12-06-anchor-tangle/critic.json, A-01) the
+    outside-only version deleted the U-bottom left corner knot that way.
+    Chords that cannot come within ``radius`` of the centre are skipped:
+    their samples are all outside the neighbourhood by construction, so the
+    skip is exact."""
+    center=np.asarray(center,float)
+    m=len(seq)
+    best=0.
+    for i in range(m):
+        a=np.asarray(seq[i][:2],float)
+        b=np.asarray(seq[(i+1)%m][:2],float)
+        if _point_seg_dist(center,a,b)>radius:continue
+        pts=_seg_samples(seq[i],seq[(i+1)%m])
+        pts=pts[np.linalg.norm(pts-center,axis=1)<=radius]
+        if not len(pts):continue
+        ix=np.clip(np.rint(pts[:,0]).astype(int)+pad,0,edge_dist.shape[1]-1)
+        iy=np.clip(np.rint(pts[:,1]).astype(int)+pad,0,edge_dist.shape[0]-1)
+        best=max(best,float(edge_dist[iy,ix].max()))
+    return best
+
+
+def _chord_edge_max(a,b,edge_dist,pad):
+    """Max edge distance along one drawn segment. Local on purpose: the
+    neighbourhood maximum above can be pinned by an unrelated chord in the
+    ball (on the shipped 5XL front piece the bridged-notch chord holds the
+    neighbourhood max at ~3.2px, which would mask a much worse shear; see
+    reviews/2026-12-06-anchor-tangle/critic.json, A-01), so a deletion must
+    also keep the REPLACEMENT chord's own deviation within +0.1px of the
+    worst of the two chords it replaces. Because deleting a knot only changes
+    those two chords into the replacement one, this check also implies the
+    neighbourhood one — the remaining samples are bit-identical."""
+    pts=_seg_samples(a,b)
+    ix=np.clip(np.rint(pts[:,0]).astype(int)+pad,0,edge_dist.shape[1]-1)
+    iy=np.clip(np.rint(pts[:,1]).astype(int)+pad,0,edge_dist.shape[0]-1)
+    return float(edge_dist[iy,ix].max())
+
+
+def _untangle_foldbacks(nodes,edge_dist,pad):
+    """Generic fold-back knot cleanup (Stage C), iterated to a fixed point.
+
+    Rule (all must hold): the knot's incoming and outgoing chords fold back
+    on each other (chord angle >= 120 deg, the same metrology as
+    scan_anchor_tangles.py), BOTH chords are short (<= 40px), the knot
+    carries no handles (a handled anchor shapes arcs that reach outside the
+    ±40px ball), and deleting it does not worsen (a) the neighbourhood
+    maximum edge distance within 40px (+0.1px tolerance) or (b) the
+    replacement chord's own edge distance against the two chords it
+    replaces (+0.1px). (b) exists because (a) alone can be pinned by an
+    unrelated chord in the ball. Nothing here names a coordinate or an
+    index: Stage A/B can emit a raster-chasing 2-7px zig-zag of knots on the
+    boundary (they only guard against <1.5px duplicates), and this pass
+    removes exactly that pattern wherever it appears.
+
+    All fold-backs found in a round are deleted together. Deleting them one
+    at a time creates intermediate paths where a genuine corner knot reads
+    as a fold-back of two short chords and is removed (measured on the
+    shipped 5XL collar U-bottom: one-at-a-time leaves 4 knots at that corner
+    where the batch leaves 3; see reviews/2026-12-06-anchor-tangle/
+    critic.json, A-02). Adjacent candidates are deferred because deleting a
+    neighbour changes their chords; the geometry is re-tested, never
+    assumed. The batch result is re-checked against the pre-round path (a
+    per-candidate guard only certifies its own deletion); if the batch
+    fails, only one candidate is committed and the round restarts, and if
+    that fails too the cleanup stops.
+    """
+    guard=4*len(nodes)+16
+    while guard>0:
+        guard-=1
+        n=len(nodes)
+        # A closed path needs three nodes; below that the loop is degenerate
+        # and %-based neighbours alias onto each other (a 3-node sliver would
+        # otherwise be nibbled down to 1 node, silently emitting a zero-area
+        # sub-path downstream).
+        if n<=3:break
+        cand=[]
+        for k in range(n):
+            node=nodes[k]
+            if len(node)>=6 and (
+                    float(np.hypot(node[2]-node[0],node[3]-node[1]))>=1e-6 or
+                    float(np.hypot(node[4]-node[0],node[5]-node[1]))>=1e-6):
+                continue                     # handled anchor: skip
+            p0=np.asarray(nodes[(k-1)%n][:2],float)
+            p1=np.asarray(node[:2],float)
+            p2=np.asarray(nodes[(k+1)%n][:2],float)
+            v1=p1-p0;v2=p2-p1
+            l1=float(np.linalg.norm(v1));l2=float(np.linalg.norm(v2))
+            if l1<1e-6 or l2<1e-6 or l1>40. or l2>40.:continue
+            cosv=float(np.clip((v1@v2)/(l1*l2),-1.,1.))
+            if float(np.degrees(np.arccos(cosv)))<120.:continue
+            trial=nodes[:k]+nodes[k+1:]
+            if _local_edge_max(trial,p1,edge_dist,pad)>\
+                    _local_edge_max(nodes,p1,edge_dist,pad)+0.1:continue
+            _old=max(_chord_edge_max(nodes[(k-1)%n],node,edge_dist,pad),
+                     _chord_edge_max(node,nodes[(k+1)%n],edge_dist,pad))
+            if _chord_edge_max(nodes[(k-1)%n],nodes[(k+1)%n],
+                               edge_dist,pad)>_old+0.1:continue
+            cand.append(k)
+        if not cand:break
+        pick=[];last=-2
+        for k in cand:
+            if k==last+1:continue
+            pick.append(k);last=k
+        # the closed loop makes 0 and n-1 adjacent as well
+        if len(pick)>1 and pick[0]==0 and pick[-1]==n-1:pick.pop()
+        _drop=set(pick)
+        trial=[nd for i,nd in enumerate(nodes) if i not in _drop]
+        if not all(
+                _local_edge_max(trial,np.asarray(nodes[k][:2],float),
+                                edge_dist,pad)
+                <=_local_edge_max(nodes,np.asarray(nodes[k][:2],float),
+                                  edge_dist,pad)+0.1 for k in pick):
+            k0=pick[0]
+            trial=[nd for i,nd in enumerate(nodes) if i!=k0]
+            if _local_edge_max(trial,np.asarray(nodes[k0][:2],float),
+                               edge_dist,pad)>\
+                    _local_edge_max(nodes,np.asarray(nodes[k0][:2],float),
+                                    edge_dist,pad)+0.1:break
+        nodes=trial
+    return nodes
+
+
+def _untangle_paths(paths,edge_dist,pad):
+    """Apply ``_untangle_foldbacks`` to every outer loop (holes, which the
+    pen must not re-shape, are returned unchanged)."""
+    out=[]
+    for path in paths:
+        nodes=[list(map(float,n)) for n in path]
+        if (len(nodes)>=3 and cv2.contourArea(
+                np.asarray(nodes,dtype=np.float32)[:,:2].copy().reshape(-1,1,2),
+                oriented=True)<=0):
+            nodes=_untangle_foldbacks(nodes,edge_dist,pad)
+        out.append([[round(float(v),5) for v in n] for n in nodes])
+    return out
+
+
 def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak=8.,
                              max_inserts=24,max_outward=1.,rounds=5,pad=8):
     """Reinforce corner-cut chords with white-alpha boundary knots.
@@ -904,6 +1075,10 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
     real corners; pockets deeper than ``max_peak`` are deliberate bridges over
     notches/ink caps and are left alone. A candidate is accepted only when the
     pocket actually shrinks (net-improvement check).
+
+    Stage C (``_untangle_foldbacks``) then deletes fold-back knots: short
+    chords (<= 40px) that reverse direction (>= 120 deg) without improving the
+    outline's distance to the mask edge.
 
     ``white`` must be a boolean mask or a 0-255 alpha array in the same pixel
     frame as ``paths``. Boolean masks are used as-is; 0-255 alpha is thresholded
@@ -935,6 +1110,21 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
     eys,exs=np.nonzero(band)
     if not len(exs):return [unchanged(p) for p in paths]
     outside=cv2.distanceTransform(255-pb,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+    # Distance to the mask EDGE (pixel-centre distance, ~1.0 on the boundary
+    # pixel pair): inside depth for solid pixels, outside distance for
+    # non-solid pixels. Stage C's deletion guard reads this, so cutting a
+    # chord through the piece counts as a deviation instead of reading 0
+    # (see _local_edge_max). Built on first use: pieces that never reach
+    # Stage C (no corners, no fold-back candidates) do not pay for it.
+    _edge_cache=[None]
+
+    def edge_map():
+        if _edge_cache[0] is None:
+            _edge_cache[0]=np.where(
+                pb>0,
+                cv2.distanceTransform(pb,cv2.DIST_L2,cv2.DIST_MASK_PRECISE),
+                outside)
+        return _edge_cache[0]
 
     def peak_out(a,b,point=False):
         best=(-1.,a.copy())
@@ -1005,14 +1195,20 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
             if all(float(np.linalg.norm(_c-_u))>=3. for _u in _uniq):
                 _uniq.append(_c)
         corners=_uniq
-    if not corners:return [unchanged(p) for p in paths]
+    if not corners:
+        # No corner candidate: Stages A/B have nothing to do, but fold-back
+        # knots are a path-quality defect independent of corner detection,
+        # so Stage C still runs for every outer loop.
+        return _untangle_paths(paths,edge_map(),pad)
 
     def convex_corner(c,arm=25):
-        """True for a CONVEX boundary turn (the corner kind the user wants
-        knots on): the chord across the two 25px arc arms cuts through the
-        solid. A notch-mouth corner (the lips of a 15-20px gap the pen must
-        keep crossing) spans the opening, so its chord midpoint lies outside
-        the solid — those are deliberately left alone."""
+        """Test whether the chord across the two 25px arms enters solid.
+
+        A genuine concave corner and a notch mouth both return False when
+        the chord midpoint is outside the solid. Stage A/B keep both kinds
+        of corner candidates in the mask so they can reinforce concave
+        corners. Stage A0 uses the actual bridged fill to guard snap targets.
+        """
         _ring_np=np.asarray(ring,float)
         _idx=int(np.argmin(np.linalg.norm(_ring_np-np.asarray(c,float),axis=1)))
         _n=len(_ring_np)
@@ -1023,7 +1219,6 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
         return bool(pb[_iy,_ix]>0)
 
     corners_snap=[c for c in corners if convex_corner(c)]
-    if not corners:return [unchanged(p) for p in paths]
 
     def path_samples_of(nodes,pad,step=41):
         _a=np.asarray([n[:2] for n in nodes],float)+pad
@@ -1040,6 +1235,20 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
         cv2.circle(corner_mask,(int(round(float(c[0]))),int(round(float(c[1])))),
                    int(corner_radius),255,-1)
 
+    # A mouth can also pass convex_corner if its arm chord falls on solid.
+    # Measure distance to the actual small gaps once, in the padded frame
+    # used by Stage A0 snap targets.
+    _fill=(_bridge_small_edge_notches(binary)>127)&~solid
+    _dist_fill=cv2.distanceTransform(
+        (~np.pad(_fill,pad,mode='constant')).astype(np.uint8),
+        cv2.DIST_L2,cv2.DIST_MASK_PRECISE) if _fill.any() else None
+
+    def near_notch_mouth(point):
+        if _dist_fill is None:return False
+        x,y=np.rint(point).astype(int)
+        return (0<=y<_dist_fill.shape[0] and 0<=x<_dist_fill.shape[1]
+                and float(_dist_fill[y,x])<=10.)
+
     result=[]
     for path in paths:
         nodes=[list(map(float,n)) for n in path]
@@ -1054,14 +1263,6 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
         _dist_out=cv2.distanceTransform(
             (~np.pad(solid,pad,mode='constant')).astype(np.uint8),
             cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
-        # Distance map to the bridged gap fill: a notch MOUTH corner is
-        # convex once the gap is bridged, so it passes the convexity test and
-        # would otherwise be snapped onto — which narrows the gap crossing.
-        # Same 10px proximity rule as the c4 notch ruling (verify script).
-        _fill=(_bridge_small_edge_notches(binary)>127)&~solid
-        _dist_fill=cv2.distanceTransform(
-            (~np.pad(_fill,pad,mode='constant')).astype(np.uint8),
-            cv2.DIST_L2,cv2.DIST_MASK_PRECISE) if _fill.any() else None
         # Stage A0: snap a zero-handle anchor that sits within 2.5px of a
         # corner onto the corner itself. Some real corners (e.g. the fly
         # plackets) already have the pen passing within ~1px — the boundary
@@ -1097,11 +1298,7 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
             # notch-mouth guard: never snap a knot onto a bridged gap mouth
             # (<=10px from the gap fill) — the pen must stay straight across
             # the gap, the corner there needs no knot (c4 ruling 2/3).
-            if _dist_fill is not None:
-                _fx=int(round(float(c[0])));_fy=int(round(float(c[1])))
-                if (0<=_fy<_dist_fill.shape[0] and 0<=_fx<_dist_fill.shape[1]
-                        and float(_dist_fill[_fy,_fx])<=10.):
-                    continue
+            if near_notch_mouth(c):continue
             # the pen must already trace the corner closely, otherwise this
             # is a shape problem for Stage A/B, not a missing knot
             _near=1e9
@@ -1243,6 +1440,10 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
             for k,t,xy in sorted(relays,key=lambda item:(item[0],item[1]),reverse=True):
                 nodes.insert(k+1,zero_knot(xy))
             inserted+=len(relays)
+        # Stage C: untangle fold-back knots (2026-12-06 front-piece collar
+        # U-bottom left corner). Generic geometric rule in
+        # _untangle_foldbacks — no coordinate or index is special-cased.
+        nodes=_untangle_foldbacks(nodes,edge_map(),pad)
         result.append(unchanged(nodes))
     return result
 
