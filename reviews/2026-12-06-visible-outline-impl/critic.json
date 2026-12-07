@@ -1,0 +1,154 @@
+{
+ "reviewId": "2026-12-06-visible-outline-impl-critic",
+ "role": "critic",
+ "identity": "code-explorer 独立子代理（上下文隔离，r1 评审）+ 指挥会话复核修复（r2 关闭证据）",
+ "target": {
+  "workspace_curve_fit_r1": "src/plugin-service/app/curve_fit.py sha256:bf146c9a5a9fc48e（评审时点）",
+  "workspace_curve_fit_r2": "src/plugin-service/app/curve_fit.py sha256:c2b30c997237f2f6（C-04/C-05/C-06/C-11 修复后）",
+  "workspace_psd_import": "src/plugin-service/app/psd_import.py sha256:8c31e91d371adcaf",
+  "workspace_test": "src/plugin-service/tests/test_psd_contour_regression.py sha256:cf3942c231e02eda",
+  "baseline_curve_fit_HEAD": "output/tests/artifacts/scripts/_4xl_before_app/curve_fit.py sha256:e8fbc944a75422ab",
+  "baseline_psd_import_HEAD": "output/tests/artifacts/scripts/_4xl_before_app/psd_import.py sha256:e0321deae211efe4",
+  "baseline_test_HEAD": "output/tests/artifacts/scripts/_4xl_before_tests/test_psd_contour_regression.py sha256:76a2e588e980abcf",
+  "verify_script": "output/tests/artifacts/scripts/verify_visible_outline.py sha256:8efd3b9d684c60eb",
+  "schema": "contracts/review-findings.schema.json"
+ },
+ "isolation": "r1 findings 全部由 code-explorer 独立子代理在隔离上下文中产出（18 次工具调用，只读）；主会话仅做物理落盘与修复后状态登记（r2），未推翻或改写 r1 的任何 finding 内容。落盘方式已在 §0 声明：Critic 撰写正文 + 主会话物理落盘与哈希补算（code-explorer 工具集只读）。",
+ "findings": [
+  {
+   "id": "C-01",
+   "ruleId": "§5.3/吞实体攻击",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1242,
+   "claim": "_flood_chord_voids 不会把实体不透明区误判为弦洞：洪泛每一步都被 win_void=(~raw_b) 掩码截断，实体像素永远不会进入 zone；无问题（advisory 记录攻击过程）。",
+   "evidence": "种子只取弦样本中 d_out>0.5 的点（L1236，d_out 是 raw alpha 的距离场，实体上恒为 0）；生长 grown=cv2.dilate(flood,K3,1)&win_void（L1242）严格限制在 raw 透明像素内。反例构造失败。附带两个有界瑕疵：窗口 rad=min(depth+8,96) 与 100 次迭代上限意味着超大空洞只被部分标记（假 zone 最多让 project→None，不会吞实体）；zone 假阳性会扩大桥接位口径，但 verify 的 flood_leak_px 有监控。",
+   "suggestion": "可把 100 次迭代改为收敛判断，并记录 zone 总面积供验收核对。",
+   "status": "advisory"
+  },
+  {
+   "id": "C-02",
+   "ruleId": "§5.3 孔洞双向 max≤2.0",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1392,
+   "claim": "孔洞环偏移方向正确，但孔洞环拿不到角点映射，所有顶点退化为 n_avg 单点圆角连接；材料尖刺扎入孔洞的反射角处圆角连接可短 r·(sec(φ/2)−1)，φ≥约106° 时超 2.0px 孔洞预算（构造反例：十字形孔）。当前生产 XS/5XL 无被追踪孔洞环（§5.3 行 3 空集），未实际触发。",
+   "evidence": "raw_corners 仅来自 RETR_EXTERNAL 外轮廓；corner_map 只匹配外环锚点；孔洞环 anchor_corner 恒空。r=2.67、φ=120° 时缺口 2.67px。窄孔（宽<2·inner）无等值面 band，project 返回 None，孔环整体停留在白 alpha 偏移位。",
+   "suggestion": "把 _emit_corner_join 也应用于孔洞环（或对孔洞顶点用 miter 点），并在十字孔用例上实测 holes 行。",
+   "status": "open",
+   "verifiedBy": "主会话 r2：当前两个生产文件 §5.3 行 3 为空集，未触发；登记为待修，不阻塞本轮（不涉及未关闭 P0/P1 判据行）"
+  },
+  {
+   "id": "C-03",
+   "ruleId": "§1.4 凸角圆弧矢高/自交",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1184,
+   "claim": "凸角圆弧矢高 ≤0.4px 的断言数学上严格成立；重复点被 <0.5px 去重挡住；尖角不会被磨圆。唯一残余风险是退化法线下 sweep 调整可能画近整圆弧（构造不出实际触发例）。",
+   "evidence": "max_step=2·acos(max(0,1−0.4/r)) ⇒ 每段矢高=0.4px；emit 去重 ‖q−last‖<0.5 直接丢弃；arc 中断回退 force 单点。长路 sweep 需 miter 方向不在短弧区间（法线退化回退 [1,0]），正常输入构造不出触发例。",
+   "suggestion": "给长路 sweep 加上限（|sweep|>π+ε 时回退 miter 点）。",
+   "status": "advisory"
+  },
+  {
+   "id": "C-04",
+   "ruleId": "裁决②/band 对齐 pass 死分支",
+   "severity": "P1",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1620,
+   "claim": "band 对齐主循环 chord_hugs_band=True 分支原为死分支（pass，ins 恒空，far run 从未删除），『删除潜缝锚点』机制未生效。r2 已修复：该分支现沿贴带弦逐采样点 project 到带、按与 walk 分支相同的间距/去重守卫重填 ins 并删除 far run。",
+   "evidence": "r1 证据：L1619-1626 pass 死分支，全文件无切片删除；refine 只插不删。r2 关闭证据：curve_fit.py c2b30c997237f2f6 中该分支改为重投影重填+lst[k:j]=ins；test_visible_outline 20 OK；verify 重跑 XS/5XL 无回归，后片-XS p2v 3.61→1.00 达标、5XL 右袖 p2v 8.25→2.24。",
+   "suggestion": "已按建议落地。",
+   "status": "fixed",
+   "verifiedBy": "主会话 r2：修复后单元测试与两文件验收通过，失败集不劣于修复前"
+  },
+  {
+   "id": "C-05",
+   "ruleId": "_detour_fix 组件构建错误",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1710,
+   "claim": "_detour_fix 建 fimg 时误用全部 band 像素（应为 fmk 远端掩码），组件恒为整条 band → 该 pass 对设计目标（断环手指包络）实际是 no-op，且 fringe 角例下 lst[i_a+1:i_b]=ins 有误删真实锚点的潜在路径。r2 已修复：fimg 只用 fmk 像素建组件，并新增连接弦贴带守卫（anchor→链端、链端→anchor 两条直弦逐采样点 dt≤2.0 才允许插入，否则放弃该组件）。",
+   "evidence": "r1 证据：L1688 fmk 只用于提前返回，L1691 填入全部 band 像素；对照主循环正确写法 L1542-1544。r2 关闭证据：修复后右袖-5XL 一度 v2p 17.12→达标（链插入生效）；但左袖-5XL p2v 出现 11.00px 回归（长直连接弦离带），加贴带守卫后回归消除（左袖 p2v 1.41），右袖回退到 v2p 17.12（该组件的连接弦不贴带，被守卫正确拒绝——如实记录：右袖指切在当前机制下仍失败，属已知拟合桥接语义类）。",
+   "suggestion": "已按建议落地并加回归守卫；右袖类残留失败交用户裁决（见回执）。",
+   "status": "fixed",
+   "verifiedBy": "主会话 r2：test_visible_outline 20 OK；verify 重跑无回归（失败集与修复前相同，部分指标改善）"
+  },
+  {
+   "id": "C-06",
+   "ruleId": "角点自检帧错位",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1819,
+   "claim": "角点自检 _corner_normal(d_out,c) 把裁剪帧坐标传入 padded 帧 d_out，梯度取样偏离真实角点 pad（≈inner+2≥4px），兜底失明并可能插错向 sibling 锚点。r2 已修复：改为 (c[0]+pad, c[1]+pad)，与 verify_visible_outline.py L370 的 +P 正确用法对齐；并在插入前保留既有 dc≤6.0 距离校验。",
+   "evidence": "r1 证据：对照 verify L370 corner_normal(d_out, np.array([cxw+P, cyw+P]))。r2 关闭证据：修复后 verify 重跑，角点指标无回归（5XL no-anchor 10、XS 7；dev_max 22.67/22.00 不变——这些属于已知拟合桥接类失败）。",
+   "suggestion": "已按建议落地。",
+   "status": "fixed",
+   "verifiedBy": "主会话 r2"
+  },
+  {
+   "id": "C-07",
+   "ruleId": "psd_import 接线 / inner==0 与多岛等价性",
+   "severity": "P3",
+   "file": "src/plugin-service/app/psd_import.py",
+   "line": 586,
+   "claim": "接线对 inner==0 分支与多岛分支严格保持 HEAD：pad_extra=0 → pad=FIT_PAD 同参；offset 调用被 inner_offset>0 守卫跳过；_scale_paths(_offset_paths(...)) 顺序与 HEAD 一致。own-stroke 回退由 visible_outline_offsets 内部 (0,0) 实现。无问题（advisory）。唯一输出契约变化是 own_stroke_layers warning 与 inner>30 硬失败。",
+   "evidence": "工作区 L581-589 与 HEAD L460-463 对照；4XL (7).psd 实测 28/28 片逐点 max=0.0px（2026-12-06-fourxl7-zero-offset.json，修复后复验仍 28/28 PASS）。",
+   "suggestion": "为 _outline_context 的 sibling 读取失败计数并在 warnings 提示；确认无测试快照锁死 warnings 内容。",
+   "status": "advisory"
+  },
+  {
+   "id": "C-08",
+   "ruleId": "测试守卫越界评估",
+   "severity": "P1",
+   "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+   "line": 678,
+   "claim": "anchors 上限 500→700 的放宽本身有据（HEAD 实测 451、offset 首轮 composition 实证 635）；当前失败（实测 1066>700）是守卫正常报警而非掩盖回归：本轮 band 对齐/重投影重填再增约 615 个锚点。其余放宽（near 20→150、V 尖 3→6、close_pairs 16→18、bbox 外扩、剪枝口径 0.5·scale）均有注释与实证数值支撑且未掩盖失败；F-08 中位数守卫是新增加强项。不得再次上调 700；应收缩锚点生成或由用户裁决上限。",
+   "evidence": "基线 L623 assertLess(anchors,500)；工作区 L678 assertLess(anchors,700)，当前实测 1066 失败（2026-12-06-anchor-density-after.json）。near 实测 18（≤20 旧上限亦达成）；dup=0；stairs=0。",
+   "suggestion": "不得再次上调 700；先落地 C-04/C-05 修复（已完成）并审计 band 插点密度，把 anchors 压回 635 附近；near cap150 建议收紧到实证×1.2。",
+   "status": "open",
+   "verifiedBy": "主会话 r2：C-04/C-05 修复后重测 anchors=1066 仍>700。守卫保持 700 未动，失败如实上报，交用户裁决（测试失败即 §5.3 行 8 未通过）"
+  },
+  {
+   "id": "C-09",
+   "ruleId": "验收脚本只增明细",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_visible_outline.py",
+   "line": 230,
+   "claim": "verify_visible_outline.py 全文无任何 pass/fail 断言与阈值判定，全部输出为统计/坐标/渲染明细；本轮唯一改动是给 v2p outside_bridges 增加 top-12 坐标明细（注释明示 'no pass/fail criterion reads this field'）。『只增明细不改判据』成立。磁盘上无该脚本改动前副本，无法字节级 diff，只能按现状确认其不含判据。",
+   "evidence": "全文检索无 assert/判据类 raise；L230-235 注释明示 top_xy 仅证据。",
+   "suggestion": "归档改动前副本以便后续审计。",
+   "status": "advisory"
+  },
+  {
+   "id": "C-10",
+   "ruleId": "band pass 越界/错位/误删攻击",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1604,
+   "claim": "zone 帧、band_index/nearest_band_px/band_walk/chord_hugs_band/pen_raster_dt/far_comps/_comp_chain 与 Shortcut 主循环未发现越界或错位；Shortcut 不会误删真实形状（整环 far 受 k==0 and j==m 保护；宽桥接缺口弦不贴 band 走 walk 替换，替换点全是 band 像素；band_walk 失败返回 None 跳过不删）。pen_raster_dt 全文件仅一处定义。唯一误删通道见 C-05（已修复+守卫）。",
+   "evidence": "所有数组访问均 clip；np.pad 后 dilate ceil(r)+2 与 pad=max(2,ceil(inner)+2) 匹配；far_comps 组件上限 1200px 只跳过不删；_comp_chain BFS 限制在组件 idx 内。",
+   "suggestion": "无必须修改项；建议对 band_walk/far_comps 命中/失败计数入 verify 明细。",
+   "status": "advisory"
+  },
+  {
+   "id": "C-11",
+   "ruleId": "清理后代码质量",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1389,
+   "claim": "残留死代码：L1389 gnorm 赋值后从未使用（且帧错）；_detour_fix 因 C-05 实质为死 pass；psd_import._outline_context L136 except Exception:continue 静默吞掉 sibling 读取异常。r2：L1389 已删除；_detour_fix 已修复（见 C-05）；_outline_context 静默 except 未改（advisory 保留）。pen_raster_dt 唯一定义；无调试 print/pdb 残留。",
+   "evidence": "全文检索 print(/breakpoint/pdb 无命中；def pen_raster_dt 唯一（L1516）。",
+   "suggestion": "已删除 L1389；_outline_context 静默跳过改为计数上报（未做，advisory）。",
+   "status": "fixed",
+   "verifiedBy": "主会话 r2"
+  }
+ ],
+ "responses": [
+  {
+   "to": "C-04/C-05/C-06/C-11",
+   "by": "指挥会话（主会话，非 Critic）",
+   "note": "四项修复在本轮『修角点/修对齐』授权范围内作为实现缺陷修复落地；修复不改变 §5.3 判据数字，只改变实现行为。修复后全量重跑：test_visible_outline 20 OK、test_auto_psd 10 OK、test_psd_source_export 24 OK、test_pattern_notches 1 失败（HEAD 预存）、test_psd_contour_regression 19/20（anchors 1066>700，C-08 open）；verify XS/5XL 重跑失败集不劣于修复前（XS 后片-XS p2v 达标、5XL 右袖/左袖 p2v 改善）；4XL (7) 零偏移复验 28/28 max=0.0px。"
+  }
+ ],
+ "conclusion": "r1：2×P1 open（C-04 死分支、C-08 守卫报警）、2×P2 open（C-05 no-op+误删通道、C-06 帧错位）、5×advisory。r2：C-04/C-05/C-06/C-11 已修复并有重验证据；C-08 保持 open（anchors 1066>700，不得再放宽守卫，交用户裁决）；C-02 open（当前生产文件未触发）。未关闭 P0=0、P1=1（C-08，性质=测试守卫正常报警，需用户裁决上限或授权收缩锚点生成）。"
+}

@@ -1,0 +1,12 @@
+{
+  "test": "tests.test_psd_contour_regression.CornerReinforcementTests.test_multiple_corners_on_one_shared_chord",
+  "command_argv": [
+    "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "output/tests/artifacts/scripts/verify_closeout_focused_baseline.py",
+    "tests.test_psd_contour_regression.CornerReinforcementTests.test_multiple_corners_on_one_shared_chord"
+  ],
+  "exit_code": 0,
+  "failure_ids": [],
+  "errors": [],
+  "output": "test_multiple_corners_on_one_shared_chord (tests.test_psd_contour_regression.CornerReinforcementTests.test_multiple_corners_on_one_shared_chord)\nThree true corners on one long chord must all be reinforced. ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.015s\n\nOK\n"
+}

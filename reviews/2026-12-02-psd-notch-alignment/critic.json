@@ -1,0 +1,53 @@
+{
+  "reviewId": "2026-12-02-psd-notch-alignment",
+  "role": "critic",
+  "identity": "critic:independent-psd-notch-alignment",
+  "target": {
+    "scope": "2026-12-02 PSD 小缺口跨越与贴边偏移修复；只审查当前 psd_import.py diff、相关实现、契约与可复现测试输出，不采信提议者自述或自评。",
+    "checkedDimensions": {
+      "正确性": "F-01 第 2 轮已复核为 fixed。原斜边同输入失败复现从 max=5.0 / 1 test FAILED 变为 1 test OK，水平与斜边正式临时回归为 2 tests OK。",
+      "数据与租户": "已核对，不适用。diff 仅处理当前 PSD 的局部 numpy mask/path，不新增缓存、查询、租户键或跨用户状态。",
+      "并发与一致性": "已核对，未发现独立问题。新增 target/skipped 均为函数局部数组，无共享可变状态、异步提交、缓存或幂等语义变化。",
+      "契约": "已核对，未发现独立问题。diff 未修改 manifest.yaml、contracts/ 或 read_regions 返回外层与路径节点结构；新增 helper 仍返回既有 6 数值节点列表。",
+      "安全": "已核对，未发现独立问题。diff 不新增鉴权、外部调用、日志、文件写入或敏感信息处理；skip_refine 形状不一致时显式拒绝。",
+      "兼容性": "第 2 轮已核对。水平/斜边缺口 2 项与既有四模块 57 项均通过，真实 PSD 用例未跳过；孔洞、尖角、窄凸出、锚点稀疏、合并拼版和原尺寸导出的既有断言未报错。",
+      "可测试性": "F-02 第 2 轮撤销为 false_positive。agent/rules/test-files.md 明确要求新增服务端测试只能放 output/tests/plugin-service/ 且整体由 Git 忽略；原 finding 要求迁入 tracked tests 与仓库硬规则冲突。可复现输入、命令、测试名与两轮结果已稳定记录在本 critic.json/report.md。"
+    },
+    "verification": [
+      "第 2 轮：C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe ../../output/tests/plugin-service/test_bridged_target_consistency.py -> Ran 2 tests, OK",
+      "第 2 轮：原 F-01 stdin unittest DiagonalNotchRegression.test_diagonal_notch_has_no_bottom_anchors -> Ran 1 test, OK",
+      "第 2 轮：C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m unittest tests.test_pattern_notches tests.test_auto_psd tests.test_psd_contour_regression tests.test_psd_source_export -> Ran 57 tests, OK",
+      "git diff --check -- src/plugin-service/app/psd_import.py -> exit 0"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "bridged-notch-reinforcement-bypass",
+      "severity": "P1",
+      "file": "src/plugin-service/app/psd_import.py",
+      "line": 359,
+      "claim": "_fit_pattern_paths 只让 _pull_anchors_to_white_alpha 的 Stage 2 跳过桥接区，随后仍把原始 white 交给 reinforce_corner_anchors；斜边或曲边上的孤立小缺口会被角点补强重新识别为需贴边的角袋，并在缺口底部加入钢笔点，核心修复不成立。",
+      "evidence": "psd_import.py:357 将 skipped 只传给 _pull_anchors_to_white_alpha，:359 随即调用 reinforce_corner_anchors(paths,white)，没有传入 target/skipped。于 src/plugin-service 运行 stdin unittest DiagonalNotchRegression.test_diagonal_notch_has_no_bottom_anchors：在旋转四边形斜边 (150,70) 切半径 6 的孤立圆缺口，_bridge_small_edge_notches 填充 51 像素；最终断言桥接区附近锚点距 bridged 外缘 <=1px 失败，输出 max=5.0，局部锚点 [[156,71],[154,75],[149,76],[145,74],[144,71],[143,68]]、距离 [0,4,5,3,1,0]，Ran 1 test, FAILED。分阶段同输入输出：snap=[(152.5,71.25,0),(145,71,0),(143,68,0)]，pull/prune=[(156,71,0),(144,71,1),(143,68,0)]，reinforce 新增 (154,75,4)、(149,76,5)、(145,74,3)。",
+      "repro": "创建 260x300 uint8 mask，fillPoly([[30,40],[270,100],[240,230],[20,170]])=255，再 circle((150,70),6)=0；target=_bridge_small_edge_notches(mask)，paths=_fit_pattern_paths(mask)。绘制 target 的 RETR_EXTERNAL 一像素边界并做 distanceTransform，取 added=(target>0)&(mask==0) 包围盒扩 2px 内的最终 anchors；其最大边界距离为 5.0px，而直接顺过的桥接路径应 <=1px。",
+      "suggestion": "让桥接保护贯穿全部后处理阶段：角点补强也必须识别并跳过 target-mask 的桥接 pocket（或在不改变桥接区外 white 语义的前提下按 bridged target 约束补强）。用最终 _fit_pattern_paths 输出增加斜边和曲边孤立小缺口回归，并同时保留孔洞、真尖角和窄凸出断言。",
+      "secondRoundEvidence": "psd_import.py:359-361 将原 white 归一为 solid 后，仅为 reinforce_corner_anchors 合并 skipped，pull/prune 仍保持原 white 语义。重跑原 F-01 完全相同的 stdin unittest DiagonalNotchRegression.test_diagonal_notch_has_no_bottom_anchors：Ran 1 test in 0.043s, OK；output/tests/plugin-service/test_bridged_target_consistency.py 的水平与斜边两项：Ran 2 tests in 0.045s, OK。四模块回归：Ran 57 tests in 73.895s, OK。原 max=5.0 缺口底部锚点复现不再成立。",
+      "status": "fixed",
+      "verifiedBy": "critic:independent-psd-notch-alignment"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "regression-test-not-ci-reproducible",
+      "severity": "P2",
+      "file": "output/tests/plugin-service/test_bridged_target_consistency.py",
+      "line": 16,
+      "claim": "本次唯一直接覆盖 _fit_pattern_paths 的新回归测试位于被 Git 忽略的 output/tests，既不受版本控制也不在当前 diff 中；提交代码后 CI 不会拥有该测试，无法防止缺口跨越行为再次退化。",
+      "evidence": "git check-ignore -v output/tests/plugin-service/test_bridged_target_consistency.py 输出 .gitignore:11:output/tests/；git ls-files --error-unmatch 同一路径输出 pathspec did not match；git diff --name-only -- src/plugin-service/tests/** output/tests/** 无输出。rg -n _fit_pattern_paths src/plugin-service/tests output/tests/plugin-service 只命中该忽略文件。该测试第 16 行仅覆盖水平矩形 3px 浅缺口，指定 57 项既有回归全部通过却没有拦住 F-01 的斜边失败。",
+      "repro": "在仓库根目录依次运行 git check-ignore -v output/tests/plugin-service/test_bridged_target_consistency.py、git ls-files --error-unmatch output/tests/plugin-service/test_bridged_target_consistency.py、git diff --name-only -- src/plugin-service/tests/** output/tests/**。前两条分别显示 ignore 规则与未跟踪，第三条为空。",
+      "suggestion": "无需迁入 tracked tests。继续按 agent/rules/test-files.md 将新增服务端测试放在 output/tests/plugin-service/，并把可复现命令、测试名和评审结论稳定记录到 reviews/；除非人工另行批准修改测试落位与忽略规则。",
+      "secondRoundEvidence": "agent/rules/test-files.md:5-8 明确规定新增服务端测试放 output/tests/plugin-service/ 且 output/tests 整体由 .gitignore 排除；:33 禁止 git add -f，调整落位/忽略规则必须先获人工批准。因此原 finding 将规则要求的忽略状态本身视为缺陷，并建议迁入 Git 跟踪，判定前提错误。当前 critic.json 与脚本生成的 report.md 位于规则指定的 reviews/<date>-<topic>/ 稳定证据目录，记录了可复现输入、命令、测试名和结果。",
+      "status": "false_positive",
+      "verifiedBy": "critic:independent-psd-notch-alignment"
+    }
+  ]
+}

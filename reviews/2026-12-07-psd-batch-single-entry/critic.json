@@ -1,0 +1,46 @@
+{
+  "reviewId": "2026-12-07-psd-batch-single-entry",
+  "role": "critic",
+  "identity": "independent-critic-psd-batch",
+  "target": {
+    "scope": "PSD 批量裁片离线原型的单入口、弹层视图及其计时和焦点管理，PSD 批量裁片方案第 1 节与 PRD §3.3。",
+    "files": [
+      "docs/02-设计/prototypes/psd-batch/index.html",
+      "docs/02-设计/prototypes/psd-batch/prototype.js",
+      "docs/02-设计/prototypes/psd-batch/prototype.css",
+      "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "docs/01-需求/PRD-v0.1.md"
+    ]
+  },
+  "findings": [],
+  "validation": [
+    {
+      "dimension": "正确性",
+      "evidence": "实际文件页只有一个顶栏「批量裁片」入口和一个原生 dialog。Chrome 158 CDP 真实 Enter/Escape 复测首批新建、已有批次直达进度、进度内新建、Escape 和返回键回到原进度、再次 Escape 返回工作台、提交后顶栏复焦，项目名称保持。"
+    },
+    {
+      "dimension": "数据与租户",
+      "evidence": "prototype.js:193–238 的新状态仅在原型内切换视图，返回原进度保留当前批次、筛选和页号，关闭后重新打开默认最近一批。Chrome 158 双批用例复测。租户数据接入在本轮范围之外。"
+    },
+    {
+      "dimension": "并发与一致性",
+      "evidence": "Chrome 158 的 setInterval/clearInterval 计数复测显示进度活动时恰有一个，进入新建与关闭面板时为零，返回进度时恢复一个，所有文件到达终态后为零。失败重试可恢复活动进度。检查既有全局调度及重试队列调用仍在。"
+    },
+    {
+      "dimension": "契约",
+      "evidence": "PRD §3.3 与方案第 1 节的单入口、面板内新建、保留工作台约束一致。核对入口 DOM 的类型和 aria-controls，弹层名称随视图切换，未新增平台路由。"
+    },
+    {
+      "dimension": "安全",
+      "evidence": "变更仅操作原型现有本地状态。检查 index.html 中 CSP 仍限制 connect-src，原型新代码与视图换用不增加上传、会话或网络调用。"
+    },
+    {
+      "dimension": "兼容性",
+      "evidence": "Chrome 158 双批验证最新批次、切回旧批、筛选、分页、失败重试和原工程显示。进度视图与新建视图在唯一 dialog 中互斥。产品部署形态以及持久化不在本轮变更。"
+    },
+    {
+      "dimension": "可测试性",
+      "evidence": "node --check docs/02-设计/prototypes/psd-batch/prototype.js 退出码 0。独立 Chrome 158 本地 CDP 输出 Chrome 158 native-keyboard PASS，覆盖首次入口、Enter、Escape、返回、焦点、批次/筛选/分页、提交、计时及重试。"
+    }
+  ]
+}

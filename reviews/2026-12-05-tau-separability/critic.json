@@ -1,0 +1,42 @@
+{
+  "reviewId": "tau-separability-critic-2026-12-05-r1",
+  "role": "critic",
+  "identity": "critic-tau-separability-2026-12-05-9f3a",
+  "target": {
+    "task": "任务 I：τ_dt 可分性验证协议 + 生成方法预注册候选",
+    "files": [
+      "output/tests/artifacts/scripts/diagnose_tau_separability.py",
+      "output/tests/artifacts/data/newtask-b3/tau-separability-preregistration.json"
+    ],
+    "scope": "独立会话；只依据契约、A0 冻结、任务 D 前置、span-attribution/span-noise-floor、两批裁决原文与本人实跑命令；未读取、未采信任务 I 自评报告结论。"
+  },
+  "findings": [
+    {
+      "id": "TAU-SEP-001",
+      "ruleId": "BLIND-FORM-LOCK",
+      "severity": "P1",
+      "file": "output/tests/artifacts/data/newtask-b3/tau-separability-preregistration.json",
+      "line": 60,
+      "claim": "S4 宣称『统计形式全部写定后解封』，但 statistics_forms 未锁定核心估计量与计算规则；解封后仍可选择不同的位置统计量、稳健尺度、经验分布离散方式或错误率聚合来改写判定，『一次性解封、不得事后调参』的盲态主流程不成立。",
+      "evidence": "JSON:60 将 effect_size 写为『rho 的 W+ 位置统计量 − W− 位置统计量 / 合并稳健组内尺度』，未定义位置统计量（mean/median）与稳健尺度（MAD/IQR 等）；JSON:61『经验分布的重叠系数（逐点较小值之和）』未定义逐点网格或离散规则；JSON:62 复用同一未定义尺度；JSON:65『分类错误率同时低于 B_error』未定义两组错误率权重/聚合；JSON:66 B_strata 仅写 UNDECIDED，未写多数一致性算法。diagnose_tau_separability.py:118-123 的 separability_criteria_forms_present_without_values 只验九个 key 存在且 numeric_leaves=[]，本人实跑输出『PASS separability_criteria_forms_present_without_values』与『checks: 25/25 PASS』，退出码 0，无法证明形式已锁定。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_tau_separability.py → EXIT=0，25/25 PASS；Read tau-separability-preregistration.json:60-68 可见估计量未定义。",
+      "suggestion": "在 S4 解封前把位置统计量、稳健尺度、重叠系数离散网格、截断点搜索域与错误率聚合写成预注册固定项；或明确这些将在候选 spec 于 S4 前冻结，并让脚本对固定项做显式断言，而不是只验 key 与无数值叶子。",
+      "status": "fixed",
+      "verifiedBy": "critic-tau-separability-2026-12-05-9f3a",
+      "dimension": "正确性 / 数据污染 / 结论边界",
+      "severityRationale": "P1：盲态一次性解封是本协议防数据污染与防事后调参的核心主流程；估计量自由度未锁会使 S5/S6 通过结果可事后操纵，属主流程错误而非边界体验问题。"
+    }
+  ],
+  "verification": {
+    "contextIsolation": "未读取 output/tests/artifacts/documents/newtask-tau-separability-2026-12-05.md 内容；仅脚本运行时对其做 sha256 前后比对。",
+    "correctness": "实跑脚本 EXIT=0/25/25 PASS；独立用 Python312 从 span-attribution.json 复算任务 D 脚本口径 Spearman=-0.127446，标准平均秩=-0.142519，均为负；名义分组 W+ n=81 median rho=10.205457、W- n=206 median rho=9.752002，证明『方向冲突』目前只是提示/待检假设而非既成事实，JSON:19 已用『若……成立』与 S4 后验检查表达该边界。S0-S7 步骤未见未测噪声底即声称可分的跳跃。",
+    "dataPollution": "JSON:33-37、49-57、70-76 明确 S4 才解封、解封后不得改形式；JSON:16、18、21-22 将 Spearman 限定为描述性并声明 rho 噪声底待产，未冒充可分证据。",
+    "contract": "script PASS a0_freeze_sha256_before/after=f8db2aa0...4ef7；独立 sha256sum 同值；task_D_rho_field/formula_unchanged PASS；tau_prereg_thresholds_declared_none、contains_no_numeric_threshold_value、tau_value_null、tau_status_undecided 均 PASS；git HEAD=6cab598、无 staged 变更。",
+    "testability": "指定 Python312 独立运行成功，断言逐条打印，退出码 0，checks: 25/25 PASS；运行前后对 scripts/data/documents 做 size+mtime+sha256 快照，CHANGED_FILES=[]。",
+    "conclusionBoundary": "JSON:10、40-41、44、71-72、80-82、100、109-115 明确 rho 噪声底未测、实际可分性未证、τ_dt 未拍且列为待产/停手条件，未越界。"
+  },
+  "unverified": [
+    "未执行真实 C1/C2 的 rho 噪声底测量与 S4-S7 可分性验证本身（按契约本轮只预注册）。",
+    "未读取任务 I 自评报告结论；不对其内容作任何采信。"
+  ]
+}

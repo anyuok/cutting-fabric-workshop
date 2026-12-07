@@ -1,0 +1,27 @@
+{
+  "pass": true,
+  "results": {
+    "chord": {
+      "command_argv": [
+        "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\output\\tests\\artifacts\\scripts\\verify_closeout_tests.py",
+        "chord"
+      ],
+      "cwd": "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\src\\plugin-service",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_replacement_chord_vetoes_deletion_despite_equal_local_max (tests.test_anchor_untangle.FoldbackCleanupTest.test_replacement_chord_vetoes_deletion_despite_equal_local_max) ... FAIL\n\n======================================================================\nFAIL: test_replacement_chord_vetoes_deletion_despite_equal_local_max (tests.test_anchor_untangle.FoldbackCleanupTest.test_replacement_chord_vetoes_deletion_despite_equal_local_max)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\src\\plugin-service\\tests\\test_anchor_untangle.py\", line 99, in test_replacement_chord_vetoes_deletion_despite_equal_local_max\n    self.assertEqual(_untangle_foldbacks(nodes, edge, PAD), nodes)\nAssertionError: Lists differ: [[5.0[65 chars]0], [22.0, 36.0, 22.0, 36.0, 22.0, 36.0], [5.0[60 chars]0.0]] != [[5.0[65 chars]0], [35.0, 35.0, 35.0, 35.0, 35.0, 35.0], [22.[98 chars]0.0]]\n\nFirst differing element 2:\n[22.0, 36.0, 22.0, 36.0, 22.0, 36.0]\n[35.0, 35.0, 35.0, 35.0, 35.0, 35.0]\n\nSecond list contains 1 additional elements.\nFirst extra element 5:\n[5.0, 80.0, 5.0, 80.0, 5.0, 80.0]\n\n  [[5.0, 30.0, 5.0, 30.0, 5.0, 30.0],\n   [25.0, 30.0, 25.0, 30.0, 25.0, 30.0],\n+  [35.0, 35.0, 35.0, 35.0, 35.0, 35.0],\n   [22.0, 36.0, 22.0, 36.0, 22.0, 36.0],\n   [5.0, 36.0, 5.0, 36.0, 5.0, 36.0],\n   [5.0, 80.0, 5.0, 80.0, 5.0, 80.0]]\n\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nFAILED (failures=1)\n"
+    },
+    "batch": {
+      "command_argv": [
+        "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\output\\tests\\artifacts\\scripts\\verify_closeout_tests.py",
+        "batch"
+      ],
+      "cwd": "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\src\\plugin-service",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "test_batch_that_worsens_neighbourhood_falls_back_to_first_candidate (tests.test_anchor_untangle.FoldbackCleanupTest.test_batch_that_worsens_neighbourhood_falls_back_to_first_candidate) ... FAIL\n\n======================================================================\nFAIL: test_batch_that_worsens_neighbourhood_falls_back_to_first_candidate (tests.test_anchor_untangle.FoldbackCleanupTest.test_batch_that_worsens_neighbourhood_falls_back_to_first_candidate)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\src\\plugin-service\\tests\\test_anchor_untangle.py\", line 133, in test_batch_that_worsens_neighbourhood_falls_back_to_first_candidate\n    self.assertIn(without_both, first_region_trials, \"the unsafe batch was never checked\")\nAssertionError: [[5.0, 30.0, 5.0, 30.0, 5.0, 30.0], [25.0, 30.0, 25.0, 30.0, 25.0, 30.0], [22.0, 36.0, 22.0001, 36.0, 22.0, 36.0], [55.0, 40.0, 55.0, 40.0, 55.0, 40.0], [73.0, 30.0, 73.0001, 30.0, 73.0, 30.0], [70.0, 36.0, 70.0001, 36.0, 70.0, 36.0], [100.0, 50.0, 100.0, 50.0, 100.0, 50.0], [105.0, 100.0, 105.0, 100.0, 105.0, 100.0], [5.0, 100.0, 5.0, 100.0, 5.0, 100.0]] not found in [] : the unsafe batch was never checked\n\n----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nFAILED (failures=1)\n"
+    }
+  }
+}

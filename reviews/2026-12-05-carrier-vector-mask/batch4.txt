@@ -1,0 +1,6 @@
+[V1d] channel_ids=[-1, 0, 1, 2] alpha_bytes=120 alpha_max=4 all_zero=False numpy_shape=(120, 200, 4) numpy_max=0.0 opacity=255 visible=True blend=BlendMode.NORMAL fill=False
+[V1d] EXC AttributeError: 'ChannelInfo' object has no attribute 'compression'
+[V21] EXC UnicodeEncodeError: 'charmap' codec can't encode characters in position 8-9: character maps to <undefined>
+[V24] names=['panel', 'panel · 路径']
+[V25] stored_preview_identical=True updated_flag=False
+[V26] source_bbox_before=(10, 10, 170, 90) after=(10, 10, 170, 90) numpy_equal=True has_vector_mask=False has_mask=True

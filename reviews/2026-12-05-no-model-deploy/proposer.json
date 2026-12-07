@@ -1,0 +1,53 @@
+{
+  "reviewId": "2026-12-05-no-model-deploy",
+  "role": "proposer",
+  "identity": "CodeBuddy 执行会话（实现方，非 Critic）",
+  "target": {
+    "task": "无模型部署屏蔽落地（P-12）",
+    "brief": "output/codex-brief-2026-12-05-no-model-deploy.md",
+    "spec": "docs/07-计划/无模型部署屏蔽清单-2026-12-04.md（第 9 节为落地记录）",
+    "scope": "src/ 共 11 个文件 + docs 两处登记；HEAD=6cab598，不提交 git",
+    "verificationEvidence": [
+      "py -3 -c \"import server\" → IMPORT-OK（exit 0）；sys.modules['onnxruntime']=None 模拟 → NO-ORT-IMPORT-OK",
+      "py -3 -m unittest tests.test_auto_psd tests.test_psd_import tests.test_psd_contour_regression tests.test_pattern_notches → 57 tests, 1 failure（test_isolated_rectangular_edge_bite_is_bridged，git stash 基线复跑确认 HEAD 既有失败）",
+      "npm run validate:manifest → exit 0；node scripts/check-project.mjs → exit 0（先 npm run sync:agents）",
+      "8766 验证实例 API 级：psd/import 200 (10 regions)；foreground(PSD 图)→source_alpha=true；foreground(无 alpha JPEG)→mode=degraded；psd 导出 200 8BPS 19.7MB；segment 直接调用 400；paths 200",
+      "浏览器级：5 个模型入口 hidden=true；联合识别默认「关」；旧工程 enabled=true 恢复后保持「关」；普通上传降级提示；PSD 一键裁片 10 块自动完成"
+    ]
+  },
+  "responses": [
+    {
+      "findingId": "F1",
+      "decision": "fixed",
+      "change": "workbench.js L11/L12：openSamples/moreTools handler 从 `$('sampleLibrary').click()` / `advanced.showModal()` 改为 status('当前部署未包含模型，样本库与训练入口已临时屏蔽')。训练对话框（含 learningSettings/modelTools）与样本库对话框在无模型部署下不再可达；程序化 click 路径已消除。help.html 提示措辞同步改为「已临时屏蔽（点击相关入口会给出提示）」。清单 §9 自述已改写。",
+      "note": "采用 Critic 建议的修法 a)。副作用：advanced 对话框内非模型设置（路径简化等少用参数）随入口屏蔽不可达——它们属「少用参数」，无模型部署可用性承诺仅覆盖 PSD 一键裁片链路，已在清单 §9 已知限制说明。",
+      "verification": "py -3 -m unittest tests.test_foreground tests.test_flat_pattern tests.test_selection_pipeline tests.test_smart → 21 tests OK；浏览器复验：点击「样本」/「训练」按钮 status 显示提示、sampleDialog 未打开"
+    },
+    {
+      "findingId": "F2",
+      "decision": "fixed",
+      "change": "tests/test_foreground.py 新增 test_foreground_degrades_without_model：patch foreground_model_ready=False + remove_background=AssertionError，断言 200 / mode='degraded' / source_alpha=False / mask 全 255。",
+      "verification": "py -3 -m unittest tests.test_foreground → OK（21 tests, exit 0）"
+    },
+    {
+      "findingId": "F3",
+      "decision": "fixed",
+      "change": "joint_selection.js L21 开关切换处新增部署信号拦截：`document.getElementById('wholeGarment')?.hidden`（index.html 静态 hidden，仅无模型部署置位；恢复部署删除该属性即自动恢复开关功能）→ jointMessage('当前部署未包含模型，联合识别保持关闭')，不发请求、不改后端智能识别错误文案（Q28 边界遵守）。",
+      "verification": "浏览器复验：点击「联合智能识别：关」开关 → 文案变为「当前部署未包含模型，联合识别保持关闭」，无网络请求、无 400"
+    },
+    {
+      "findingId": "F4",
+      "decision": "rejected",
+      "change": "",
+      "note": "同意见解。Q25 只定义缺包/缺权重两情形；包损坏属超授权范围。登记为遗留风险（清单 §9 已知限制），不在本次修复。",
+      "verification": ""
+    },
+    {
+      "findingId": "F5",
+      "decision": "rejected",
+      "change": "",
+      "note": "同意见解。git stash 基线复跑输出（BASELINE-EXIT 含 FAILED (failures=1)，HEAD=6cab598 无本次改动同样失败）已在回执与清单 §9 固化；Critic 静态确认该测试属禁改算法域且与本次 diff 模块无依赖。",
+      "verification": "git stash push -- src/ → py -3 -m unittest tests.test_pattern_notches → FAILED (failures=1)（基线）→ git stash pop（改动恢复）"
+    }
+  ]
+}

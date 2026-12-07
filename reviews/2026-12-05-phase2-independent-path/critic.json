@@ -1,0 +1,103 @@
+{
+  "reviewId": "2026-12-05-phase2-independent-path-critic",
+  "role": "critic",
+  "identity": "critic-independent-path-D3A9-20261205",
+  "target": {
+    "scope": "阶段二候选1：psd_export.py 以文档级路径资源替代 VECTOR_MASK_SETTING1；test_psd_source_export.py 断言改写。只读评审，未读提议者自评报告。",
+    "files": [
+      "src/plugin-service/app/psd_export.py",
+      "src/plugin-service/tests/test_psd_source_export.py"
+    ],
+    "excluded": "output/tests/artifacts/documents/newtask-phase2-independent-path-2026-12-05.md（禁止读取）"
+  },
+  "findings": [
+    {
+      "id": "C-P1-001",
+      "ruleId": "REGRESSION_DH1036_EXPORT_CHAIN",
+      "severity": "P1",
+      "file": "src/plugin-service/app/psd_export.py",
+      "line": 134,
+      "claim": "候选1把裁片路径从图层 VECTOR_MASK_SETTING1 改为文档级路径资源，直接破坏已验收的 DH1036/AI 导出主流程：ai_cutline_export.py:31 的 has_vector_mask() 读回必失败，export_dh1036 在任何输出写出前抛异常，/api/ai-cutline/export 无法返回结果。未改 ai_cutline_export.py 不是越界保留，而是共享 annotate_psd 契约的范围遗漏。",
+      "evidence": "ai_cutline_export.py:25-49,52-90；reference.py:23-32；psd_export.py:134,142 改调 _set_path_resource。第1轮实跑 dh1036-probe.log:11-13 候选报 missing: body-1、HEAD 成功。第2轮复核：psd_export.py:144-172 新增 read_piece_paths（文档路径优先、VECTOR_MASK_SETTING1 回退）；ai_cutline_export.py:24-35,83 改用它并删除 has_vector_mask 门禁；独立重跑 probe_critic_dh1036.py（真实 DH1036 AI+XS.psd）stdout: 'CANDIDATE OK ... anchor_count 428/460/6/6/6, max_error_px 0.0008391342662162024/0.0008199875718806897/0.0007819669204025331/0.0008010017480770588/0.0007138887052252461'、'HEAD_BASELINE OK' 同值、'SUMMARY candidate_ok=True head_baseline_ok=True'；探针 EXIT=2 仅因其第1轮写死的 'candidate 必须失败' 断言已过时，不是导出失败。旧蒙版回退由 tests.test_psd_source_export.test_legacy_vector_mask_readback_still_works 通过。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe reviews/2026-12-05-phase2-independent-path/probe_critic_dh1036.py",
+      "suggestion": "在合并裁片分支保留与 piece 名同名的图层/组 VECTOR_MASK_SETTING1（或同步改 _verify_export/layer_paths 并补 DH1036 端到端回归）后再宣布候选1可交付。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-path-D3A9-20261205"
+    },
+    {
+      "id": "C-P2-002",
+      "ruleId": "TEST_ASSERTION_INVERTED_GUARD_LOST",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_psd_source_export.py",
+      "line": 38,
+      "claim": "测试从 assertTrue(has_vector_mask) 反转为 assertFalse(any(has_vector_mask))，把导致 DH1036 失败的新行为写成期望，却没有新增任何覆盖 _verify_export/export_dh1036 的回归；4 tests OK 只证明改后行为自洽，不能证明主流程未破坏。",
+      "evidence": "第1轮：test_psd_source_export.py:38、83-86 断言反转、4 tests OK、无共享链路覆盖。第2轮复核：test_psd_source_export.py:106-169 新增 test_shared_readback_chain_five_pieces_one_layer（5片同层逐一读回）、test_legacy_vector_mask_readback_still_works、test_path_slots_use_enum_only_and_fail_clearly_when_full；实跑 'python.exe -m unittest tests.test_psd_source_export -v'：Ran 7 tests OK，EXIT=0；真实 DH1036 probe candidate_ok=True/head_baseline_ok=True，五片锚点与 HEAD 逐位相同。反转断言仍保留，但已被共享链路与旧载体回归覆盖抵消。",
+      "repro": "cd src/plugin-service && C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -m unittest tests.test_psd_source_export -v",
+      "suggestion": "保留图层蒙版断言或新增 DH1036 端到端测试，禁止用反转断言替代回归覆盖。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-path-D3A9-20261205"
+    },
+    {
+      "id": "C-P2-003",
+      "ruleId": "PATH_SLOT_ENUM_GAP",
+      "severity": "P2",
+      "file": "src/plugin-service/app/psd_export.py",
+      "line": 102,
+      "claim": "psd-tools 1.27.0 的 Resource 枚举只定义 2000-2009 与 2990-2997；_set_path_resource 用首个空槽而不是可用枚举槽，当源 PSD 已有 10 条文档路径（2000-2009 全占用）时取到 2010，Resource(2010) 抛 ValueError，整个导出失败。",
+      "evidence": "第1轮：path-slots-probe.log:6,10,11 证实 Resource(2010) 非法且十槽占满时崩溃。第2轮复核：psd_export.py:9-11 PATH_SLOTS=tuple(range(2000,2010))+tuple(range(2990,2998))，:126 升序取空槽，:127-128 满槽抛业务 ValueError；test_path_slots_use_enum_only_and_fail_clearly_when_full（test_psd_source_export.py:142-169）实测 2000-2009 占满时新资源落 2990、全部占满时抛 '槽位已用尽'，该测试在 7 tests OK 内通过。本轮未重跑会写 scratch PSD 的旧探针。",
+      "repro": "cd src/plugin-service && C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -m unittest tests.test_psd_source_export -v",
+      "suggestion": "从枚举合法集合 {2000..2009,2990..2997} 中分配空槽，或在槽不可用时给出明确业务错误而非库异常。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-path-D3A9-20261205"
+    },
+    {
+      "id": "C-P2-004",
+      "ruleId": "PATH_TO_PIECE_ASSOCIATION_LOST",
+      "severity": "P2",
+      "file": "src/plugin-service/app/psd_export.py",
+      "line": 105,
+      "claim": "路径资源统一命名 Cut NNN，未写出裁片名/源图层索引的映射；多裁片合并场景只留空组名，下游无法可靠判定哪条路径属于哪片，只能按 bbox 猜测，ACG 证据因此存在错配风险。",
+      "evidence": "第1轮：psd_export.py:105 仅 Cut NNN，AC 脚本用 bbox 猜测。第2轮复核：psd_export.py:99-119 _ascii_slug 带 SHA256 后缀 + _path_resource_name 'Cut NNN | slug | layer INDEX'，:117-119 解析、:144-167 按 slug/index 读回，:201-202,210-211 写入；5XL 报告 path_resource_names 现为 'Cut 001 | __-5XL-2daeb60a8a | layer 1' 等 10 条；evaluate_ac_independent_path.py 已于 15:35 改为 import read_piece_paths（:17,44,80,100），不再按 bbox；DH1036 probe 五片同层 index=3 仍能按名字各自读回且误差与 HEAD 相同。注：ac-judgement-5xl.json 仍是 15:10 旧报告，未重跑（禁止改产物）。",
+      "repro": "cd src/plugin-service && C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -m unittest tests.test_psd_source_export -v",
+      "suggestion": "资源名使用裁片名（ASCII 安全转写）或输出显式 piece->resource_id 映射，并让验证按映射读回。",
+      "status": "fixed",
+      "verifiedBy": "critic-independent-path-D3A9-20261205"
+    }
+  ],
+  "verification": {
+    "correctness": "psd_export.py:74-88 的 _paths_to_curves 未改；5XL 报告 max_anchor_error_px=4.9998e-05、path_resource_knots 与 baseline_knots 逐项相等（4,17,39,40,38,40,45,46,67,103）；all_resources_roundtrip=true 仅证明 psd-tools 1.27.0 自解析逐字节相等，不能证明 Photoshop 真的显示/可编辑。",
+    "regression": "第2轮已修复：read_piece_paths 先按资源名 slug/index 读文档路径，缺失时回退 layer_paths(VECTOR_MASK_SETTING1)；真实 DH1036 候选与 HEAD 五片 anchor_count/误差完全一致。",
+    "data_pollution": "第2轮复核：probe_critic_5xl_readonly.py EXIT=0，31/31 层、COMPARABLE 29 SAME 29 DIFF []；新报告 same=29/comparable=29/diff=[]、vector_mask_layers_after=[]、path_resource_count=10、max_anchor_error=4.9998e-05；报告 source/output sha256 与当前文件一致（d7448a29…/8c7a9a6b…）；E:/Downloads/5XL (18).psd mtime 仍为 14:37:05、sha256 6ef0b3a5… 与第1轮相同，未被覆盖。",
+    "contract": "git status -- contracts manifest.yaml 无输出；A0 freeze 文件 sha256=f8db2aa0...4ef7 与任务板记录一致；未发现前端/接口字段/amendment 改动（本次评审范围仅两文件）。",
+    "testability": "第2轮实跑：'python.exe -m unittest tests.test_psd_source_export -v' → Ran 7 tests OK，EXIT=0；probe_critic_dh1036.py stdout candidate_ok=True/head_baseline_ok=True，PROBE_EXIT=2 仅因旧探针写死候选必须失败；probe_critic_5xl_readonly.py EXIT=0。第1轮全量 180 tests 3F+3E 均在本次两文件范围外，本轮未重跑。",
+    "boundary": "可读产物 ac-judgement-5xl.json notes 明确区分 mechanism 与 geometric：no vector mask、vector_mask_layers=[]；几何仍为前片 clip=4606px/4px、门襟外角 5.591px 与 53.13°→30.56°（22.57°差），未写成三缺陷已修复。禁止读取的自评报告结论未采信。"
+  },
+  "unverified": [
+    "Photoshop 实际打开候选 PSD 并看图确认路径可见/可编辑：仓库内无人工看图证据；POC 往返相等不等于 PS 渲染通过。",
+    "提议者自评报告的文字结论按隔离纪律未读取，结论边界仅从可读 JSON/日志判断。"
+  ],
+  "severityDistribution": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 3,
+    "P3": 0
+  },
+  "round2": {
+    "scope": "仅复核第1轮四条未关闭项，未新增 finding，未开新战场。",
+    "commands": [
+      "cd src/plugin-service && C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -m unittest tests.test_psd_source_export -v → EXIT=0, Ran 7 tests OK",
+      "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe reviews/2026-12-05-phase2-independent-path/probe_critic_dh1036.py → PROBE_EXIT=2（旧探针断言过时）, stdout SUMMARY candidate_ok=True head_baseline_ok=True",
+      "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe reviews/2026-12-05-phase2-independent-path/probe_critic_5xl_readonly.py → EXIT=0, COMPARABLE 29 SAME 29 DIFF []"
+    ],
+    "statuses": {
+      "C-P1-001": "fixed",
+      "C-P2-002": "fixed",
+      "C-P2-003": "fixed",
+      "C-P2-004": "fixed"
+    },
+    "residual_notes": [
+      "ac-judgement-5xl.json 仍是 15:10 旧报告；evaluate_ac_independent_path.py 已改为 read_piece_paths 但未重跑（禁止改产物）。",
+      "Photoshop 人工看图验证仍缺失，第1轮 unverified 项维持。"
+    ]
+  }
+}

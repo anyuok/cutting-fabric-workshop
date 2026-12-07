@@ -1,0 +1,44 @@
+{
+  "final": {
+    "layer_entries": 10,
+    "outline_pieces": 10,
+    "anchors_inside": 0,
+    "chord_samples_inside": 250,
+    "curve_samples_inside": 347,
+    "max_depth_px": 2.0
+  },
+  "without_stage_c": {
+    "layer_entries": 10,
+    "outline_pieces": 10,
+    "anchors_inside": 0,
+    "chord_samples_inside": 250,
+    "curve_samples_inside": 347,
+    "max_depth_px": 2.0
+  },
+  "archived_export": {
+    "layer_entries": 12,
+    "outline_pieces": 10,
+    "anchors_inside": 0,
+    "chord_samples_inside": 250,
+    "curve_samples_inside": 346,
+    "max_depth_px": 2.0
+  },
+  "depth_limit_px": 2.5,
+  "stage_c_disabled_calls": 10,
+  "right_sleeve_fill_1": {
+    "fill": 1,
+    "bbox_xywh": [
+      1720,
+      75,
+      4,
+      24
+    ],
+    "area_px": 56,
+    "anchors_inside": 0,
+    "chord_samples_inside": 27,
+    "chord_max_depth_px": 2.0,
+    "curve_samples_inside": 25,
+    "curve_max_depth_px": 2.0
+  },
+  "full_evidence": "output/tests/artifacts/data/2026-12-07-notch-crossing-invariant.json"
+}

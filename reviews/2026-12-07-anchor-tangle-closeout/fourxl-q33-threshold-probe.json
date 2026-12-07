@@ -1,0 +1,34 @@
+{
+  "piece_limit": {
+    "piece_distance": 2.5,
+    "doc_scale": 0.125,
+    "doc_distance": 0.3125,
+    "unexplained_count": 0,
+    "corner_doc_gate_pass": true,
+    "gate_pass": true
+  },
+  "over_piece_limit": {
+    "piece_distance": 2.500001,
+    "doc_scale": 0.125,
+    "doc_distance": 0.312500125,
+    "unexplained_count": 1,
+    "corner_doc_gate_pass": true,
+    "gate_pass": false
+  },
+  "document_limit": {
+    "piece_distance": 2.0,
+    "doc_scale": 0.75,
+    "doc_distance": 1.5,
+    "unexplained_count": 0,
+    "corner_doc_gate_pass": true,
+    "gate_pass": true
+  },
+  "over_document_limit": {
+    "piece_distance": 2.000001,
+    "doc_scale": 0.75,
+    "doc_distance": 1.50000075,
+    "unexplained_count": 0,
+    "corner_doc_gate_pass": false,
+    "gate_pass": false
+  }
+}

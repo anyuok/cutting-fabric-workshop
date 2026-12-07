@@ -1,0 +1,21 @@
+{
+  "reviewer": "independent-critic",
+  "review": "PSD real feedback r3",
+  "decision": "PASS",
+  "open_blockers": [],
+  "p0": [],
+  "p1": [],
+  "checks": {
+    "crop_touch_guard": "pass",
+    "local_convex_opening_rule": "pass",
+    "explicit_protected_tips_authoritative": "pass",
+    "merged_nest_no_uniform_erosion": "pass",
+    "scope_and_original_psd_safety": "pass",
+    "reported_psd_gate": "57/57",
+    "reported_real_feedback_regression": "7/7"
+  },
+  "limitations": [
+    "This environment's Python 3.13 runtime lacks cv2; reported gates were not rerun here.",
+    "Photoshop manual regression P-09 remains pending user confirmation."
+  ]
+}

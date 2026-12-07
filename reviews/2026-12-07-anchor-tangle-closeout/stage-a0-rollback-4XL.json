@@ -1,0 +1,1831 @@
+{
+  "size": "4XL",
+  "alpha_piece_count": 28,
+  "unchanged_pieces": 28,
+  "stage_a0_unchanged_pieces": 28,
+  "stage_a0_snap_events_before": 2,
+  "stage_a0_snap_events_after": 2,
+  "mouth_insertions": {
+    "before": [
+      {
+        "piece": "后片1-22",
+        "stage": "A",
+        "loop": 0,
+        "index": 63,
+        "before_piece": null,
+        "after_piece": [
+          1102.0,
+          48.0
+        ],
+        "after_original_psd": [
+          5117.0,
+          16990.0
+        ],
+        "distance_to_gap_fill_piece_px": 2.0,
+        "loop_nodes_before_event": 77,
+        "loop_nodes_after_event": 78
+      },
+      {
+        "piece": "后片1-22",
+        "stage": "A",
+        "loop": 0,
+        "index": 22,
+        "before_piece": null,
+        "after_piece": [
+          2954.0,
+          5506.0
+        ],
+        "after_original_psd": [
+          6969.0,
+          22448.0
+        ],
+        "distance_to_gap_fill_piece_px": 7.071067810058594,
+        "loop_nodes_before_event": 79,
+        "loop_nodes_after_event": 80
+      }
+    ],
+    "after": [
+      {
+        "piece": "后片1-22",
+        "stage": "A",
+        "loop": 0,
+        "index": 63,
+        "before_piece": null,
+        "after_piece": [
+          1102.0,
+          48.0
+        ],
+        "after_original_psd": [
+          5117.0,
+          16990.0
+        ],
+        "distance_to_gap_fill_piece_px": 2.0,
+        "loop_nodes_before_event": 77,
+        "loop_nodes_after_event": 78
+      },
+      {
+        "piece": "后片1-22",
+        "stage": "A",
+        "loop": 0,
+        "index": 22,
+        "before_piece": null,
+        "after_piece": [
+          2954.0,
+          5506.0
+        ],
+        "after_original_psd": [
+          6969.0,
+          22448.0
+        ],
+        "distance_to_gap_fill_piece_px": 7.071067810058594,
+        "loop_nodes_before_event": 79,
+        "loop_nodes_after_event": 80
+      }
+    ]
+  },
+  "blocked_candidate_count": 0,
+  "before_curve_fit_sha256": "8b84eb12f812efbcfb42e82fdcf3ecca4a5baa50154ccc65a707b41bb1c02144",
+  "final_curve_fit_sha256": "47621ea3cc32bc9bf03ea450e03af62ff4efff59ed434a7986793ed85825a01b",
+  "early_exit": {
+    "must_reach_stage_c_only": true,
+    "stage_c_only_calls": 1,
+    "ring_points": 8,
+    "sharp_corners": 0,
+    "input_paths": [
+      [
+        [
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0
+        ],
+        [
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0
+        ],
+        [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0
+        ],
+        [
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0
+        ]
+      ]
+    ],
+    "output_paths": [
+      [
+        [
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0
+        ],
+        [
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0
+        ],
+        [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0
+        ],
+        [
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0
+        ]
+      ]
+    ]
+  },
+  "pieces": [
+    {
+      "piece": "后片1-1",
+      "origin_original_psd": [
+        8060,
+        40
+      ],
+      "before_count": 25,
+      "after_count": 25,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "22ef49df621433fda3557ccf1288b89de76b8e26bcff34a3240dbca663676477",
+      "after_sha256": "22ef49df621433fda3557ccf1288b89de76b8e26bcff34a3240dbca663676477",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-2",
+      "origin_original_psd": [
+        4668,
+        40
+      ],
+      "before_count": 27,
+      "after_count": 27,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "ee8d66abd63053de83b5e8be8d4b7fccc1863c3e9e274ee4f3cc2086f22ca2ec",
+      "after_sha256": "ee8d66abd63053de83b5e8be8d4b7fccc1863c3e9e274ee4f3cc2086f22ca2ec",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 25,
+          "before_piece": null,
+          "after_piece": [
+            379.0,
+            32.0
+          ],
+          "after_original_psd": [
+            5047.0,
+            72.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 25,
+          "loop_nodes_after_event": 26
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 23,
+          "before_piece": null,
+          "after_piece": [
+            994.0,
+            8.0
+          ],
+          "after_original_psd": [
+            5662.0,
+            48.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 26,
+          "loop_nodes_after_event": 27
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 25,
+          "before_piece": null,
+          "after_piece": [
+            379.0,
+            32.0
+          ],
+          "after_original_psd": [
+            5047.0,
+            72.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 25,
+          "loop_nodes_after_event": 26
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 23,
+          "before_piece": null,
+          "after_piece": [
+            994.0,
+            8.0
+          ],
+          "after_original_psd": [
+            5662.0,
+            48.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 26,
+          "loop_nodes_after_event": 27
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-3",
+      "origin_original_psd": [
+        725,
+        40
+      ],
+      "before_count": 28,
+      "after_count": 28,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "aed7f764dad2e0898df7ea4310b2f54705b1ca99d4af24a4198e7fbbf14cbfd1",
+      "after_sha256": "aed7f764dad2e0898df7ea4310b2f54705b1ca99d4af24a4198e7fbbf14cbfd1",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 27,
+          "before_piece": null,
+          "after_piece": [
+            308.0,
+            91.0
+          ],
+          "after_original_psd": [
+            1033.0,
+            131.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 27,
+          "loop_nodes_after_event": 28
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 27,
+          "before_piece": null,
+          "after_piece": [
+            308.0,
+            91.0
+          ],
+          "after_original_psd": [
+            1033.0,
+            131.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 27,
+          "loop_nodes_after_event": 28
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-4",
+      "origin_original_psd": [
+        6565,
+        718
+      ],
+      "before_count": 28,
+      "after_count": 28,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "a89b9b78baf319665972896645da0552a8ae97f5189e653365943044d3a8e407",
+      "after_sha256": "a89b9b78baf319665972896645da0552a8ae97f5189e653365943044d3a8e407",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 26,
+          "before_piece": null,
+          "after_piece": [
+            380.0,
+            79.0
+          ],
+          "after_original_psd": [
+            6945.0,
+            797.0
+          ],
+          "distance_to_gap_fill_piece_px": 1016.1987915039062,
+          "loop_nodes_before_event": 26,
+          "loop_nodes_after_event": 27
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 3,
+          "before_piece": null,
+          "after_piece": [
+            110.0,
+            926.0
+          ],
+          "after_original_psd": [
+            6675.0,
+            1644.0
+          ],
+          "distance_to_gap_fill_piece_px": 139.3448944091797,
+          "loop_nodes_before_event": 27,
+          "loop_nodes_after_event": 28
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 26,
+          "before_piece": null,
+          "after_piece": [
+            380.0,
+            79.0
+          ],
+          "after_original_psd": [
+            6945.0,
+            797.0
+          ],
+          "distance_to_gap_fill_piece_px": 1016.1987915039062,
+          "loop_nodes_before_event": 26,
+          "loop_nodes_after_event": 27
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 3,
+          "before_piece": null,
+          "after_piece": [
+            110.0,
+            926.0
+          ],
+          "after_original_psd": [
+            6675.0,
+            1644.0
+          ],
+          "distance_to_gap_fill_piece_px": 139.3448944091797,
+          "loop_nodes_before_event": 27,
+          "loop_nodes_after_event": 28
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-5",
+      "origin_original_psd": [
+        9385,
+        606
+      ],
+      "before_count": 20,
+      "after_count": 20,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "d3503328e3d645712b3235f5757a0608ce6e96432ff78ef41877338d28d98e31",
+      "after_sha256": "d3503328e3d645712b3235f5757a0608ce6e96432ff78ef41877338d28d98e31",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 7,
+          "before_piece": null,
+          "after_piece": [
+            59.0,
+            1988.0
+          ],
+          "after_original_psd": [
+            9444.0,
+            2594.0
+          ],
+          "distance_to_gap_fill_piece_px": 270.2239685058594,
+          "loop_nodes_before_event": 19,
+          "loop_nodes_after_event": 20
+        },
+        {
+          "stage": "B",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            56.0,
+            2274.0
+          ],
+          "after_original_psd": [
+            9441.0,
+            2880.0
+          ],
+          "distance_to_gap_fill_piece_px": 15.264337539672852,
+          "loop_nodes_before_event": 20,
+          "loop_nodes_after_event": 21
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 7,
+          "before_piece": null,
+          "after_piece": [
+            59.0,
+            1988.0
+          ],
+          "after_original_psd": [
+            9444.0,
+            2594.0
+          ],
+          "distance_to_gap_fill_piece_px": 270.2239685058594,
+          "loop_nodes_before_event": 19,
+          "loop_nodes_after_event": 20
+        },
+        {
+          "stage": "B",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            56.0,
+            2274.0
+          ],
+          "after_original_psd": [
+            9441.0,
+            2880.0
+          ],
+          "distance_to_gap_fill_piece_px": 15.264337539672852,
+          "loop_nodes_before_event": 20,
+          "loop_nodes_after_event": 21
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-6",
+      "origin_original_psd": [
+        6050,
+        1636
+      ],
+      "before_count": 23,
+      "after_count": 23,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "9270f600ad5b6f8c54700b2185b99620f0c3db1afa2826de5dcee58fd79b20e9",
+      "after_sha256": "9270f600ad5b6f8c54700b2185b99620f0c3db1afa2826de5dcee58fd79b20e9",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 22,
+          "before_piece": null,
+          "after_piece": [
+            286.0,
+            142.0
+          ],
+          "after_original_psd": [
+            6336.0,
+            1778.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 22,
+          "loop_nodes_after_event": 23
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 22,
+          "before_piece": null,
+          "after_piece": [
+            286.0,
+            142.0
+          ],
+          "after_original_psd": [
+            6336.0,
+            1778.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 22,
+          "loop_nodes_after_event": 23
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-7",
+      "origin_original_psd": [
+        6028,
+        2321
+      ],
+      "before_count": 24,
+      "after_count": 24,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "57bb815180773180ef912a8bda6f4ba435bf905e00872617a6588384c14ae645",
+      "after_sha256": "57bb815180773180ef912a8bda6f4ba435bf905e00872617a6588384c14ae645",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 23,
+          "before_piece": null,
+          "after_piece": [
+            380.0,
+            79.0
+          ],
+          "after_original_psd": [
+            6408.0,
+            2400.0
+          ],
+          "distance_to_gap_fill_piece_px": 1066.431884765625,
+          "loop_nodes_before_event": 23,
+          "loop_nodes_after_event": 24
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 23,
+          "before_piece": null,
+          "after_piece": [
+            380.0,
+            79.0
+          ],
+          "after_original_psd": [
+            6408.0,
+            2400.0
+          ],
+          "distance_to_gap_fill_piece_px": 1066.431884765625,
+          "loop_nodes_before_event": 23,
+          "loop_nodes_after_event": 24
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-8",
+      "origin_original_psd": [
+        1096,
+        976
+      ],
+      "before_count": 54,
+      "after_count": 54,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "8cca224f1198cf6aa07d2bf83df7136f058a4588c89207b6120d6f12e1f2156b",
+      "after_sha256": "8cca224f1198cf6aa07d2bf83df7136f058a4588c89207b6120d6f12e1f2156b",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 50,
+          "before_piece": null,
+          "after_piece": [
+            177.0,
+            53.0
+          ],
+          "after_original_psd": [
+            1273.0,
+            1029.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 51,
+          "loop_nodes_after_event": 52
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 4,
+          "before_piece": null,
+          "after_piece": [
+            48.0,
+            1288.0
+          ],
+          "after_original_psd": [
+            1144.0,
+            2264.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 52,
+          "loop_nodes_after_event": 53
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 1,
+          "before_piece": null,
+          "after_piece": [
+            86.0,
+            229.0
+          ],
+          "after_original_psd": [
+            1182.0,
+            1205.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 53,
+          "loop_nodes_after_event": 54
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 50,
+          "before_piece": null,
+          "after_piece": [
+            177.0,
+            53.0
+          ],
+          "after_original_psd": [
+            1273.0,
+            1029.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 51,
+          "loop_nodes_after_event": 52
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 4,
+          "before_piece": null,
+          "after_piece": [
+            48.0,
+            1288.0
+          ],
+          "after_original_psd": [
+            1144.0,
+            2264.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 52,
+          "loop_nodes_after_event": 53
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 1,
+          "before_piece": null,
+          "after_piece": [
+            86.0,
+            229.0
+          ],
+          "after_original_psd": [
+            1182.0,
+            1205.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 53,
+          "loop_nodes_after_event": 54
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-9",
+      "origin_original_psd": [
+        78,
+        1074
+      ],
+      "before_count": 5,
+      "after_count": 5,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "a29a92eafc9a924df37a57d610bf3ff3873e1437717e015650ac74e59e487782",
+      "after_sha256": "a29a92eafc9a924df37a57d610bf3ff3873e1437717e015650ac74e59e487782",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-10",
+      "origin_original_psd": [
+        2667,
+        1802
+      ],
+      "before_count": 53,
+      "after_count": 53,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "b7356ec53649338020aec27d197bef208f431f774c2cecf8e9a1fb8ba612b207",
+      "after_sha256": "b7356ec53649338020aec27d197bef208f431f774c2cecf8e9a1fb8ba612b207",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 39,
+          "before_piece": null,
+          "after_piece": [
+            1183.0,
+            48.0
+          ],
+          "after_original_psd": [
+            3850.0,
+            1850.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 52,
+          "loop_nodes_after_event": 53
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 39,
+          "before_piece": null,
+          "after_piece": [
+            1183.0,
+            48.0
+          ],
+          "after_original_psd": [
+            3850.0,
+            1850.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 52,
+          "loop_nodes_after_event": 53
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-11",
+      "origin_original_psd": [
+        5845,
+        2935
+      ],
+      "before_count": 18,
+      "after_count": 18,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "bb0282d3bcf00cba2fda5977b2efdfdf5d900c5f15df1cbf37fbac9eead55401",
+      "after_sha256": "bb0282d3bcf00cba2fda5977b2efdfdf5d900c5f15df1cbf37fbac9eead55401",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-12",
+      "origin_original_psd": [
+        7320,
+        3154
+      ],
+      "before_count": 39,
+      "after_count": 39,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "34d99f34c1fdb16a9338a0b0bc61bc04c1ea8df67466718749419e83ead814d3",
+      "after_sha256": "34d99f34c1fdb16a9338a0b0bc61bc04c1ea8df67466718749419e83ead814d3",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 17,
+          "before_piece": null,
+          "after_piece": [
+            4230.0,
+            4135.0
+          ],
+          "after_original_psd": [
+            11550.0,
+            7289.0
+          ],
+          "distance_to_gap_fill_piece_px": 4083.805419921875,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 38
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            3514.0,
+            6922.0
+          ],
+          "after_original_psd": [
+            10834.0,
+            10076.0
+          ],
+          "distance_to_gap_fill_piece_px": 5613.5869140625,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 17,
+          "before_piece": null,
+          "after_piece": [
+            4230.0,
+            4135.0
+          ],
+          "after_original_psd": [
+            11550.0,
+            7289.0
+          ],
+          "distance_to_gap_fill_piece_px": 4083.805419921875,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 38
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            3514.0,
+            6922.0
+          ],
+          "after_original_psd": [
+            10834.0,
+            10076.0
+          ],
+          "distance_to_gap_fill_piece_px": 5613.5869140625,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-13",
+      "origin_original_psd": [
+        3506,
+        5999
+      ],
+      "before_count": 58,
+      "after_count": 58,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "67175f0d1d318422d7d817b9e3bb88070301e1e7fa10ea5d57a436502e396b92",
+      "after_sha256": "67175f0d1d318422d7d817b9e3bb88070301e1e7fa10ea5d57a436502e396b92",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-14",
+      "origin_original_psd": [
+        78,
+        6156
+      ],
+      "before_count": 38,
+      "after_count": 38,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "875d49b8a395923acdf0b7c21b8772886c4df62884e5ab3baa0551fa12b94e70",
+      "after_sha256": "875d49b8a395923acdf0b7c21b8772886c4df62884e5ab3baa0551fa12b94e70",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 16,
+          "before_piece": null,
+          "after_piece": [
+            1016.0,
+            6913.0
+          ],
+          "after_original_psd": [
+            1094.0,
+            13069.0
+          ],
+          "distance_to_gap_fill_piece_px": 4714.1376953125,
+          "loop_nodes_before_event": 36,
+          "loop_nodes_after_event": 37
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 11,
+          "before_piece": null,
+          "after_piece": [
+            19.0,
+            4135.0
+          ],
+          "after_original_psd": [
+            97.0,
+            10291.0
+          ],
+          "distance_to_gap_fill_piece_px": 4268.27978515625,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 38
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 16,
+          "before_piece": null,
+          "after_piece": [
+            1016.0,
+            6913.0
+          ],
+          "after_original_psd": [
+            1094.0,
+            13069.0
+          ],
+          "distance_to_gap_fill_piece_px": 4714.1376953125,
+          "loop_nodes_before_event": 36,
+          "loop_nodes_after_event": 37
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 11,
+          "before_piece": null,
+          "after_piece": [
+            19.0,
+            4135.0
+          ],
+          "after_original_psd": [
+            97.0,
+            10291.0
+          ],
+          "distance_to_gap_fill_piece_px": 4268.27978515625,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 38
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-15",
+      "origin_original_psd": [
+        4337,
+        9286
+      ],
+      "before_count": 57,
+      "after_count": 57,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "1fa7a907e8bf09afc4d51dd144649de4fcbb43b7eb0ba1988deb39bc4c11a20c",
+      "after_sha256": "1fa7a907e8bf09afc4d51dd144649de4fcbb43b7eb0ba1988deb39bc4c11a20c",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-16",
+      "origin_original_psd": [
+        6839,
+        9979
+      ],
+      "before_count": 53,
+      "after_count": 53,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "a2aba55fb1613fa9262c42b63e85338e4ed602b3d330fbca7cd49ed03e67d846",
+      "after_sha256": "a2aba55fb1613fa9262c42b63e85338e4ed602b3d330fbca7cd49ed03e67d846",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 50,
+          "before_piece": null,
+          "after_piece": [
+            2013.0,
+            48.0
+          ],
+          "after_original_psd": [
+            8852.0,
+            10027.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 51,
+          "loop_nodes_after_event": 52
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 37,
+          "before_piece": null,
+          "after_piece": [
+            3110.0,
+            388.0
+          ],
+          "after_original_psd": [
+            9949.0,
+            10367.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 52,
+          "loop_nodes_after_event": 53
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 50,
+          "before_piece": null,
+          "after_piece": [
+            2013.0,
+            48.0
+          ],
+          "after_original_psd": [
+            8852.0,
+            10027.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 51,
+          "loop_nodes_after_event": 52
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 37,
+          "before_piece": null,
+          "after_piece": [
+            3110.0,
+            388.0
+          ],
+          "after_original_psd": [
+            9949.0,
+            10367.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 52,
+          "loop_nodes_after_event": 53
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-17",
+      "origin_original_psd": [
+        10017,
+        10107
+      ],
+      "before_count": 48,
+      "after_count": 48,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "f6791b0067ac05dd7976978a6d4aacb96d5cbc64cd02530128cee5010f13a06f",
+      "after_sha256": "f6791b0067ac05dd7976978a6d4aacb96d5cbc64cd02530128cee5010f13a06f",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 33,
+          "before_piece": [
+            1432.0,
+            53.36842
+          ],
+          "after_piece": [
+            1430.0,
+            53.0
+          ],
+          "after_original_psd": [
+            11447.0,
+            10160.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 47,
+          "loop_nodes_after_event": 47
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 28,
+          "before_piece": null,
+          "after_piece": [
+            1557.0,
+            1286.0
+          ],
+          "after_original_psd": [
+            11574.0,
+            11393.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 47,
+          "loop_nodes_after_event": 48
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 33,
+          "before_piece": [
+            1432.0,
+            53.36842
+          ],
+          "after_piece": [
+            1430.0,
+            53.0
+          ],
+          "after_original_psd": [
+            11447.0,
+            10160.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 47,
+          "loop_nodes_after_event": 47
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 28,
+          "before_piece": null,
+          "after_piece": [
+            1557.0,
+            1286.0
+          ],
+          "after_original_psd": [
+            11574.0,
+            11393.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 47,
+          "loop_nodes_after_event": 48
+        }
+      ],
+      "stage_a0_before": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 33,
+          "before_piece": [
+            1432.0,
+            53.36842
+          ],
+          "after_piece": [
+            1430.0,
+            53.0
+          ],
+          "after_original_psd": [
+            11447.0,
+            10160.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 47,
+          "loop_nodes_after_event": 47
+        }
+      ],
+      "stage_a0_after": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 33,
+          "before_piece": [
+            1432.0,
+            53.36842
+          ],
+          "after_piece": [
+            1430.0,
+            53.0
+          ],
+          "after_original_psd": [
+            11447.0,
+            10160.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 47,
+          "loop_nodes_after_event": 47
+        }
+      ]
+    },
+    {
+      "piece": "后片1-18",
+      "origin_original_psd": [
+        7004,
+        14194
+      ],
+      "before_count": 24,
+      "after_count": 24,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "f0950a170ef43e7edfdae372b563044348bbf653b2f340f12992fc30b430d163",
+      "after_sha256": "f0950a170ef43e7edfdae372b563044348bbf653b2f340f12992fc30b430d163",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 11,
+          "before_piece": [
+            788.0,
+            681.6842
+          ],
+          "after_piece": [
+            789.0,
+            683.0
+          ],
+          "after_original_psd": [
+            7793.0,
+            14877.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 24,
+          "loop_nodes_after_event": 24
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 11,
+          "before_piece": [
+            788.0,
+            681.6842
+          ],
+          "after_piece": [
+            789.0,
+            683.0
+          ],
+          "after_original_psd": [
+            7793.0,
+            14877.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 24,
+          "loop_nodes_after_event": 24
+        }
+      ],
+      "stage_a0_before": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 11,
+          "before_piece": [
+            788.0,
+            681.6842
+          ],
+          "after_piece": [
+            789.0,
+            683.0
+          ],
+          "after_original_psd": [
+            7793.0,
+            14877.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 24,
+          "loop_nodes_after_event": 24
+        }
+      ],
+      "stage_a0_after": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 11,
+          "before_piece": [
+            788.0,
+            681.6842
+          ],
+          "after_piece": [
+            789.0,
+            683.0
+          ],
+          "after_original_psd": [
+            7793.0,
+            14877.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 24,
+          "loop_nodes_after_event": 24
+        }
+      ]
+    },
+    {
+      "piece": "后片1-19",
+      "origin_original_psd": [
+        4120,
+        12682
+      ],
+      "before_count": 60,
+      "after_count": 60,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "ff4b1ef4b0960f74744c75e12c02f9d6d3a8c89dd57464f13b012a7af6597360",
+      "after_sha256": "ff4b1ef4b0960f74744c75e12c02f9d6d3a8c89dd57464f13b012a7af6597360",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-20",
+      "origin_original_psd": [
+        834,
+        12966
+      ],
+      "before_count": 77,
+      "after_count": 77,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "b67d3f5a16999fbc656557971b6f85ad7472fca241572cd8eb998ceac6cc800a",
+      "after_sha256": "b67d3f5a16999fbc656557971b6f85ad7472fca241572cd8eb998ceac6cc800a",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 33,
+          "before_piece": null,
+          "after_piece": [
+            3292.0,
+            714.0
+          ],
+          "after_original_psd": [
+            4126.0,
+            13680.0
+          ],
+          "distance_to_gap_fill_piece_px": 239.14012145996094,
+          "loop_nodes_before_event": 75,
+          "loop_nodes_after_event": 76
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            386.0,
+            5506.0
+          ],
+          "after_original_psd": [
+            1220.0,
+            18472.0
+          ],
+          "distance_to_gap_fill_piece_px": 2937.4716796875,
+          "loop_nodes_before_event": 76,
+          "loop_nodes_after_event": 77
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 33,
+          "before_piece": null,
+          "after_piece": [
+            3292.0,
+            714.0
+          ],
+          "after_original_psd": [
+            4126.0,
+            13680.0
+          ],
+          "distance_to_gap_fill_piece_px": 239.14012145996094,
+          "loop_nodes_before_event": 75,
+          "loop_nodes_after_event": 76
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            386.0,
+            5506.0
+          ],
+          "after_original_psd": [
+            1220.0,
+            18472.0
+          ],
+          "distance_to_gap_fill_piece_px": 2937.4716796875,
+          "loop_nodes_before_event": 76,
+          "loop_nodes_after_event": 77
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-21",
+      "origin_original_psd": [
+        7198,
+        14496
+      ],
+      "before_count": 64,
+      "after_count": 64,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "f53045ae493b115f4939cf7bab15a8dbce4d1f8298f21d620f2406e0912decc6",
+      "after_sha256": "f53045ae493b115f4939cf7bab15a8dbce4d1f8298f21d620f2406e0912decc6",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 40,
+          "before_piece": null,
+          "after_piece": [
+            3296.0,
+            2489.0
+          ],
+          "after_original_psd": [
+            10494.0,
+            16985.0
+          ],
+          "distance_to_gap_fill_piece_px": 3574.4453125,
+          "loop_nodes_before_event": 63,
+          "loop_nodes_after_event": 64
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 40,
+          "before_piece": null,
+          "after_piece": [
+            3296.0,
+            2489.0
+          ],
+          "after_original_psd": [
+            10494.0,
+            16985.0
+          ],
+          "distance_to_gap_fill_piece_px": 3574.4453125,
+          "loop_nodes_before_event": 63,
+          "loop_nodes_after_event": 64
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-22",
+      "origin_original_psd": [
+        4015,
+        16942
+      ],
+      "before_count": 81,
+      "after_count": 81,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "3d7c8abf4e4e64cab16f2dd7cc63e709a690882ab17e1ff57d712e0cf1071581",
+      "after_sha256": "3d7c8abf4e4e64cab16f2dd7cc63e709a690882ab17e1ff57d712e0cf1071581",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 63,
+          "before_piece": null,
+          "after_piece": [
+            1102.0,
+            48.0
+          ],
+          "after_original_psd": [
+            5117.0,
+            16990.0
+          ],
+          "distance_to_gap_fill_piece_px": 2.0,
+          "loop_nodes_before_event": 77,
+          "loop_nodes_after_event": 78
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 50,
+          "before_piece": null,
+          "after_piece": [
+            2308.0,
+            941.0
+          ],
+          "after_original_psd": [
+            6323.0,
+            17883.0
+          ],
+          "distance_to_gap_fill_piece_px": 1208.079833984375,
+          "loop_nodes_before_event": 78,
+          "loop_nodes_after_event": 79
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 22,
+          "before_piece": null,
+          "after_piece": [
+            2954.0,
+            5506.0
+          ],
+          "after_original_psd": [
+            6969.0,
+            22448.0
+          ],
+          "distance_to_gap_fill_piece_px": 7.071067810058594,
+          "loop_nodes_before_event": 79,
+          "loop_nodes_after_event": 80
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 17,
+          "before_piece": null,
+          "after_piece": [
+            744.0,
+            5738.0
+          ],
+          "after_original_psd": [
+            4759.0,
+            22680.0
+          ],
+          "distance_to_gap_fill_piece_px": 2219.341552734375,
+          "loop_nodes_before_event": 80,
+          "loop_nodes_after_event": 81
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 63,
+          "before_piece": null,
+          "after_piece": [
+            1102.0,
+            48.0
+          ],
+          "after_original_psd": [
+            5117.0,
+            16990.0
+          ],
+          "distance_to_gap_fill_piece_px": 2.0,
+          "loop_nodes_before_event": 77,
+          "loop_nodes_after_event": 78
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 50,
+          "before_piece": null,
+          "after_piece": [
+            2308.0,
+            941.0
+          ],
+          "after_original_psd": [
+            6323.0,
+            17883.0
+          ],
+          "distance_to_gap_fill_piece_px": 1208.079833984375,
+          "loop_nodes_before_event": 78,
+          "loop_nodes_after_event": 79
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 22,
+          "before_piece": null,
+          "after_piece": [
+            2954.0,
+            5506.0
+          ],
+          "after_original_psd": [
+            6969.0,
+            22448.0
+          ],
+          "distance_to_gap_fill_piece_px": 7.071067810058594,
+          "loop_nodes_before_event": 79,
+          "loop_nodes_after_event": 80
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 17,
+          "before_piece": null,
+          "after_piece": [
+            744.0,
+            5738.0
+          ],
+          "after_original_psd": [
+            4759.0,
+            22680.0
+          ],
+          "distance_to_gap_fill_piece_px": 2219.341552734375,
+          "loop_nodes_before_event": 80,
+          "loop_nodes_after_event": 81
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-23",
+      "origin_original_psd": [
+        78,
+        15465
+      ],
+      "before_count": 22,
+      "after_count": 22,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "c485473a3c2456a7af1ad96b4483489471c82e893fbea6ec0f02793ccea513c0",
+      "after_sha256": "c485473a3c2456a7af1ad96b4483489471c82e893fbea6ec0f02793ccea513c0",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-24",
+      "origin_original_psd": [
+        10636,
+        15740
+      ],
+      "before_count": 22,
+      "after_count": 22,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "b0c5730b8a8cc0915668a4ee12e22fffd775649baf3146019d2beaa219bd0f25",
+      "after_sha256": "b0c5730b8a8cc0915668a4ee12e22fffd775649baf3146019d2beaa219bd0f25",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            779.0,
+            9916.0
+          ],
+          "after_original_psd": [
+            11415.0,
+            25656.0
+          ],
+          "distance_to_gap_fill_piece_px": 143.5026092529297,
+          "loop_nodes_before_event": 21,
+          "loop_nodes_after_event": 22
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            779.0,
+            9916.0
+          ],
+          "after_original_psd": [
+            11415.0,
+            25656.0
+          ],
+          "distance_to_gap_fill_piece_px": 143.5026092529297,
+          "loop_nodes_before_event": 21,
+          "loop_nodes_after_event": 22
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-25",
+      "origin_original_psd": [
+        764,
+        18685
+      ],
+      "before_count": 24,
+      "after_count": 24,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "5f1380062cd1807c82f4f022707731c82e52d62814b6543ef8a19ac0ab23029d",
+      "after_sha256": "5f1380062cd1807c82f4f022707731c82e52d62814b6543ef8a19ac0ab23029d",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-26",
+      "origin_original_psd": [
+        6555,
+        18685
+      ],
+      "before_count": 25,
+      "after_count": 25,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "cfc8c3d85b0758b5d95d8dff76613565584c9e9dd94d08f54d4fbff0354f5be3",
+      "after_sha256": "cfc8c3d85b0758b5d95d8dff76613565584c9e9dd94d08f54d4fbff0354f5be3",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-27",
+      "origin_original_psd": [
+        5259,
+        23217
+      ],
+      "before_count": 26,
+      "after_count": 26,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "42c294ebbd04b69257ce743eb8f69bda0d2c3e901c3742065b5bf9d63023707e",
+      "after_sha256": "42c294ebbd04b69257ce743eb8f69bda0d2c3e901c3742065b5bf9d63023707e",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            788.0,
+            682.0
+          ],
+          "after_original_psd": [
+            6047.0,
+            23899.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 25,
+          "loop_nodes_after_event": 26
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 12,
+          "before_piece": null,
+          "after_piece": [
+            788.0,
+            682.0
+          ],
+          "after_original_psd": [
+            6047.0,
+            23899.0
+          ],
+          "distance_to_gap_fill_piece_px": null,
+          "loop_nodes_before_event": 25,
+          "loop_nodes_after_event": 26
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片1-28",
+      "origin_original_psd": [
+        4995,
+        23930
+      ],
+      "before_count": 4,
+      "after_count": 4,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "c7d3e7ce8f300f4e753410687c694cad8affa9a8258beb339b56cceec599ae89",
+      "after_sha256": "c7d3e7ce8f300f4e753410687c694cad8affa9a8258beb339b56cceec599ae89",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    }
+  ]
+}

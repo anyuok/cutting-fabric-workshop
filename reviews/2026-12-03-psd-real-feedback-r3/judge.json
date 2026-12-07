@@ -1,0 +1,22 @@
+{
+  "reviewer": "independent-judge",
+  "review": "PSD real feedback r3",
+  "decision": "PASS",
+  "open_blockers": [],
+  "p0": [],
+  "p1": [],
+  "checks": {
+    "proposer_scope_and_diff": "pass",
+    "critic_independent_review": "PASS",
+    "8831_5xl_notches": "pass_by_reported_7_7_regression",
+    "8831_xs_real_tips": "pass_by_reported_7_7_regression",
+    "8010_4xl_no_uniform_erosion": "pass_by_diff_and_reported_evidence",
+    "explicit_protected_tips": "pass",
+    "reported_psd_gate": "57/57",
+    "reported_real_feedback_regression": "7/7"
+  },
+  "limitations": [
+    "Judge environment could not rerun cv2-dependent tests; evidence was cross-checked from proposer artifacts and Critic report.",
+    "Photoshop manual regression P-09 remains pending user confirmation."
+  ]
+}

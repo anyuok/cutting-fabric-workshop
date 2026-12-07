@@ -1,0 +1,127 @@
+{
+  "reviewId": "2026-12-07-anchor-tangle-closeout",
+  "role": "critic",
+  "identity": "anchor-tangle-closeout-independent-critic",
+  "target": {
+    "scope": "Q32 Stage A/B 守卫撤回、Stage A0 等价性、B-03/B-04、5XL 缺口回归、4XL 判据 7、Q33 两道最近锚点门槛及四处来源复核、Q37 三分支与同锐角归因复核、28 片原始锐角覆盖",
+    "curveFitSha256": "47621ea3cc32bc9bf03ea450e03af62ff4efff59ed434a7986793ed85825a01b",
+    "beforeGuardCurveFitSha256": "8b84eb12f812efbcfb42e82fdcf3ecca4a5baa50154ccc65a707b41bb1c02144"
+  },
+  "dimensions": [
+    {
+      "dimension": "正确性",
+      "evidence": "对照撤回前实现和当前 curve_fit.py 的完整 diff，核对 Stage A/B 插点、Stage A0 snap 门控、Stage C 调用、空路径、无像素、无轮廓、无角点和内轮廓早退。5XL 的 c1–c5 通过，Q37 下 4XL 冻结对照的唯一超 2.5 piece px 锚点符合分支 2，见 C-01。"
+    },
+    {
+      "dimension": "数据与租户",
+      "evidence": "本轮生产 diff 仅在 reinforce_corner_anchors 函数体。填充、距离图和缓存通过调用局部数组与闭包持有，无数据库、共享缓存、租户或用户键变化。"
+    },
+    {
+      "dimension": "并发与一致性",
+      "evidence": "核对本轮移到路径循环外的计算仍只在当前调用内共享，且每条路径只读取距离图。无新共享状态、持久写入、网络重试或幂等调用。"
+    },
+    {
+      "dimension": "契约",
+      "evidence": "函数签名、坐标帧、返回节点形状与出入口未改。Q33 按基准到最终单向计算最近距离，2.5 piece px 用于无邻锚计数，另对每片独立应用最大 1.5 doc px；真 snap 和新增角锚归因继续单独核对。实际 28 片的基准与最终均为单闭环，独立整片重算与验收脚本一致。 Q37 保留基准锚点到最终锚点的每片 doc 硬门，并仅在入口路径相同、同一锐角的 Stage A 写入可归因且候选距离不增加、该实际锐角到最终锚点不超过 1.5 doc px 时接受分支 2。 新增每片 _sharp_corners 原始候选到最终锚点的独立硬门，同样采用 1.5 doc px；该门禁与分支 2(c) 的单处锐角证明、冻结锚点门禁独立。"
+    },
+    {
+      "dimension": "安全",
+      "evidence": "生产变更不新增鉴权入口、日志、外部调用或文件读写。读取 PSD、输出放大图及证据属于检查；夹具可移植性见 C-03。"
+    },
+    {
+      "dimension": "兼容性",
+      "evidence": "核对两个 stage-a0-rollback 报告的代码 SHA、4XL 28/28 与 5XL 10/10 撤回前后逐点同值、Stage A0 事件 2→2 与 4→4。回归中 test_pattern_notches 失败在基线模块原位替换的只读复跑中同样出现，25 例唯一失败为 tests.test_pattern_notches.NotchTests.test_isolated_rectangular_edge_bite_is_bridged。"
+    },
+    {
+      "dimension": "可测试性",
+      "evidence": "独立复跑 B-04 普通 4/4 测试并核对两个定向变异均在预期断言失败。核对 regression.json 七套退出 0 以及真实缺口用例实际执行，用缺夹具环境复跑验证 skip。用内存夹具验证 4XL 审计的 Stage B 归因。 同一个 Stage B 直边中继夹具在更新前误通过，更新后被正确拒绝。 Q33 独立以不落盘方式复跑验收和溯源，均与证据相等。内存边界夹具覆盖 2.5 piece px 恰好通过、略超计入 unexplained，以及 doc 门禁单独失败。 Q37 只读复跑溯源、判据 7 和 11 个分支探针，与落盘证据完全一致。内存反例证实即使分支 2 三项通过，独立 doc 硬门仍能否决。 独立以最终文档坐标重算 28 片 120 个原始锐角，验证同一裁片一个越限和一个合格的样本分别得到 false 与 true。"
+    }
+  ],
+  "findings": [
+    {
+      "id": "B-03-1",
+      "ruleId": "dead-guard-and-corner-mask",
+      "severity": "P2",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 1198,
+      "claim": "B-03 ① 的重复无角点分支已删除，唯一可达的无角点早退仍运行 Stage C。",
+      "evidence": "curve_fit.py L1198–1202 的唯一 if not corners 直接调用 _untangle_paths；L1221 构造 corners_snap 后直接声明采样函数。stage-a0-rollback-4XL.json L89–93 与 stage-a0-rollback-5XL.json L269–273 的 early_exit 均记录 8 个轮廓点、0 个锐角、Stage C only 调用 1 次。",
+      "status": "fixed",
+      "verifiedBy": "anchor-tangle-closeout-independent-critic"
+    },
+    {
+      "id": "B-03-2",
+      "ruleId": "dead-guard-and-corner-mask",
+      "severity": "P2",
+      "file": "src/plugin-service/app/curve_fit.py",
+      "line": 1233,
+      "claim": "Stage A/B 继续使用包含凹角和缺口嘴部的 corner_mask，存在贴近填充区增加锚点的风险，Q32 人工接受该残余风险。",
+      "evidence": "curve_fit.py L1233–1236 由完整 corners 生成 mask，L1360、L1430 消费；near_notch_mouth 的生产调用位于 Stage A0 L1301。两份 stage-a0-rollback 证据的 Stage A 嘴部近邻事件撤回前后相同，4XL 2 处、5XL 7 处。第一版 corners_snap mask 改变 5XL U 底局部锚点，2026-12-07-corner-mask-trial-5XL-u-bottom.json 的 current/filtered 显示 3→4 且原 Stage B 两处插点消失。第二版填充距离守卫导致共享长弦用例锚点 15→4，stop-regression-corners.json 记录基准通过、候选失败，mouth-guard-4XL.json 仅 27/28 保持一致。第三版由 Q32 拒绝，未进入实测。已发布 5XL 的用户只读证据为填充内锚点 0、折线采样 250、深度约 1–2px、无可见侵入；2026-12-07-notch-crossing-invariant.json 的 archived_export 同为锚点 0、折线采样 250、实际曲线采样 346、最大 2.0px。 已发布汇总亦见本轮 notch-invariant-summary.json 的 archived_export。",
+      "status": "accepted_risk",
+      "approvedBy": "项目用户（Q32 书面裁决）",
+      "approvalEvidence": "Q32 用户原话：不批准。不加第三版嘴部守卫。B-03 ② 关闭为 accepted_risk。改为：撤回 Stage A/B 守卫 + 新增不变式回归测试。",
+      "mitigation": "保留原 Stage A/B 与原有 Stage A0 防嘴部 snap，运行 test_notch_crossing_with_and_without_stage_c 和判据 4。真实 5XL 最终及禁用 Stage C 两次各 10 个轮廓裁片，填充内锚点 0、折线采样 250、实际曲线采样 347、最大 2.0px。禁用 Stage C 调用 10 次。",
+      "rollbackPlan": "缺口不变式触发时暂停发布，回退引发回归的后续变更至本轮逐点对照确认的 Stage A/B 行为，重新核对 5XL 不变式和 4XL 逐片证据；新的 Stage A/B 规则单独提交人工裁决。"
+    },
+    {
+      "id": "B-04",
+      "ruleId": "guard-test-coverage",
+      "severity": "P3",
+      "file": "src/plugin-service/tests/test_anchor_untangle.py",
+      "line": 84,
+      "claim": "B-04 的替换弦拒绝和批量回退均有决定性测试。",
+      "evidence": "test_replacement_chord_vetoes_deletion_despite_equal_local_max 的局部最大值同为 5，替换弦的距离 3 超过两条原弦的 1；mutants.json 中取消弦 veto 后第 99 行失败。test_batch_that_worsens_neighbourhood_falls_back_to_first_candidate 证明联合试删变差、单独试删允许，并断言失败后的 first-only 重查。删去批量复核的变异在第 133 行失败。独立运行 python -B -m unittest -v tests.test_anchor_untangle，4 例通过。",
+      "status": "fixed",
+      "verifiedBy": "anchor-tangle-closeout-independent-critic"
+    },
+    {
+      "id": "C-01",
+      "ruleId": "fourxl-criterion-7-frozen-baseline",
+      "severity": "P1",
+      "file": "reviews/2026-12-07-anchor-tangle-closeout/fourxl-criterion-7.json",
+      "line": 541,
+      "claim": "Q37 的 4XL 判据 7 已满足。后片1-16 实测 6.0 piece px，由同一实际锐角的两次 Stage A 插点产生，三项复核均通过分支 2。",
+      "evidence": "后片1-16 冻结 [3116,388] 到最近最终 [3110,388] 为 6.0 piece px / 0.94988845 doc px，超出分支 1 的 2.5 piece px。仅按 Q37 用户批准的分支 2 验证。两版进入 reinforce 的 51 颗锚点路径逐点完全相同。两次 Stage A 写入共享弦 [3144,390]→[2784,385.26315]，旧候选 [3143,389] 与新候选 [3108,388] 各自唯一最近的实际锐角均为 [3143,389]，落点到各自候选从 27.01851217 降至 2.0 piece px。该实际锐角到最终既有锚点 [3144,390] 为 0.22391334 doc px。独立每片冻结锚点到最终邻锚的 doc 门禁最大 0.94988845 doc px，28/28 片均在 1.5 doc px 内。每片原始锐角覆盖作为独立硬门，直接测量全部 120 个 _sharp_corners 坐标到最终锚点，最大 0.31662948 doc px，28/28 片全部通过（fourxl-criterion-7.json L12–14）。另三处后片1-5（既有邻锚 1.4142 piece px）、后片1-17（真 snap 2.0337 piece px）、后片1-18（真 snap 1.6527 piece px）走分支 1。fourxl-q37-provenance.json L401–454、fourxl-criterion-7.json L541–566 与 L4974–4976 记录证据，分支 1/2/3 的非零位移计数为 3/1/0，unexplained_count=0。acceptance.json 的 c7 与总验收为 true。",
+      "repro": "仅用冻结与当前 trace 在内存复跑 verify_q37_provenance.measure()、verify_closeout_fourxl.audit() 和 check_q37_branches.py，将写入目标替换为内存对象。三份产出与落盘证据逐项相等，11 个探针全部通过。另行按横纵比例重算实际锐角覆盖，并用分支 2 成立但每片旧 doc 硬门失败的内存样本确认二者独立。 分轴将原始锐角换算到最终文档坐标，独立复算 28 片 120 个点，最大 0.31662948 doc px。",
+      "status": "fixed",
+      "verifiedBy": "anchor-tangle-closeout-independent-critic"
+    },
+    {
+      "id": "C-02",
+      "ruleId": "fourxl-criterion-7-relay-is-not-corner",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/verify_closeout_fourxl.py",
+      "line": 92,
+      "claim": "审计旧版把 Stage B 直边中继归为角落落锚，可让超出判据 7 的变化误通过。",
+      "evidence": "旧版 L91–117 接受 stage B 后直接登记 corner_anchor_added。生产 curve_fit.py L1416–1441 只要求抬升附近的外凸受角点邻域约束，目标是边界中继。stop-regression-corners.json 记录 Stage B 可落在 [100,40]。内存复现六节点矩形在 x=20 边插入 [20,15]、标记 stage B，审计旧版返回 pass=True、corner_anchor_added、unexplained=[]。 更新后的审计只将 snap、A 事件用于最终差异归因；同一夹具独立复跑返回 pass=False、added_at_corners=[]、unattributed_new_or_moved_knot 1 处。真实 4XL 的 26 处 Stage A 保留，两处冻结缺失继续失败。 Q33 复跑同一内存夹具，未归因的 Stage B 中继单列于 other_gate_violations，unexplained 为 0 且 pass=false。",
+      "repro": "调用 _measure_piece，比对六节点闭合矩形 (0,0),(0,10),(0,20),(20,20),(20,10),(20,0) 与沿直边新增 Stage B [20,15] 的七节点结果。不落盘、无 PSD。",
+      "suggestion": "要求判据 7 的新增角锚有 Stage A 角袋证据，将单纯的 Stage B 中继记为未解释差异。",
+      "status": "fixed",
+      "verifiedBy": "anchor-tangle-closeout-independent-critic"
+    },
+    {
+      "id": "C-03",
+      "ruleId": "notch-invariant-fixture-portability",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_notch_crossing_invariant.py",
+      "line": 147,
+      "claim": "缺口不变式依赖工作区外的 5XL 源文件和忽略目录的 PSD 存档。在缺夹具的环境，普通 unittest 会跳过整条新增测试并退出 0。",
+      "evidence": "test_notch_crossing_invariant.py L15–23 使用工作区外生产路径及 output/tests/artifacts 下未跟踪的 PSD，L147 对整类使用 skipUnless。独立以 PSD_NOTCH_SOURCE 指向不存在的本地 PSD 执行 python -B -m unittest -v tests.test_notch_crossing_invariant，退出 0 且输出 OK (skipped=1)。本轮 regression.json 同一测试实际执行并通过，正式 harness 拒绝 skip。",
+      "repro": "在未配置真实 5XL 两份 PSD 的环境执行 python -B -m unittest -v tests.test_notch_crossing_invariant。",
+      "suggestion": "为标准回归入口补充可复现的最小合成夹具，或者为受控回归环境登记并解析真实夹具，可继续保留本机真实 5XL 验收。",
+      "status": "open"
+    },
+    {
+      "id": "C-04",
+      "ruleId": "fourxl-q37-ambiguous-sharp-apex",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/verify_closeout_fourxl.py",
+      "line": 70,
+      "claim": "Q37 同锐角归因曾由等距候选的列表顺序决定，更新后只接受两版可唯一定位的同一锐角。",
+      "evidence": "旧版用 argmin。内存夹具的旧候选 [8,0] 与旧版两个实际锐角 [6,0]、[10,0] 等距，当前候选 [10,0] 仅对应 [10,0]。保持坐标不变并颠倒原列表，旧版分别返回分支 2/3。更新后 L70–78 使用距离并列判断，L99–103 两边各自要求唯一。同一几何的两个排列探针在 check_q37_branches.py L44–51 均进入分支 3。独立不落盘复跑脚本的 11 个用例全部通过，Q37 现有后片1-16 两侧最近锐角均唯一。",
+      "repro": "将基准候选设为 [8,0]，基准锐角分别排列为 [[10,0],[6,0]] 和 [[6,0],[10,0]]；保持相同最终候选 [10,0] 和足够锐角覆盖。两次均必须为分支 3。",
+      "status": "fixed",
+      "verifiedBy": "anchor-tangle-closeout-independent-critic"
+    }
+  ]
+}

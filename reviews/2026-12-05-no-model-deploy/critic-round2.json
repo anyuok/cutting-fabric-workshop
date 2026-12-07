@@ -1,0 +1,86 @@
+{
+ "reviewId": "2026-12-05-no-model-deploy",
+ "role": "critic",
+ "identity": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）",
+ "target": {
+  "scope": "no-model-deploy 修复复核（F1/F2/F3 三项，round1 结论 NEEDS-FIX）；不重开已 close 维度，除非修复本身引入新问题"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "ruleId": "CHECKLIST.4.1-entry-blocked",
+   "severity": "P1",
+   "file": "src/plugin-web/app/workbench.js",
+   "line": 11,
+   "claim": "训练/样本库入口经程序化 click 绕过 hidden（round1 finding）",
+   "evidence": "修复后实读 workbench.js L1-47：L11/L12 openSamples/moreTools handler 已改为 status('当前部署未包含模型，样本库与训练入口已临时屏蔽')，不再含 $('sampleLibrary').click() / advanced.showModal()。全仓正则搜索：.showModal() 仅剩 semantic_selection.js:54/99（SAM 精修，不在范围）；sampleLibrary').click() 仅剩 workbench.js:26 sampleShortcut——该按钮被 prepend 进 learningControls（workbench.js:25 放入 advanced 对话框内），而全仓确认 advanced.showModal 与任何 advanced.open=true 赋值均不存在（workbench.js:44/45 仅 close 响应），advanced 对话框无任何可达打开路径，sampleShortcut 是不可达死代码。index.html 无 inline onclick/showModal/.click()（count=0）。learning.js:34 / training.js:24 onclick 均需点击 advanced 内部按钮——不可达。清单 §9（L155-196）自述已改写一致；help.html L2 已同步「已临时屏蔽（点击相关入口会给出提示）」",
+   "repro": "浏览器复验（主会话执行，退出码 0）：点击「样本」「训练」→ status 提示、advancedDialog.open=false、sampleDialog.open=false",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F2",
+   "ruleId": "VERIFY.testable-behavior",
+   "severity": "P2",
+   "file": "src/plugin-service/tests/test_foreground.py",
+   "line": 28,
+   "claim": "degraded 分支无自动化测试（round1 finding）",
+   "evidence": "修复后实读 test_foreground.py L28-37：test_foreground_degrades_without_model 用白色 RGB PNG（无 alpha → alpha is None 命中降级分支），断言 200/mode='degraded'/source_alpha=False/np.asarray(mask).min()==255（全 255）；remove_background patch 为 AssertionError 证实不调模型。server.py L60-64 foreground_model_ready 为模块级函数、L281 裸名调用 → patch 目标匹配；L281-285 返回值与断言一一对应。两 patch 各自在 with 块内逐用例隔离，无误伤",
+   "repro": "py -3 -m unittest tests.test_foreground tests.test_flat_pattern tests.test_selection_pipeline tests.test_smart → 21 tests OK（主会话执行，退出码 0；本轮 Critic 未复跑，静态核对与代码一致）",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F3",
+   "ruleId": "CHECKLIST.4.1-no-400-500",
+   "severity": "P2",
+   "file": "src/plugin-web/app/joint_selection.js",
+   "line": 21,
+   "claim": "联合识别开关可手动开启并点出 400 英文 ONNX 错误（round1 finding）",
+   "evidence": "修复后实读 joint_selection.js L21：拦截逻辑在 seamAssistButton.onclick 内、busy 检查之后、toggle 之前，命中即 jointMessage('当前部署未包含模型，联合识别保持关闭') 并 return——不发任何请求。信号源稳定性：全仓 wholeGarment 共 6 处（workbench.js:9/45、smart_stroke.js:9、seam_cut.js:219、joint_selection.js:21、index.html:3），index.html:3 为静态 hidden，无 JS 对 wholeGarment.hidden 赋值——恢复部署（删 hidden 属性）后信号自动失效。jointMessage（L8-11）仅操作 DOM，无图状态点击安全。Q28 边界：提示为前端 jointMessage+status()，未触碰后端错误文案",
+   "repro": "浏览器复验（主会话执行，退出码 0）：点击开关 → 提示、按钮保持「关」、无网络请求",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F4",
+   "ruleId": "BRIEF.Q25-scope",
+   "severity": "P3",
+   "file": "src/plugin-service/app/smart.py",
+   "line": 7,
+   "claim": "条件导入不覆盖「包存在但损坏」（DLL 损坏仍启动期 ImportError）",
+   "evidence": "静态确认：find_spec 成功后顶层 import 无 try 保护。超 Q25（缺包/缺权重两情形）授权范围",
+   "status": "rejected",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）",
+   "suggestion": "登记遗留风险（清单 §9 已知限制），不修复"
+  },
+  {
+   "id": "F5",
+   "ruleId": "EVIDENCE.baseline-rerun",
+   "severity": "P3",
+   "file": "src/plugin-service/tests/test_pattern_notches.py",
+   "line": 89,
+   "claim": "「HEAD 既有失败」声明需基线复跑固化",
+   "evidence": "主会话已固化 git stash 基线复跑输出（BASELINE-EXIT 含 FAILED failures=1，HEAD=6cab598 无改动同样失败）；Critic 静态确认该测试属禁改算法域且与本次 diff 模块无静态依赖",
+   "status": "rejected",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  }
+ ],
+ "newFindingsNote": "无新增 findings（含三项修复引入面检查）：workbench.js:26 sampleShortcut 不可达死代码属既有结构且已在清单 §9 L173 登记，非修复引入；moreTools 显示「训练」文案但点击只出提示属「屏蔽+提示」设计本身；F3 的 ?. 可选链在 wholeGarment 被整体移除（而非删 hidden）的恢复方式下会误判——按清单 §7/L138 声明路径恢复无此问题，仅备注不立案。",
+ "verdict": "APPROVED —— F1/F2/F3 三项修复均经代码与文档逐行核实成立，未发现修复引入的新缺陷，遗留项（F4/F5 及已知限制）已在清单 §9 登记。",
+ "report": [
+  "### 复核范围",
+  "仅复核三项修复（F1/F2/F3），不重开已 close 的维度，除非修复本身引入新问题。",
+  "### F1 → fixed-confirmed",
+  "实读 workbench.js 全文 L1-47 + 全仓正则搜索 + index.html/learning.js/training.js/help.html 核对 + 清单 §9 一致性（明细见 findings[0].evidence）。",
+  "### F2 → fixed-confirmed",
+  "实读 test_foreground.py L28-37 与 server.py L60-64/L281-285，断言与实现一一对应；本轮未实际重跑单测（proposer 声明 21 tests OK，静态核对一致）。",
+  "### F3 → fixed-confirmed",
+  "实读 joint_selection.js L21 + 全仓 wholeGarment 6 处核对信号源稳定性 + jointMessage 安全性 + Q28 边界（明细见 findings[2].evidence）。",
+  "### 新 Findings",
+  "无（见 newFindingsNote）。",
+  "### 最终结论",
+  "APPROVED（见 verdict）。"
+ ],
+ "self_sha256": "033bd9e67568851f5efd5a470af49c9d63112949b37a69fcebf82322f2cbe31a"
+}

@@ -1,0 +1,72 @@
+{
+  "reviewId": "2026-12-07-anchor-tangle-closeout",
+  "role": "judge",
+  "identity": "anchor-tangle-closeout-independent-judge",
+  "target": {
+    "scope": "Q37 三分支、两道独立文档距离门禁与 Q32 收口",
+    "curveFitSha256": "47621ea3cc32bc9bf03ea450e03af62ff4efff59ed434a7986793ed85825a01b"
+  },
+  "findings": [],
+  "verdict": "PASS",
+  "blockingFindings": [],
+  "closedFindings": [
+    {
+      "id": "C-01",
+      "severity": "P1",
+      "status": "fixed",
+      "criterion": 7,
+      "reason": "后片1-16 冻结锚点 [3116, 388] 到最近最终锚点 [3110, 388] 实测 6.0 piece px。Q37 用户批准的同拐角重新落锚分支三项均通过。两版进入 reinforce 的 51 颗锚点逐点相同。两次 Stage A 插点共用同一弦且唯一关联实际锐角 [3143, 389]，候选距离从 27.0185 降至 2.0 piece px。实际锐角距最近最终锚点 0.22391334 doc px。另三处非零位移通过 2.5 piece px 匹配门槛，分支 1/2/3 分别为 3/1/0。判据 7 与整体验收均通过。",
+      "evidence": [
+        "critic.json:78",
+        "fourxl-criterion-7.json:541",
+        "fourxl-criterion-7.json:972",
+        "fourxl-q37-provenance.json:401",
+        "acceptance.json:5522"
+      ]
+    },
+    {
+      "id": "C-04",
+      "severity": "P2",
+      "status": "fixed",
+      "reason": "两版分别要求关联到唯一最近的实际锐角。等距锐角按两种排列复跑均进入分支 3。",
+      "evidence": ["critic.json:115", "fourxl-q37-branch-probe.json"]
+    }
+  ],
+  "otherOpenFindings": [
+    {
+      "id": "C-03",
+      "severity": "P2",
+      "status": "open",
+      "reason": "普通 unittest 在缺少真实 5XL PSD 夹具时跳过测试。本轮正式回归实际执行并通过。",
+      "evidence": ["critic.json:103", "regression.json:91"]
+    }
+  ],
+  "verifiedResults": [
+    {
+      "result": "全部 28 片通过 1.5 doc px 的两道独立覆盖门槛。冻结基准锚点至最近最终锚点的最大距离为 0.94988845 doc px，120 个实际锐角至最近最终锚点的最大距离为 0.31662948 doc px。11 组分支与边界探针均符合预期。",
+      "evidence": ["critic.json:84", "fourxl-criterion-7.json:9", "fourxl-q37-branch-probe.json"]
+    },
+    {
+      "result": "5XL 判据 1–5 通过。缺口不变式在最终实现以及禁用 Stage C 时覆盖各 10 个轮廓裁片，填充区内锚点均为 0、折线采样点 250、实际曲线采样点 347，最大深度均为 2.0 px。",
+      "evidence": ["acceptance.json", "notch-invariant-summary.json", "regression.json:91"]
+    },
+    {
+      "result": "Stage A0 撤回前后对照为 4XL 28/28、5XL 10/10 逐点一致，snap 事件数为 2→2 和 4→4。",
+      "evidence": ["stage-a0-rollback-4XL.json:5", "stage-a0-rollback-5XL.json:5", "critic.json:33"]
+    },
+    {
+      "result": "B-03-1、B-04、C-02 已由 Critic 复核为 fixed。B-03-2 的 accepted_risk 依据为 Q32 书面裁决。",
+      "evidence": ["critic.json", "proposer.json", "mutants.json"]
+    },
+    {
+      "result": "七套回归退出 0。test_pattern_notches 退出 1，Critic 的基线复跑记录同一用例失败。",
+      "evidence": ["regression.json", "critic.json:33"]
+    }
+  ],
+  "gateEvidence": {
+    "schemaExitCode": 0,
+    "gateExitCode": 0,
+    "wrapperExitCode": 0,
+    "evidence": ["gate.json", "report.md"]
+  }
+}

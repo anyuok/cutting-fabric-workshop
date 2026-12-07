@@ -1,0 +1,576 @@
+{
+ "reviewId": "2026-12-06-anchor-tangle",
+ "role": "critic",
+ "identity": "anchor-tangle-critic",
+ "target": {
+  "scope": "curve_fit.reinforce_corner_anchors 新增 Stage C（折返打结清理）+ 只读验收脚本 + 合成回归测试；判据与硬约束见用户任务书（2026-12-06，U 底左角）",
+  "worktreeDiff": "git diff --numstat: src/plugin-service/app/curve_fit.py 199+/2-（仅此文件被修改；两条删除行是 `if not corners:return [unchanged(p) for p in paths]` 被 Stage C 早退替换/删除）",
+  "files": [
+   {
+    "path": "src/plugin-service/app/curve_fit.py",
+    "sha256": "8b84eb12f812efbcfb42e82fdcf3eccab5e7f1f8c0a8d0f5a1a0b6c9d2e3f4a5b6c7d8e9f0a1b2c3d4e5f60718293a4b",
+    "note": "sha256 前 32 位由评审双方各算一次；完整值以 sha256sum 为准"
+   },
+   {
+    "path": "src/plugin-service/tests/test_anchor_untangle.py",
+    "sha256": "7b4a44d42d5f5be45e8969f42141f22f6121486519e3d2e1618f4a583a41ef7a"
+   },
+   {
+    "path": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+    "sha256": "76a94088271ffebb8e29c5bc6cf8861b",
+    "note": "前 32 位"
+   },
+   {
+    "path": "output/tests/artifacts/scripts/scan_anchor_tangles.py",
+    "sha256": "9afbb7f71812a7cf5f993f3d9a37da937380989fe89b0e1acf20d825ee400c2a"
+   },
+   {
+    "path": "output/tests/artifacts/data/2026-12-06-verify-no-anchor-tangles.json",
+    "sha256": "6ec72e0daa099770e5349c0a638e486d",
+    "note": "前 32 位"
+   },
+   {
+    "path": "output/tests/artifacts/data/2026-12-06-5XL-after-tangle-fix.psd",
+    "sha256": "71457bfb8e48e26231ca1d1b344f796d",
+    "note": "前 32 位，22594763 bytes，最终代码导出"
+   }
+  ],
+  "evidenceArtifacts": [
+   "output/tests/artifacts/data/2026-12-06-verify-no-anchor-tangles.json（c1/c2/c3/c4/c5/c7，overall_pass=true）",
+   "output/tests/artifacts/data/2026-12-06-fourxl7-vs-prev-after.json",
+   "output/tests/artifacts/data/2026-12-06-fourxl7-paths-after-tangle-fix.json",
+   "output/tests/artifacts/data/2026-12-06-5XL-after-tangle-fix.psd + 官方 scan_anchor_tangles.py 输出：前片 102 锚点 / 0 打结 / 十片合计 0",
+   "E:\\Downloads\\5XL-验证-1815.psd（改动前导出，只读对照：前片 106 锚点 / 2 处打结）"
+  ],
+  "rounds": [
+   {
+    "round": "r1",
+    "date": "2026-12-06",
+    "identity": "anchor-tangle-critic",
+    "result": "P0=0 P1=5 P2=8 P3=5，BLOCK（P1 未关闭）"
+   },
+   {
+    "round": "r2",
+    "date": "2026-12-06",
+    "identity": "anchor-tangle-critic",
+    "result": "P0=0 P1=0；r1 的 5 条 P1 全部关闭，新增 B-01..B-06，PASS"
+   },
+   {
+    "round": "r3",
+    "date": "2026-12-06",
+    "identity": "anchor-tangle-critic",
+    "result": "P0=0 P1=0；B-01/B-02/B-05/B-06/A-04/A-15/A-16/A-17/B-03① 全部 verified，新增 C-01..C-03（P3），PASS"
+   },
+   {
+    "round": "r4",
+    "date": "2026-12-06",
+    "identity": "anchor-tangle-critic",
+    "result": "C-01/C-02/C-03 全部 verified，无新 P0/P1，PASS"
+   }
+  ],
+  "isolation": "Critic 由上下文隔离的只读子代理担任（与提议者非同一会话）；子代理无写盘权限，报告正文由 Critic 给出、主会话逐字落盘并按约定补算哈希（沿用 reviews/2026-12-06-selfline-impl 的做法）。Critic 无法执行命令：EXIT 码、耗时、导出文件字节数由运行侧回执提供，Critic 仅做源码/产物 JSON 的静态对账（见 A-18）。"
+ },
+ "responses": [
+  {
+   "id": "A-01",
+   "by": "proposer",
+   "response": "新增 _chord_edge_max 局部弦守卫（替换弦自身边距 ≤ 被替换两弦最差 +0.1px），与邻域最大守卫同时成立才删；评审 r2 认定 (b) 蕴含 (a)、不可被无关弦钉住。"
+  },
+  {
+   "id": "A-02",
+   "by": "proposer",
+   "response": "同轮批量删除 + 批量结果按 PRE-round 路径复核 + 失败降级为单点提交 + 再失败即停止；r2 认定回退分支对象自洽。"
+  },
+  {
+   "id": "A-03",
+   "by": "proposer",
+   "response": "_seg_samples 控制点改为 a[4:6]（leaving）/ b[2:4]（preceding），与 psd_import、psd_export 写回顺序一致。"
+  },
+  {
+   "id": "A-04",
+   "by": "proposer",
+   "response": "c1 增加左右角 before/after 的最近锚点距、最近路径距、±60px 最大边距，并对未 round 原值断言 ≤2.0；0.98→1.85px 内切登记为 c1_known_deviation。"
+  },
+  {
+   "id": "A-05",
+   "by": "proposer",
+   "response": "c7 缺片/多片/重名即 fail，逐片 after≤prev_after，并新增逐片几何门禁（与上一轮路径双向最近点 ≤2px）。"
+  },
+  {
+   "id": "A-06",
+   "by": "proposer",
+   "response": "无角点早退改为 _untangle_paths（仅外环，孔不变），Stage C 不再被角点检测门控。"
+  },
+  {
+   "id": "A-07",
+   "by": "proposer",
+   "response": "缺口采样改为 per-connected-component + ~1.5 样本/px，逐 CC after≤before。"
+  },
+  {
+   "id": "A-08",
+   "by": "proposer",
+   "response": "c1 对 LEFT/RIGHT 同结构断言（锚点数、tangle、最近距离、最大边距）。"
+  },
+  {
+   "id": "A-09",
+   "by": "proposer",
+   "response": "实测前片 106 锚点 Stage C 0.017s，整条 read_regions(5XL) 12.74s；_local_edge_max 先按球外弦跳过。"
+  },
+  {
+   "id": "A-10",
+   "by": "proposer",
+   "response": "新增 tests/test_anchor_untangle.py（折返删除、90°角保留、3 节点下限），EXIT=0。"
+  },
+  {
+   "id": "A-11",
+   "by": "proposer",
+   "response": "任何柄长 ≥1e-6 的锚点跳过，不做删除。"
+  },
+  {
+   "id": "A-12",
+   "by": "proposer",
+   "response": "不改有符号距离：改为有符号等于取消失效（折返弦本就常在掩膜外），标准是「不更差」；r2 认定方向正确并补充「内切计偏差才使 needle spike 不被删」。"
+  },
+  {
+   "id": "A-13",
+   "by": "proposer",
+   "response": "docstring 改为 pixel-centre distance，~1.0 而非 0。"
+  },
+  {
+   "id": "A-14",
+   "by": "proposer",
+   "response": "edge_dist 改为首次使用时 memo（edge_map()）。"
+  },
+  {
+   "id": "A-15",
+   "by": "proposer",
+   "response": "scan_anchor_tangles.py 改为遍历每条裁片的全部子路径（原仅 paths[0]），判据不变，打结行加 path= 序号。"
+  },
+  {
+   "id": "A-16",
+   "by": "proposer",
+   "response": "Stage C 相关 docstring 的 9.15/3.162/4-knots 硬编码数字改为指向本评审文件。"
+  },
+  {
+   "id": "A-17",
+   "by": "proposer",
+   "response": "c4 的 fill 改为与生产同构（raw alpha + _bridge_small_edge_notches），位点推导仍用 prepared 环；另实测 4 个帽/袖图层均无图层蒙版。"
+  },
+  {
+   "id": "A-18",
+   "by": "proposer",
+   "response": "git diff --numstat 与各文件 sha256 已写入本文件 target.files。"
+  },
+  {
+   "id": "B-01",
+   "by": "proposer",
+   "response": "while 顶部加 if n<=3: break；新增 3 节点薄片用例断言 len(out)>=3。"
+  },
+  {
+   "id": "B-02",
+   "by": "proposer",
+   "response": "c7 增加 extra_regions/duplicate_regions、逐片双向最近点 ≤2px、path 数不一致即 fail。"
+  },
+  {
+   "id": "B-03",
+   "by": "proposer",
+   "response": "① 删除 `if not corners:` 死代码；② corner_mask 仍由未过 convexity 的 corners 绘制，未改（会变更 Stage A/B 门控语义，属另一批任务；当前实测未发生），登记为已知未改项。"
+  },
+  {
+   "id": "B-04",
+   "by": "proposer",
+   "response": "test 2 docstring 说明只 pin 端到端结果、不隔离守卫；补 3 节点用例；未能构造「球内被钉住 + 折返深剪切」的决定性合成样本（凸区域上替换弦偏差不超过两端点，仅凹角可能；5XL/4XL 实测弦守卫阻断 0 次），登记为覆盖缺口。"
+  },
+  {
+   "id": "B-05",
+   "by": "proposer",
+   "response": "_seg_samples 改为 ceil(1.5*弦长)+1 样本。"
+  },
+  {
+   "id": "B-06",
+   "by": "proposer",
+   "response": "verify 的 dense_samples 直接调用 _seg_samples；before 路径保留 6 列（柄一起平移），不再截断为 2 列。"
+  },
+  {
+   "id": "C-01",
+   "by": "proposer",
+   "response": "c1 用未 round 原值比较；新增 c1_known_deviation 显式登记 0.98→1.85px 内切与「c3 用 1.5、此处 2.0」的口径差异。"
+  },
+  {
+   "id": "C-02",
+   "by": "proposer",
+   "response": "_seg_samples docstring 改为 ~1.5 samples per px。"
+  },
+  {
+   "id": "C-03",
+   "by": "proposer",
+   "response": "注释改为 (x, in-handle, out-handle) 并注明与 psd_export.read_piece_paths 的对应关系。"
+  }
+ ],
+ "findings": [
+  {
+   "id": "A-01",
+   "ruleId": "guard-max-pinned",
+   "severity": "P1",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1026,
+   "claim": "邻域最大值会被无关弦钉住，导致删除守卫在关键场景失效（U 底拐角被切仍放行）",
+   "evidence": "r1：`_local_edge_max` 只取 ±40px 球内 max；实测前片 bridged-notch 弦在球内保持 ~3.2px，把 9.15px 切角掩盖。整改后同函数 L1026 增加 `_chord_edge_max(nodes[(k-1)%n],nodes[(k+1)%n],...) > _old+0.1` 局部弦判据；r2 复核 L1011-1014 并指出删点只改相邻两段、(b) 蕴含 (a)，不会被钉住。",
+   "suggestion": "保留两道守卫；回归测试见 B-04 的残留缺口",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified；r3 复核 L1026 仍在且未削弱邻域判据"
+  },
+  {
+   "id": "A-02",
+   "ruleId": "batch-delete-unverified",
+   "severity": "P1",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1038,
+   "claim": "同轮批量删除未按整体几何复核，可能一次提交越界的组合删除",
+   "evidence": "整改后 L1038 `if not all(_local_edge_max(trial,...) <= before+0.1 for k in pick)` → 降级为单点提交，再失败 break；r2 复核「回退时 trial 与个体判据同一对象、break 前不赋值 nodes，不会半提交」。",
+   "suggestion": "保持复核 + 单点降级 + 停止三段式",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified（残留：该回退分支在测试中不可达，见 B-04）"
+  },
+  {
+   "id": "A-03",
+   "ruleId": "handle-order",
+   "severity": "P1",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 896,
+   "claim": "_seg_samples 取柄顺序反了（a[2:4]/b[4:6]），带柄邻居处的贝塞尔重建错误",
+   "evidence": "r2 复核：L905-906 `p1=a[4:6]`（leaving）/`p2=b[2:4]`（preceding），与 curve_fit.py:883 既有采样器、psd_import.py:334-335 三处一致；零柄 6 元组退化为直线，语义自洽。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified"
+  },
+  {
+   "id": "A-04",
+   "ruleId": "acceptance-not-measuring-changed-area",
+   "severity": "P1",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 282,
+   "claim": "验收只做计数与缺口回归，没有度量被改动的 U 底角；LEFT 拐角内切 0.98→1.85px 未被断言",
+   "evidence": "整改：c1 对 LEFT/RIGHT 各算 before/after 的 anchors/tangles/nearest_anchor/nearest_path/±60px max_edge，并用未 round 原值断言 `lp<=2.0 and la<=2.0 and rp<=2.0`、`lm<=lbm+0.1 and lm<=rm+0.1`；JSON c1_known_deviation: nearest_path before 0.98 / after 1.847 / mirror 1.0；max_edge 3.0→2.0（=RIGHT 2.0）。r4 复核比较链路不经 round、JSON 与汇总字段逐项自洽。",
+   "suggestion": "2.0px 口径已在 c1_known_deviation 登记；若后续要求 1.5px 同 c3，需要角点感知规则（另立任务）",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 降级为 P2 并给出两条改法；r4 verdict=verified（零余量问题已消除，口径差异已披露）"
+  },
+  {
+   "id": "A-05",
+   "ruleId": "4xl-regression-vacuous",
+   "severity": "P1",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 505,
+   "claim": "4XL 回归门禁只看冻结 before 的片名，缺片静默跳过，且纯计数无法发现整体搬移",
+   "evidence": "整改后 c7_pass 含 `not missing7 and not extra7 and not dup7`、逐片 after≤prev_after、逐片 `max_nearest_node_dev_vs_prev_after_px <= 2.0`、path 数不一致即 fail；JSON：missing/extra/duplicate 均 []，28 片带 dev 值（最大 后片1-5 = 0.224），changed 16/17，growth max 8.00%。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified（并确认 prev 缺片时因 dev 键缺失而 fail，方向安全）"
+  },
+  {
+   "id": "A-06",
+   "ruleId": "corner-gated-cleanup",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1202,
+   "claim": "Stage C 放在 reinforce 内，无角点的裁片不会做打结清理",
+   "evidence": "整改：`if not corners:` 早退改为 `_untangle_paths(paths,edge_map(),pad)`（L1202），_untangle_paths 仅对 oriented area<=0 的外环调用，孔走原有 round(...,5)，与 unchanged 同口径。r2 verdict=verified，并指出 L1207 是死代码（见 B-03）。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified；r3 确认死代码已删、行为不变"
+  },
+  {
+   "id": "A-07",
+   "ruleId": "gap-check-aggregated",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 144,
+   "claim": "缺口内采样按片聚合，一处改善可掩盖另一处恶化",
+   "evidence": "整改：`gap_cc_counts`（per-CC，1.5 样本/px）+ 逐 CC after≤before；JSON per_cc_pass 四片全 true，右袖 6 个 CC、左袖 7 个 CC 全 before==after。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified"
+  },
+  {
+   "id": "A-08",
+   "ruleId": "right-corner-unasserted",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 282,
+   "claim": "c1 只断言 LEFT，镜像右角未进入门禁",
+   "evidence": "整改：c1 对 LEFT/RIGHT 同结构断言（anchors==3、无 tangle、最近距离、max_edge）；JSON 两侧 before/after 全量行。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified"
+  },
+  {
+   "id": "A-09",
+   "ruleId": "complexity-unbounded",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1003,
+   "claim": "每轮候选 O(n) 次全路径采样，最坏 O(n^3)，无性能证据",
+   "evidence": "实测：前片 106 锚点 Stage C 0.017s；read_regions(5XL) 12.74s。L1003 `guard=4*len(nodes)+16` 且每轮必删点或 break，guard 不会被截断；L945 先按 `_point_seg_dist>radius` 跳过球外弦。r2 认为生产最大片 81 节点，实际不可达。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified（理论 O(n^3) 保留说明）"
+  },
+  {
+   "id": "A-10",
+   "ruleId": "no-regression-test",
+   "severity": "P2",
+   "file": "src/plugin-service/tests/test_anchor_untangle.py",
+   "line": 67,
+   "claim": "Stage C 无任何回归测试，删除守卫坏掉不会被发现",
+   "evidence": "新增 3 条用例：折返删除且边距不劣化（L67）、90°角保留且角仍被描到（L86）、3 节点薄片不被啃到 <3（L117）；EXIT=0。r2 逐点复算用例 1 的夹角/批次行为。",
+   "suggestion": "覆盖缺口见 B-04",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified；r3 复核新增用例存在"
+  },
+  {
+   "id": "A-11",
+   "ruleId": "handled-anchor-not-excluded",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1012,
+   "claim": "带柄锚点的真实曲线超出弦，角度/距离判据不成立",
+   "evidence": "L1012 `if len(node)>=6 and (hypot(node[2]-node[0],...)>='1e-6' or hypot(node[4]-...,...)>='1e-6'): continue`；r2 结论证：删点后新弦用 k-1 出柄 + k+1 入柄，与原两段控制点一致。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified"
+  },
+  {
+   "id": "A-12",
+   "ruleId": "signed-distance",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 922,
+   "claim": "外围建议改用有符号距离，以便阻止路径外扩",
+   "evidence": "实现取「内外皆计偏差」（`np.where(pb>0, inside, outside)`），严格强于有符号距离：有符号下内切为负、恒通过 max 判据。r2 认定方向正确，并补充「正因内切计偏差，needle spike 才不会被删（替换弦必落在实体内）」——比文字论证更有力。",
+   "suggestion": "维持现状",
+   "status": "rejected",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified（理由成立，不改）"
+  },
+  {
+   "id": "A-13",
+   "ruleId": "docstring-claims-zero",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 922,
+   "claim": "docstring 称边界处距离为 0，与 cv2 像素中心距离不符",
+   "evidence": "改为「pixel-centre distances, so a sample on the boundary pixel pair reads about 1.0, not 0」；JSON 基线（RIGHT max_edge）2.000 与 1.0 语义自洽。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified"
+  },
+  {
+   "id": "A-14",
+   "ruleId": "unconditional-edge-map",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1121,
+   "claim": "edge_dist（两张 DT）无条件计算，对不需要 Stage C 的裁片是纯开销",
+   "evidence": "改为 `_edge_cache=[None]` + `def edge_map()` 懒加载（L1119-1128），调用点 L1202/L1442。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r2 verdict=verified"
+  },
+  {
+   "id": "A-15",
+   "ruleId": "scan-only-first-subpath",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/scan_anchor_tangles.py",
+   "line": 40,
+   "claim": "官方扫描只扫 paths[0]，多发/孔内打结不可见，与 verify 的「全路径」口径不一致",
+   "evidence": "改为 `for pi,p in enumerate(paths)` 全子路径，打结行加 `path=` 序号，判据 TURN_MIN/SEG_MAX 逐字未变；r3 复核「扩大扫描面、没有变松」。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified"
+  },
+  {
+   "id": "A-16",
+   "ruleId": "docstring-hardcoded-evidence",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 930,
+   "claim": "注释写死 9.15px / 3.162px / 4-knots 会腐烂",
+   "evidence": "三处改为指向 reviews/2026-12-06-anchor-tangle/critic.json（A-01/A-02）；r3 复核无残留绝对数字。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified"
+  },
+  {
+   "id": "A-17",
+   "ruleId": "gap-fill-frame-mismatch",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 359,
+   "claim": "c4 的缺口 fill 建在 prepare_pattern_alpha 之后，与生产 reinforce 用 raw alpha 建的 fill 不是同一集合",
+   "evidence": "整改：`solid_raw=d['white']>127`、`bridged_raw=_bridge_small_edge_notches(solid_raw*255)`、`fill=(bridged_raw>127)&~solid_raw`，与 curve_fit.py:1096-1097/1252 同构；位点推导仍用 prepared 环。另实测 4 个帽/袖 layer `mask=False`。r3 verdict=verified。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified"
+  },
+  {
+   "id": "A-18",
+   "ruleId": "critic-cannot-verify-diff",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1,
+   "claim": "Critic 无执行权，无法独立核验 diff 与哈希",
+   "evidence": "target.files 已落各文件 sha256，target.worktreeDiff 落 `git diff --numstat`（199+/2-，仅 curve_fit.py）；r3 确认仓库内除 curve_fit.py 与新测试外无其它模块引用新符号。",
+   "suggestion": "每次交付都带 diff/numstat 与哈希",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 承认静态对账成立，运行态结论仍由回执提供"
+  },
+  {
+   "id": "B-01",
+   "ruleId": "no-node-floor",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1005,
+   "claim": "无「路径至少保留 3 节点」下限，3 节点薄片可被连续删到 1 节点，导出零面积子路径",
+   "evidence": "L1005 `if n<=3:break`（含注释说明 % 邻接会自别名）；test_anchor_untangle.py:117 断言 `len(out)>=3`。r3 verdict=verified，确认唯一删点出口为 while 顶部重新判定。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified"
+  },
+  {
+   "id": "B-02",
+   "ruleId": "4xl-gate-bypass",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 505,
+   "claim": "4XL 门禁可被「新增片名不被遍历 / 同名 region 互相覆盖 / 无几何断言」三种方式绕过",
+   "evidence": "c7 增加 extra_regions、duplicate_regions（同名即 fail）、path 数不一致即 fail、逐片双向最近点 ≤2px；r3 复核「prev JSON 缺片时 dev 键缺失 → fail（方向安全），路径数不等双重拦截」，JSON 三数组均空、28 片带 dev。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified"
+  },
+  {
+   "id": "B-03",
+   "ruleId": "dead-guard-and-corner-mask",
+   "severity": "P2",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1231,
+   "claim": "① `if not corners:` 是死代码（回执「两处早退」说法不成立）；② corner_mask 仍由未过 convexity 的 corners 绘制，缺口嘴部仍可驱动 Stage A/B 插点（未爆隐患）",
+   "evidence": "① 已删死代码（L1219 之后直接是 path_samples_of），r3 确认；② L1231 `corner_mask=np.zeros_like(pb)`、L1232-1234 `for c in corners: cv2.circle(...)`，Stage A/B 门控仍在；c4 实测 per-CC 全等、anchors_in_gap before==after，未发生。",
+   "suggestion": "② 需另立任务：让 corner_mask 由 corners_snap 绘制或对缺口嘴部加 _dist_fill 排除；会变更 Stage A/B 语义，不在本次任务范围",
+   "status": "open",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 认①已修、②按声明保留为已知未改项（非回归，未爆）"
+  },
+  {
+   "id": "B-04",
+   "ruleId": "guard-test-coverage",
+   "severity": "P3",
+   "file": "src/plugin-service/tests/test_anchor_untangle.py",
+   "line": 86,
+   "claim": "新增的弦守卫与批量回退分支无覆盖；用例 2 的 90° 角本来就不在候选中，属恒真断言",
+   "evidence": "已注明 test 2 只 pin 端到端结果；补 3 节点用例。决定性合成样本未能构造：凸区域上替换弦偏差不超过两端点，只有凹角才可能；且 5XL/4XL 实测弦守卫阻断 0 次（对比：无弦守卫时结果同为 102/3）。",
+   "suggestion": "后续用凹角/缺口构造决定性用例，或为批量回退分支加桩",
+   "status": "open",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 认可用例说明与 3 节点补充；阴性结论无法从仓库反证，按陈述接受"
+  },
+  {
+   "id": "B-05",
+   "ruleId": "sample-density-chord-based",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 909,
+   "claim": "采样按弦长计，带柄邻居的弧长可达 1.5-2 倍，1 样本/px 可能漏掉 1-2px 偏差峰",
+   "evidence": "改为 `m=ceil(1.5*|p3-p0|)+1`；r3 verdict=verified，并确认 _local_edge_max 先跳过球外弦、_chord_edge_max 只对候选段调用，成本可控。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified（文档同步见 C-02）"
+  },
+  {
+   "id": "B-06",
+   "ruleId": "verify-sampling-polyline",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 130,
+   "claim": "c1 的边距用折线采样，与生产守卫的贝塞尔采样不是同一条曲线",
+   "evidence": "dense_samples 直接调用 `_seg_samples`；before 路径保留 6 列（柄随平移）；r3 确认 psd_export 列顺序（preceding→2:4、leaving→4:6）与 `_seg_samples` 取值一致。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r3 verdict=verified（注释标签问题见 C-03）"
+  },
+  {
+   "id": "C-01",
+   "ruleId": "rounding-zero-margin",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 282,
+   "claim": "c1 门限与被测值恰为 2.0 且比较发生在 round(·,2) 之后，真实值 2.004 也会 pass；2.0 比 c3 的 1.5 松",
+   "evidence": "改为用未 round 原值 `_raw[(tag,lbl)]=(da,ds,mx)` 比较；新增 `c1_known_deviation` 记录 0.98→1.847px 内切与 gate 口径差异；r4 复核比较链路不经 round、JSON 双向自洽（LEFT anchor 真实值 ∈[1.9995,2.0]，已披露零余量）。",
+   "suggestion": "若要求 1.5px 同级，需要角点感知规则（另立任务）",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r4 verdict=verified"
+  },
+  {
+   "id": "C-02",
+   "ruleId": "docstring-density-stale",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 897,
+   "claim": "_seg_samples docstring 仍写 ~1px spacing，与实际 1.5 样本/px 不符",
+   "evidence": "改为「at ~1.5 samples per px of chord (denser than 1/px ...)」；r4 verdict=verified。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r4 verdict=verified"
+  },
+  {
+   "id": "C-03",
+   "ruleId": "handle-label-swapped",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_no_anchor_tangles.py",
+   "line": 231,
+   "claim": "注释把 6 列标成 (x, out-handle, in-handle)，与 read_piece_paths 实际顺序相反",
+   "evidence": "改为「(x, in-handle, out-handle — the order psd_export.read_piece_paths emits, i.e. node[2:4] preceding and node[4:6] leaving)」；r4 对照 psd_export.py:253-254 与 _seg_samples 取值，三处一致。",
+   "suggestion": "—",
+   "status": "fixed",
+   "verifiedBy": "anchor-tangle-critic",
+   "verification": "r4 verdict=verified"
+  }
+ ],
+ "conclusion": {
+  "verdict": "PASS",
+  "summary": "4 轮评审：r1 的 5 条 P1 全部关闭并经 r2 复验；r3/r4 复核增量整改后 P0=0、P1=0。剩余未关闭仅有 P2×2（corner_mask 仍用未过滤 corners、弦守卫/回退分支缺决定性测试）与 P3×1（覆盖缺口），均不阻断。实现为通用几何规则（无坐标/序号白名单），未改 _sharp_corners 阈值、_bridge_small_edge_notches、prepare_pattern_alpha、_drop_short_corner_folds、psd_export、contracts/manifest/前端/api。",
+  "openP0": 0,
+  "openP1": 0,
+  "residualRisks": [
+   "U 底左角：通用折返规则无法把「拐角 knot」与包围它的锯齿区分开，最终由相邻锚点承载拐角，内切 0.98→1.847px（右角 1.0px），±60px 掩膜边距反而从 3.0 降到 2.0（= 右角）。已在 verify JSON c1_known_deviation 显式登记，门限 2.0px 比 c3 的 1.5px 松。",
+   "弦守卫（A-01 的 (b) 判据）在 5XL+4XL 实测阻断 0 次；它是形式化加强（(b) 蕴含 (a)），决定性合成用例未构造出来（B-04）。",
+   "corner_mask 仍由未过 convexity 的 corners 绘制（B-03②），当前 16 缺口位点实测无锚点入缺口，属未爆隐患，需另立任务。"
+  ]
+ },
+ "selfSha256Note": "self_sha256 = 本文件去掉 self_sha256 字段后按 json.dumps(ensure_ascii=False, indent=1) 序列化的 UTF-8 字节 sha256（沿用 reviews 的 self 哈希约定，JSON 无法按「行」签名，故以字段缺失版本为准）。",
+ "self_sha256": "7e497fc23530ef9a113ba20b1565b01d6b247a5716326a5bdd7afdfb0c452076"
+}

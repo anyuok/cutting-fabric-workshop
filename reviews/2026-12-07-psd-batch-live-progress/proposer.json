@@ -1,0 +1,19 @@
+{
+  "reviewId": "2026-12-07-psd-batch-live-progress",
+  "role": "proposer",
+  "identity": "psd-batch-design-proposer",
+  "target": {
+    "scope": "PSD 批量离线原型提交后同面板切换、新批次选择与实时进度展示"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "status": "fixed",
+      "response": "按批次与文件标识复用未变化的列表行。Edge 回归令另一行的上传进度变为 50%，待保存行的重试按钮保留原 DOM 元素。"
+    }
+  ],
+  "validation": [
+    "node output/tests/project/check-psd-batch-prototype.cjs：本机 Edge 真鼠标提交不关闭同一个 dialog，新批次即时显示，焦点进入面板标题，上传条自动增长，裁片展示四个离散阶段，保存及失败统计和历史、窄屏流程可用。"
+  ]
+}

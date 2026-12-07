@@ -1,0 +1,8 @@
+[V1c-alpha] EXC TypeError: ChannelData.get_data() missing 2 required positional arguments: 'height' and 'depth'
+[V17-dupnames] {'layer0_first_anchor': [9.999990463256836, 9.999997615814209], 'layer0_expected': [10, 10], 'layer1_first_anchor': [9.999990463256836, 9.999997615814209], 'layer1_expected': [100, 10], 'layer1_correct': False}
+[V18-mem] {'baseline_peak_mb': 534, 'baseline_out_mb': 266.8, 'one_carrier_peak_mb': 3464, 'one_carrier_retained_mb': 272, 'zeros_plus_float32_peak_mb': 3197}
+[V19-blob] {'blob_len': 182, 'multiple_of_26': True, 'record_selectors': [6, 8, 0, 2, 2, 2, 2], 'spec': 'selectors: 0=closed len,1=closed knot linked,2=closed knot unlinked,3=open len,4/5=open knots,6=fill rule,7=clipboard,8=initial fill'}
+[V20-isclosed] {'types': ['PathFillRule', 'InitialFillRule', 'ClosedPath'], 'has_is_closed': [False, False, True]}
+[V21-collide] EXC UnicodeEncodeError: 'charmap' codec can't encode characters in position 8-9: character maps to <undefined>
+[V22-tree] {'tree': [('panel', 'PixelLayer', 'Root'), ('裁片路径', 'Group', 'Root'), ('p0 · 路径', 'PixelLayer', '裁片路径'), ('p1 · 路径', 'PixelLayer', '裁片路径'), ('p2 · 路径', 'PixelLayer', '裁片路径')], 'top_level': ['panel', '裁片路径']}
+[V23-twogroups] {'groups': ['裁片路径', '裁片路径'], 'group_count': 2, 'readback': {'a1': 1, 'a2': 1, 'b1': 1, 'b2': 1}}

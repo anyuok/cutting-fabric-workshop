@@ -1,0 +1,54 @@
+{
+  "reviewId": "2026-12-03-psd-real-feedback-r2",
+  "criticReviewId": "2026-12-03-psd-real-feedback-r2-critic",
+  "role": "judge",
+  "identity": "independent-judge-psd-real-feedback-r2-2026-12-03",
+  "verdict": "PASS",
+  "rationale": [
+    "F-01 P1 已关闭。src/plugin-service/app/psd_import.py:351-369 在采用 merged-nest 的 1px erosion candidate 前比较外轮廓数与孔洞数；拓扑不一致时保留原 target。该守卫位于 read_regions 的 merged-nest inset_edge=True 入口之前，并由窄连接与近边孔洞两项正向回归覆盖。独立复跑 real-feedback 4 项与 bridge 2 项均为 OK。",
+    "F-02 保持 open P2，可作为非阻断测试债接受。现有实现和真实探针支持当前凸尖/凹缺口方向判断正确，但将 _real_tip_apexes 替换为恒返空列表时 45 项测试仍通过，说明凸尖保护正向分支缺少能杀死该 mutant 的自动化护栏。它是未来回归风险，不是当前实现错误，也不是 P0/P1，故不阻断本轮门禁。",
+    "真实对比 JSON 只支持本轮限定目标：8831 保持 10/10 路径且整体中位 Chamfer 3.133→2.901px、右帽 3.100→2.898px；8010 保持 28/28 路径且整体中位 Chamfer 5.316→5.2385px。两者最大 Chamfer 分别 7.291→8.000px、10.691→10.827px，不能据此外推为所有裁片全面改善。",
+    "任务板仍将 P-09 标为待验证，并明确要求本轮独立评审通过后重启服务、由用户再次在 Photoshop 验证。本裁决不把 Photoshop 用户验证记为已完成。"
+  ],
+  "blockingFindings": [],
+  "nonBlockingFindings": [
+    {
+      "id": "F-02",
+      "severity": "P2",
+      "status": "open",
+      "disposition": "accepted_as_non_blocking_test_debt"
+    }
+  ],
+  "adjudications": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "criticStatus": "fixed",
+      "judgeDecision": "closed"
+    },
+    {
+      "id": "F-02",
+      "severity": "P2",
+      "criticStatus": "open",
+      "judgeDecision": "non_blocking_open"
+    }
+  ],
+  "photoshopUserValidation": "pending",
+  "taskStatus": "P-09 remains 待验证",
+  "evidence": [
+    "src/plugin-service/app/psd_import.py:351-369,436-444",
+    "src/plugin-service/app/curve_fit.py:203-233",
+    "output/tests/plugin-service/test_real_feedback_geometry.py:16-60",
+    "reviews/2026-12-03-psd-real-feedback-r2/critic.json findings F-01/F-02",
+    "reviews/2026-12-03-psd-real-feedback-r2/critic.md",
+    "output/tests/artifacts/images/8831-5XL-auto-red-reference-green.json",
+    "output/tests/artifacts/images/8831-5XL-scoped-fix-red-reference-green.json",
+    "output/tests/artifacts/images/8010-XS-auto-red-reference-green.json",
+    "output/tests/artifacts/images/8010-XS-topology-guard-red-reference-green.json",
+    "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe ../../output/tests/plugin-service/test_real_feedback_geometry.py -> Ran 4 tests in 0.080s, OK",
+    "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe ../../output/tests/plugin-service/test_bridged_target_consistency.py -> Ran 2 tests in 0.062s, OK",
+    "node scripts/adversarial-review.mjs --critic reviews/2026-12-03-psd-real-feedback-r2/critic.json -> PASS",
+    "docs/07-计划/插件实现任务板-v0.1.md: 2026-12-03 第八轮，P-09 仍待 Photoshop 用户验证"
+  ],
+  "findings": []
+}

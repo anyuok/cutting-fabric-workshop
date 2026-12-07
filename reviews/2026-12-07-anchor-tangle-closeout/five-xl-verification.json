@@ -1,0 +1,545 @@
+{
+  "frame_size_match": {
+    "贴布-5XL": true,
+    "门襟垫-5XL": true,
+    "门襟外-5XL": true,
+    "门襟里-5XL 拷贝": true,
+    "右帽-5XL": true,
+    "左帽-5XL": true,
+    "右袖-5XL": true,
+    "左袖-5XL": true,
+    "后片-5XL": true,
+    "前片-5XL": true
+  },
+  "c1_ubottom_left_corner": {
+    "LEFT": {
+      "before_anchors_within_60px": 7,
+      "before_tangles_within_60px": [
+        {
+          "path": 0,
+          "idx": 83,
+          "angle_deg": 135.0,
+          "prev_chord_px": 2.0,
+          "next_chord_px": 4.24,
+          "xy": [
+            1567.0,
+            1424.0
+          ]
+        },
+        {
+          "path": 0,
+          "idx": 85,
+          "angle_deg": 179.0,
+          "prev_chord_px": 7.48,
+          "next_chord_px": 5.48,
+          "xy": [
+            1577.5,
+            1426.6
+          ]
+        }
+      ],
+      "before_nearest_anchor_px": 1.41,
+      "before_nearest_path_px": 0.98,
+      "before_max_edge_px_within_60px": 3.0,
+      "after_anchors_within_60px": 3,
+      "after_tangles_within_60px": [],
+      "after_nearest_anchor_px": 2.0,
+      "after_nearest_path_px": 1.85,
+      "after_max_edge_px_within_60px": 2.0
+    },
+    "RIGHT": {
+      "before_anchors_within_60px": 3,
+      "before_tangles_within_60px": [],
+      "before_nearest_anchor_px": 1.0,
+      "before_nearest_path_px": 1.0,
+      "before_max_edge_px_within_60px": 2.0,
+      "after_anchors_within_60px": 3,
+      "after_tangles_within_60px": [],
+      "after_nearest_anchor_px": 1.0,
+      "after_nearest_path_px": 1.0,
+      "after_max_edge_px_within_60px": 2.0
+    }
+  },
+  "c1_known_deviation": {
+    "what": "U-bottom left corner knot deleted together with the fold-back zig-zag; the corner is carried by the neighbouring anchor",
+    "nearest_path_px": {
+      "before": 0.98,
+      "after": 1.847,
+      "mirror_right": 1.0
+    },
+    "nearest_anchor_px": {
+      "before": 1.414,
+      "after": 2.0,
+      "mirror_right": 1.0
+    },
+    "max_edge_px_within_60px": {
+      "before": 3.0,
+      "after": 2.0,
+      "mirror_right": 2.0
+    },
+    "gate": "nearest_path/anchor <= 2.0px (c3 uses 1.5px)",
+    "why_acceptable": "outline envelope (max edge distance) improved from 3.0 to 2.0px, i.e. equal to the mirrored right corner; the 0.9px extra cut does not leave the mirror side's envelope"
+  },
+  "c1_pass": true,
+  "c2_tangles_all_pieces": {
+    "贴布-5XL": {
+      "before": [],
+      "after": []
+    },
+    "门襟垫-5XL": {
+      "before": [],
+      "after": []
+    },
+    "门襟外-5XL": {
+      "before": [],
+      "after": []
+    },
+    "门襟里-5XL 拷贝": {
+      "before": [],
+      "after": []
+    },
+    "右帽-5XL": {
+      "before": [],
+      "after": []
+    },
+    "左帽-5XL": {
+      "before": [],
+      "after": []
+    },
+    "右袖-5XL": {
+      "before": [],
+      "after": []
+    },
+    "左袖-5XL": {
+      "before": [],
+      "after": []
+    },
+    "后片-5XL": {
+      "before": [],
+      "after": []
+    },
+    "前片-5XL": {
+      "before": [
+        {
+          "path": 0,
+          "idx": 83,
+          "angle_deg": 135.0,
+          "prev_chord_px": 2.0,
+          "next_chord_px": 4.24,
+          "xy": [
+            1567.0,
+            1424.0
+          ]
+        },
+        {
+          "path": 0,
+          "idx": 85,
+          "angle_deg": 179.0,
+          "prev_chord_px": 7.48,
+          "next_chord_px": 5.48,
+          "xy": [
+            1577.5,
+            1426.6
+          ]
+        }
+      ],
+      "after": []
+    }
+  },
+  "c2_pass": true,
+  "c3_original_corner_sites": [
+    {
+      "piece": "前片-5XL",
+      "corner_doc": [
+        39.0,
+        4983.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "piece": "前片-5XL",
+      "corner_doc": [
+        3247.0,
+        4983.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "piece": "门襟外-5XL",
+      "corner_doc": [
+        5491.0,
+        5628.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "piece": "门襟里-5XL 拷贝",
+      "corner_doc": [
+        6021.0,
+        5713.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "c3_pass": true,
+  "c4_notch_16_sites": {
+    "sites": [
+      {
+        "piece": "右帽-5XL",
+        "site": 1,
+        "corner_doc": [
+          6136.0,
+          2802.0
+        ],
+        "corner_to_path_before_px": 19.0,
+        "window_max_path_dev_px": 0.0004
+      },
+      {
+        "piece": "右帽-5XL",
+        "site": 2,
+        "corner_doc": [
+          6145.0,
+          2801.0
+        ],
+        "corner_to_path_before_px": 18.3,
+        "window_max_path_dev_px": 0.0004
+      },
+      {
+        "piece": "右帽-5XL",
+        "site": 3,
+        "corner_doc": [
+          5233.0,
+          2893.0
+        ],
+        "corner_to_path_before_px": 17.97,
+        "window_max_path_dev_px": 0.0003
+      },
+      {
+        "piece": "右帽-5XL",
+        "site": 4,
+        "corner_doc": [
+          5222.0,
+          2899.0
+        ],
+        "corner_to_path_before_px": 16.48,
+        "window_max_path_dev_px": 0.0002
+      },
+      {
+        "piece": "左帽-5XL",
+        "site": 1,
+        "corner_doc": [
+          4385.0,
+          2607.0
+        ],
+        "corner_to_path_before_px": 19.36,
+        "window_max_path_dev_px": 0.0004
+      },
+      {
+        "piece": "左帽-5XL",
+        "site": 2,
+        "corner_doc": [
+          3475.0,
+          2508.0
+        ],
+        "corner_to_path_before_px": 18.25,
+        "window_max_path_dev_px": 0.0002
+      },
+      {
+        "piece": "左帽-5XL",
+        "site": 3,
+        "corner_doc": [
+          4377.0,
+          2600.0
+        ],
+        "corner_to_path_before_px": 18.11,
+        "window_max_path_dev_px": 0.0004
+      },
+      {
+        "piece": "左帽-5XL",
+        "site": 4,
+        "corner_doc": [
+          3464.0,
+          2491.0
+        ],
+        "corner_to_path_before_px": 1.63,
+        "window_max_path_dev_px": 0.0002
+      },
+      {
+        "piece": "右袖-5XL",
+        "site": 1,
+        "corner_doc": [
+          5691.0,
+          2549.0
+        ],
+        "corner_to_path_before_px": 19.94,
+        "window_max_path_dev_px": 0.0003
+      },
+      {
+        "piece": "右袖-5XL",
+        "site": 2,
+        "corner_doc": [
+          4400.0,
+          2492.0
+        ],
+        "corner_to_path_before_px": 19.6,
+        "window_max_path_dev_px": 0.0002
+      },
+      {
+        "piece": "右袖-5XL",
+        "site": 3,
+        "corner_doc": [
+          4409.0,
+          2500.0
+        ],
+        "corner_to_path_before_px": 19.48,
+        "window_max_path_dev_px": 0.0002
+      },
+      {
+        "piece": "右袖-5XL",
+        "site": 4,
+        "corner_doc": [
+          5017.0,
+          2778.0
+        ],
+        "corner_to_path_before_px": 19.43,
+        "window_max_path_dev_px": 0.0004
+      },
+      {
+        "piece": "左袖-5XL",
+        "site": 1,
+        "corner_doc": [
+          4230.0,
+          4140.0
+        ],
+        "corner_to_path_before_px": 19.48,
+        "window_max_path_dev_px": 0.0003
+      },
+      {
+        "piece": "左袖-5XL",
+        "site": 2,
+        "corner_doc": [
+          4221.0,
+          4139.0
+        ],
+        "corner_to_path_before_px": 18.29,
+        "window_max_path_dev_px": 0.0003
+      },
+      {
+        "piece": "左袖-5XL",
+        "site": 3,
+        "corner_doc": [
+          4221.0,
+          4121.0
+        ],
+        "corner_to_path_before_px": 1.47,
+        "window_max_path_dev_px": 0.0003
+      },
+      {
+        "piece": "左袖-5XL",
+        "site": 4,
+        "corner_doc": [
+          4230.0,
+          4120.0
+        ],
+        "corner_to_path_before_px": 0.53,
+        "window_max_path_dev_px": 0.0003
+      }
+    ],
+    "anchors_in_gap_before_after": {
+      "右帽-5XL": [
+        0,
+        0
+      ],
+      "左帽-5XL": [
+        0,
+        0
+      ],
+      "右袖-5XL": [
+        0,
+        0
+      ],
+      "左袖-5XL": [
+        0,
+        0
+      ]
+    },
+    "samples_in_gap_per_cc_before_after": {
+      "右帽-5XL": [
+        {
+          "cc": 1,
+          "before": 0,
+          "after": 0
+        },
+        {
+          "cc": 2,
+          "before": 8,
+          "after": 8
+        }
+      ],
+      "左帽-5XL": [
+        {
+          "cc": 1,
+          "before": 3,
+          "after": 3
+        },
+        {
+          "cc": 2,
+          "before": 11,
+          "after": 11
+        }
+      ],
+      "右袖-5XL": [
+        {
+          "cc": 1,
+          "before": 25,
+          "after": 25
+        },
+        {
+          "cc": 2,
+          "before": 13,
+          "after": 13
+        },
+        {
+          "cc": 3,
+          "before": 7,
+          "after": 7
+        },
+        {
+          "cc": 4,
+          "before": 8,
+          "after": 8
+        },
+        {
+          "cc": 5,
+          "before": 1,
+          "after": 1
+        }
+      ],
+      "左袖-5XL": [
+        {
+          "cc": 1,
+          "before": 7,
+          "after": 7
+        },
+        {
+          "cc": 2,
+          "before": 1,
+          "after": 1
+        },
+        {
+          "cc": 3,
+          "before": 2,
+          "after": 2
+        },
+        {
+          "cc": 4,
+          "before": 6,
+          "after": 6
+        },
+        {
+          "cc": 5,
+          "before": 14,
+          "after": 14
+        },
+        {
+          "cc": 6,
+          "before": 2,
+          "after": 2
+        },
+        {
+          "cc": 7,
+          "before": 15,
+          "after": 15
+        }
+      ]
+    },
+    "per_cc_pass": {
+      "右帽-5XL": true,
+      "左帽-5XL": true,
+      "右袖-5XL": true,
+      "左袖-5XL": true
+    }
+  },
+  "c4_pass": true,
+  "c5_anchor_counts": {
+    "贴布-5XL": {
+      "before": 4,
+      "after": 4,
+      "delta": 0
+    },
+    "门襟垫-5XL": {
+      "before": 17,
+      "after": 17,
+      "delta": 0
+    },
+    "门襟外-5XL": {
+      "before": 41,
+      "after": 41,
+      "delta": 0
+    },
+    "门襟里-5XL 拷贝": {
+      "before": 43,
+      "after": 43,
+      "delta": 0
+    },
+    "右帽-5XL": {
+      "before": 39,
+      "after": 39,
+      "delta": 0
+    },
+    "左帽-5XL": {
+      "before": 40,
+      "after": 40,
+      "delta": 0
+    },
+    "右袖-5XL": {
+      "before": 45,
+      "after": 45,
+      "delta": 0
+    },
+    "左袖-5XL": {
+      "before": 46,
+      "after": 46,
+      "delta": 0
+    },
+    "后片-5XL": {
+      "before": 71,
+      "after": 71,
+      "delta": 0
+    },
+    "前片-5XL": {
+      "before": 106,
+      "after": 102,
+      "delta": -4
+    }
+  },
+  "c5_pass": true
+}

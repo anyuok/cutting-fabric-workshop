@@ -1,0 +1,28 @@
+{
+  "reviewId": "2026-12-05-b4c-adjudication",
+  "role": "proposer",
+  "identity": "CodeBuddy 执行会话（实现方，非 Critic）",
+  "target": {
+    "task": "B4-C 判据裁决落地（裁决 1/2/4；裁决 3 XS 冻结项本批不做）",
+    "adjudication": "output/裁决记录-2026-12-05-b4c-angle.md",
+    "deliverables": [
+      "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json（判据 status overlay 修订；A0 冻结文件本体零改动）",
+      "docs/07-计划/插件实现任务板-v0.1.md（Q22 行追加修订记录；新增 Q30；记录段两条 2026-12-05 条目）",
+      "output/tests/artifacts/scripts/verify_b4c_adjudication.py（自测 42 项全过，含冻结 sha256 基准复验与计量数据交叉核对）"
+    ],
+    "verificationEvidence": [
+      "verify_b4c_adjudication.py（修复后）→ ALL CHECKS PASSED，42 项断言（Critic 首轮时为 27 项）：冻结文件 sha256=f8db2aa0… 与 self_sha256=0a221575… 复验不变；三站 angle status 冻结本体仍为原值；amendment 三条修订与冻结阈值逐位一致；U底右不在修订列表；无新造阈值；与 b4c-angle-metrology.json 交叉核对（噪声底 27.1334/43.3467、r1/r2 实测 49.1023/74.0454 及超阈关系、amendment 引用值与实测值一致、三站倍数 2.48×/3.56×/1.18× 复算）；canonical 合并 load_effective_criteria() applied=3、生效 status=diagnostic×3/blocker×1、合并后阈值不变；amendment self_sha256=70c84970…（内容更新后重算）"
+    ],
+    "designDecision": "落地载体选择 overlay amendment 而非直改冻结文件：协议停止条件3「需要修改已冻结产物→停」与指挥者「不改 A0 冻结文件」约束；生效语义=后续判定读取 status 时以 overlay 覆盖，阈值/数值一律仍以冻结文件为准"
+  },
+  "responses": [
+    {"findingId": "F1", "decision": "fixed", "change": "任务板 Q22 行括注改为「2026-12-05 修订待独立 Critic 复核通过后生效（见 2026-12-05 记录段）」；Q30 状态 closed→pending。Critic 本轮 APPROVED 后将回填 Q22「经 Critic 评审通过」与 Q30 closed（生效条件条款的两项动作同时满足）。", "verification": "任务板 diff"},
+    {"findingId": "F2", "decision": "fixed", "change": "verify_b4c_adjudication.py 删除 write_text 写盘分支：self_sha256 不匹配时直接 FAIL（当前值 70c84970… 由 proposer 一次性命令重算写回，非校验脚本写盘）。校验脚本现为纯只读。", "verification": "脚本全文无写路径；重跑 42 项全过"},
+    {"findingId": "F3", "decision": "fixed", "change": "新增与 b4c-angle-metrology.json 的逐位交叉核对：XS 噪声底 d_source_max=27.1334、5XL 复合 d_angle_error_max=43.3467、r1/r2 实测 max_run_px=49.1023/74.0454（取自 criterion_checks 站点 criteria）、amendment 引用值与实测值一致性、三站噪声/阈倍数 2.48×/3.56×/1.18× 复算（容差 0.01）。", "verification": "42 项含 9 项新交叉断言全过"},
+    {"findingId": "F4", "decision": "fixed", "change": "新增 canonical 合并实现 output/tests/artifacts/scripts/load_effective_criteria.py：load_effective_criteria() 读冻结文件 + 自动并入 data/newtask-a0/ 下全部 a0-criterion-amendment-*.json（含未知 scope/field 防护与阈值漂移防护），返回生效判据；amendment base.note 写入该路径，后续 audit/判定脚本不得直读冻结文件裸判 status。", "verification": "实测 applied=3、生效 status=diagnostic×3 + blocker×1（U底右不动）、合并后阈值 47.9954 不变；verify 脚本新增 6 项合并断言"},
+    {"findingId": "F5", "decision": "fixed", "change": "声称计数改为实际断言数：修复后 42 项（首轮 27 项 + F3 交叉核对 9 项 + F4 合并断言 6 项）。回执与记录段以 42 项为准。", "verification": "PASS 行计数 = 42"},
+    {"findingId": "F6", "decision": "fixed", "change": "amendment q22_revision.path_ingress_or_cutoff 改为「blocker（冻结现状不改；blocker=可分性未证明，全档记录仅作观察、非验收判据，可分性证明另案）」，消除第三种 status 含义。", "verification": "amendment diff"},
+    {"findingId": "F7", "decision": "fixed", "change": "amendment basis 新增 supplement_data 引用（b4b-scale-supplement.json，注明 179.5392° 数据源）；revisions U底左 reason 同步注明数据源文件。", "verification": "amendment diff"},
+    {"findingId": "F8", "decision": "fixed", "change": "amendment q22_revision 新增 executability_note：④与①(U底站)为 blocker 现状无可执行约束力、可分性证明另案；门襟两站由 ①③+统计判据完整覆盖。", "verification": "amendment diff"}
+  ]
+}

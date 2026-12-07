@@ -1,0 +1,4977 @@
+{
+  "criterion": "4XL 判据 7（Q37）：分支 1「保留 / 微移」，基准锚点在 2.5 piece px 内有最终锚点即通过；分支 2「同拐角重新落锚」，超出 2.5 piece px 时仅在进入 reinforce 的路径逐点相同、同一锐角邻域的两次 Stage A 插点已溯源且当前落点到最近候选的距离不超过基准、该处真实锐角到最终锚点的距离不超过 1.5 doc px 时通过；分支 3「其余」未通过。各片基准锚点和实际锐角的 1.5 doc px 覆盖硬门禁分别断言。",
+  "number": 7,
+  "final_curve_fit_sha256": "47621ea3cc32bc9bf03ea450e03af62ff4efff59ed434a7986793ed85825a01b",
+  "work_doc_scale_from_piece": [
+    0.15831474171958126,
+    0.15834654499052628
+  ],
+  "baseline_match_limit_piece_px": 2.5,
+  "max_nearest_anchor_limit_doc_px": 1.5,
+  "corner_doc_gate_pass": true,
+  "raw_sharp_corner_gate_pass": true,
+  "raw_sharp_corner_count": 120,
+  "max_raw_sharp_corner_coverage_doc_px": 0.3166294834393284,
+  "raw_sharp_corner_trace": "output\\tests\\artifacts\\data\\2026-12-07-fourxl-q37-raw-corners.json",
+  "baseline_anchor_displacements": [
+    {
+      "criterion": 7,
+      "piece": "后片1-5",
+      "loop": 0,
+      "original_index": 8,
+      "final_index": 9,
+      "before_piece_xy": [
+        49.0,
+        2287.0
+      ],
+      "after_piece_xy": [
+        50.00000000000182,
+        2286.0
+      ],
+      "before_doc_xy": [
+        1493.5412733825297,
+        458.0965546575925
+      ],
+      "after_doc_xy": [
+        1493.6995881242494,
+        457.938208112602
+      ],
+      "displacement_doc_px": 0.22391334430136553,
+      "displacement_piece_px": 1.4142135623743812,
+      "within_baseline_match_radius": true,
+      "provenance": {
+        "piece": "后片1-5",
+        "loop": 0,
+        "original_index": 8,
+        "before_piece_xy": [
+          49.0,
+          2287.0
+        ],
+        "after_piece_xy": [
+          50.0,
+          2286.0
+        ],
+        "before_doc_xy": [
+          1493.5412733825297,
+          458.0965546575925
+        ],
+        "after_doc_xy": [
+          1493.6995881242494,
+          457.938208112602
+        ],
+        "displacement_piece_px": 1.4142135623743812,
+        "displacement_doc_px": 0.22391334430136553,
+        "upstream_paths_equal_before_and_current": true,
+        "upstream_snapshots": {
+          "after_mask_paths": {
+            "count": 23,
+            "before_xy_present": true,
+            "after_xy_present": true
+          },
+          "after_snap_outlying_anchors": {
+            "count": 23,
+            "before_xy_present": true,
+            "after_xy_present": true
+          },
+          "after_pull": {
+            "count": 24,
+            "before_xy_present": true,
+            "after_xy_present": true
+          },
+          "after_prune": {
+            "count": 19,
+            "before_xy_present": true,
+            "after_xy_present": true
+          }
+        },
+        "closest_raw_sharp_corner_piece_xy": [
+          48.0,
+          2286.0
+        ],
+        "raw_sharp_corners_before_piece_xy": [
+          [
+            688.0,
+            48.0
+          ],
+          [
+            48.0,
+            2286.0
+          ],
+          [
+            341.0,
+            1858.0
+          ],
+          [
+            342.0,
+            2691.0
+          ],
+          [
+            2189.0,
+            2691.0
+          ],
+          [
+            2189.0,
+            115.0
+          ]
+        ],
+        "raw_sharp_corners_final_piece_xy": [
+          [
+            688.0,
+            48.0
+          ],
+          [
+            48.0,
+            2286.0
+          ],
+          [
+            341.0,
+            1858.0
+          ],
+          [
+            342.0,
+            2691.0
+          ],
+          [
+            2189.0,
+            2691.0
+          ],
+          [
+            2189.0,
+            115.0
+          ]
+        ],
+        "raw_sharp_corner_present_in_both_versions": true,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 0.3166294834394505,
+        "from_baseline_position_to_raw_sharp_corner_piece_px": 1.4142135623730951,
+        "from_final_position_to_raw_sharp_corner_piece_px": 2.000000000001819,
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 2.000000000001819,
+        "before_position_is_raw_sharp_apex": false,
+        "final_position_is_raw_sharp_apex": false,
+        "archived_events": [
+          {
+            "stage": "B",
+            "index": 11,
+            "input_anchor_count": 19,
+            "output_anchor_count": 20,
+            "old_piece_xy": null,
+            "new_piece_xy": [
+              56.0,
+              2274.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              48.0,
+              2286.0
+            ],
+            "candidate_distance_piece_px": 14.422205101855956,
+            "boundary_turn_over_25_samples_degrees": 34.13274134078333,
+            "insertion_chord_piece_xy": [
+              [
+                51.0,
+                2287.0
+              ],
+              [
+                59.15789,
+                2270.10522
+              ]
+            ]
+          }
+        ],
+        "final_events": [
+          {
+            "stage": "A",
+            "index": 7,
+            "input_anchor_count": 19,
+            "output_anchor_count": 20,
+            "old_piece_xy": null,
+            "new_piece_xy": [
+              59.0,
+              1988.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              60.0,
+              1981.0
+            ],
+            "candidate_distance_piece_px": 7.0710678118654755,
+            "boundary_turn_over_25_samples_degrees": 15.454061582418406,
+            "insertion_chord_piece_xy": [
+              [
+                60.57895,
+                1981.0
+              ],
+              [
+                48.0,
+                2281.0
+              ]
+            ]
+          },
+          {
+            "stage": "B",
+            "index": 12,
+            "input_anchor_count": 20,
+            "output_anchor_count": 21,
+            "old_piece_xy": null,
+            "new_piece_xy": [
+              56.0,
+              2274.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              48.0,
+              2286.0
+            ],
+            "candidate_distance_piece_px": 14.422205101855956,
+            "boundary_turn_over_25_samples_degrees": 34.13274134078333,
+            "insertion_chord_piece_xy": [
+              [
+                51.0,
+                2287.0
+              ],
+              [
+                59.15789,
+                2270.10522
+              ]
+            ]
+          }
+        ],
+        "source_stage": "Stage C",
+        "same_knot_moved": false,
+        "corner_role": "原锐角邻域的折返点被删，最近的是既有邻锚",
+        "before_stage_c_count": 21,
+        "after_stage_c_count": 20,
+        "stage_c_removed_piece_xy": [
+          [
+            49.0,
+            2287.0
+          ]
+        ],
+        "nearest_final_preexisted_in_baseline": true
+      },
+      "branch": 1,
+      "pass": true,
+      "reanchoring_checks": {
+        "a": {
+          "upstream_paths_equal_before_and_current": true,
+          "pass": true
+        },
+        "b": {
+          "stage": "Stage C",
+          "recorded_stage_a_pair": false,
+          "archived_candidate_distance_piece_px": null,
+          "final_candidate_distance_piece_px": null,
+          "same_raw_sharp_corner": null,
+          "shared_insertion_chord": null,
+          "current_no_worse_than_archived": null,
+          "pass": null
+        },
+        "c": {
+          "raw_sharp_corner_piece_xy": [
+            48.0,
+            2286.0
+          ],
+          "final_coverage_of_this_raw_sharp_corner_piece_px": 2.000000000001819,
+          "final_coverage_of_this_raw_sharp_corner_doc_px": 0.3166294834394505,
+          "limit_doc_px": 1.5,
+          "pass": true
+        }
+      }
+    },
+    {
+      "criterion": 7,
+      "piece": "后片1-16",
+      "loop": 0,
+      "original_index": 37,
+      "final_index": 37,
+      "before_piece_xy": [
+        3116.0,
+        387.9999999999982
+      ],
+      "after_piece_xy": [
+        3110.0,
+        387.9999999999982
+      ],
+      "before_doc_xy": [
+        1576.0232538184316,
+        1641.5786319167858
+      ],
+      "after_doc_xy": [
+        1575.073365368114,
+        1641.5786319167858
+      ],
+      "displacement_doc_px": 0.9498884503175304,
+      "displacement_piece_px": 6.0,
+      "within_baseline_match_radius": false,
+      "provenance": {
+        "piece": "后片1-16",
+        "loop": 0,
+        "original_index": 37,
+        "before_piece_xy": [
+          3116.0,
+          388.0
+        ],
+        "after_piece_xy": [
+          3110.0,
+          388.0
+        ],
+        "before_doc_xy": [
+          1576.0232538184316,
+          1641.5786319167858
+        ],
+        "after_doc_xy": [
+          1575.073365368114,
+          1641.5786319167858
+        ],
+        "displacement_piece_px": 6.0,
+        "displacement_doc_px": 0.9498884503175304,
+        "upstream_paths_equal_before_and_current": true,
+        "upstream_snapshots": {
+          "after_mask_paths": {
+            "count": 61,
+            "before_xy_present": false,
+            "after_xy_present": false
+          },
+          "after_snap_outlying_anchors": {
+            "count": 61,
+            "before_xy_present": false,
+            "after_xy_present": false
+          },
+          "after_pull": {
+            "count": 64,
+            "before_xy_present": false,
+            "after_xy_present": false
+          },
+          "after_prune": {
+            "count": 51,
+            "before_xy_present": false,
+            "after_xy_present": false
+          }
+        },
+        "closest_raw_sharp_corner_piece_xy": [
+          3143.0,
+          389.0
+        ],
+        "raw_sharp_corners_before_piece_xy": [
+          [
+            679.0,
+            401.0
+          ],
+          [
+            48.0,
+            2789.0
+          ],
+          [
+            211.0,
+            4184.0
+          ],
+          [
+            3052.0,
+            4140.0
+          ],
+          [
+            3143.0,
+            389.0
+          ]
+        ],
+        "raw_sharp_corners_final_piece_xy": [
+          [
+            679.0,
+            401.0
+          ],
+          [
+            48.0,
+            2789.0
+          ],
+          [
+            211.0,
+            4184.0
+          ],
+          [
+            3052.0,
+            4140.0
+          ],
+          [
+            3143.0,
+            389.0
+          ]
+        ],
+        "raw_sharp_corner_present_in_both_versions": true,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 0.22391334430125964,
+        "from_baseline_position_to_raw_sharp_corner_piece_px": 27.01851217221266,
+        "from_final_position_to_raw_sharp_corner_piece_px": 33.01514803843841,
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.4142135623730951,
+        "before_position_is_raw_sharp_apex": false,
+        "final_position_is_raw_sharp_apex": false,
+        "archived_events": [
+          {
+            "stage": "A",
+            "index": 37,
+            "input_anchor_count": 51,
+            "output_anchor_count": 52,
+            "old_piece_xy": null,
+            "new_piece_xy": [
+              3116.0,
+              388.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              3143.0,
+              389.0
+            ],
+            "candidate_distance_piece_px": 27.018512172212592,
+            "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+            "insertion_chord_piece_xy": [
+              [
+                3144.0,
+                390.0
+              ],
+              [
+                2784.0,
+                385.26315
+              ]
+            ]
+          }
+        ],
+        "final_events": [
+          {
+            "stage": "A",
+            "index": 50,
+            "input_anchor_count": 51,
+            "output_anchor_count": 52,
+            "old_piece_xy": null,
+            "new_piece_xy": [
+              2013.0,
+              48.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              2010.0,
+              49.0
+            ],
+            "candidate_distance_piece_px": 3.1622776601683795,
+            "boundary_turn_over_25_samples_degrees": 69.88835920277198,
+            "insertion_chord_piece_xy": [
+              [
+                2015.84216,
+                52.94737
+              ],
+              [
+                2007.94739,
+                49.89474
+              ]
+            ]
+          },
+          {
+            "stage": "A",
+            "index": 37,
+            "input_anchor_count": 52,
+            "output_anchor_count": 53,
+            "old_piece_xy": null,
+            "new_piece_xy": [
+              3110.0,
+              388.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              3108.0,
+              388.0
+            ],
+            "candidate_distance_piece_px": 2.0,
+            "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+            "insertion_chord_piece_xy": [
+              [
+                3144.0,
+                390.0
+              ],
+              [
+                2784.0,
+                385.26315
+              ]
+            ]
+          }
+        ],
+        "source_stage": "Stage A",
+        "same_knot_moved": false,
+        "corner_role": "两次 Stage A 在同一拐角邻域插入不同落点，实际锐角仍由既有锚点覆盖",
+        "archived_insertion": {
+          "stage": "A",
+          "index": 37,
+          "input_anchor_count": 51,
+          "output_anchor_count": 52,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            3116.0,
+            388.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            3143.0,
+            389.0
+          ],
+          "candidate_distance_piece_px": 27.018512172212592,
+          "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+          "insertion_chord_piece_xy": [
+            [
+              3144.0,
+              390.0
+            ],
+            [
+              2784.0,
+              385.26315
+            ]
+          ]
+        },
+        "final_insertion": {
+          "stage": "A",
+          "index": 37,
+          "input_anchor_count": 52,
+          "output_anchor_count": 53,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            3110.0,
+            388.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            3108.0,
+            388.0
+          ],
+          "candidate_distance_piece_px": 2.0,
+          "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+          "insertion_chord_piece_xy": [
+            [
+              3144.0,
+              390.0
+            ],
+            [
+              2784.0,
+              385.26315
+            ]
+          ]
+        }
+      },
+      "branch": 2,
+      "pass": true,
+      "reanchoring_checks": {
+        "a": {
+          "upstream_paths_equal_before_and_current": true,
+          "pass": true
+        },
+        "b": {
+          "stage": "Stage A",
+          "recorded_stage_a_pair": true,
+          "archived_candidate_distance_piece_px": 27.01851217221266,
+          "final_candidate_distance_piece_px": 2.0,
+          "same_raw_sharp_corner": true,
+          "shared_insertion_chord": true,
+          "current_no_worse_than_archived": true,
+          "pass": true
+        },
+        "c": {
+          "raw_sharp_corner_piece_xy": [
+            3143.0,
+            389.0
+          ],
+          "final_coverage_of_this_raw_sharp_corner_piece_px": 1.4142135623730951,
+          "final_coverage_of_this_raw_sharp_corner_doc_px": 0.22391334430125964,
+          "limit_doc_px": 1.5,
+          "pass": true
+        }
+      }
+    },
+    {
+      "criterion": 7,
+      "piece": "后片1-17",
+      "loop": 0,
+      "original_index": 33,
+      "final_index": 34,
+      "before_piece_xy": [
+        1432.0,
+        53.3684200000007
+      ],
+      "after_piece_xy": [
+        1430.0000000000018,
+        52.99999999999818
+      ],
+      "before_doc_xy": [
+        1812.545477947486,
+        1608.8592351378525
+      ],
+      "after_doc_xy": [
+        1812.228848464047,
+        1608.8008971037468
+      ],
+      "displacement_doc_px": 0.32195893527936664,
+      "displacement_piece_px": 2.0336502394449685,
+      "within_baseline_match_radius": true,
+      "provenance": {
+        "piece": "后片1-17",
+        "loop": 0,
+        "original_index": 33,
+        "before_piece_xy": [
+          1432.0,
+          53.36842
+        ],
+        "after_piece_xy": [
+          1430.0,
+          53.0
+        ],
+        "before_doc_xy": [
+          1812.545477947486,
+          1608.8592351378525
+        ],
+        "after_doc_xy": [
+          1812.228848464047,
+          1608.8008971037468
+        ],
+        "displacement_piece_px": 2.0336502394449685,
+        "displacement_doc_px": 0.32195893527936664,
+        "upstream_paths_equal_before_and_current": true,
+        "upstream_snapshots": {
+          "after_mask_paths": {
+            "count": 48,
+            "before_xy_present": true,
+            "after_xy_present": false
+          },
+          "after_snap_outlying_anchors": {
+            "count": 48,
+            "before_xy_present": true,
+            "after_xy_present": false
+          },
+          "after_pull": {
+            "count": 51,
+            "before_xy_present": true,
+            "after_xy_present": false
+          },
+          "after_prune": {
+            "count": 47,
+            "before_xy_present": true,
+            "after_xy_present": false
+          }
+        },
+        "closest_raw_sharp_corner_piece_xy": [
+          1507.0,
+          48.0
+        ],
+        "raw_sharp_corners_before_piece_xy": [
+          [
+            48.0,
+            1077.0
+          ],
+          [
+            127.0,
+            5176.0
+          ],
+          [
+            1087.0,
+            5347.0
+          ],
+          [
+            1507.0,
+            48.0
+          ]
+        ],
+        "raw_sharp_corners_final_piece_xy": [
+          [
+            48.0,
+            1077.0
+          ],
+          [
+            127.0,
+            5176.0
+          ],
+          [
+            1087.0,
+            5347.0
+          ],
+          [
+            1507.0,
+            48.0
+          ]
+        ],
+        "raw_sharp_corner_present_in_both_versions": true,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 0.0,
+        "from_baseline_position_to_raw_sharp_corner_piece_px": 75.19188741677128,
+        "from_final_position_to_raw_sharp_corner_piece_px": 77.16216689543977,
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 0.0,
+        "before_position_is_raw_sharp_apex": false,
+        "final_position_is_raw_sharp_apex": false,
+        "archived_events": [],
+        "final_events": [
+          {
+            "stage": "A0",
+            "index": 33,
+            "input_anchor_count": 47,
+            "output_anchor_count": 47,
+            "old_piece_xy": [
+              1432.0,
+              53.36842
+            ],
+            "new_piece_xy": [
+              1430.0,
+              53.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              1430.0,
+              53.0
+            ],
+            "candidate_distance_piece_px": 0.0,
+            "boundary_turn_over_25_samples_degrees": 36.77385595979281
+          },
+          {
+            "stage": "A",
+            "index": 28,
+            "input_anchor_count": 47,
+            "output_anchor_count": 48,
+            "old_piece_xy": null,
+            "new_piece_xy": [
+              1557.0,
+              1286.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              1557.0,
+              1298.0
+            ],
+            "candidate_distance_piece_px": 12.0,
+            "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+            "insertion_chord_piece_xy": [
+              [
+                1557.0,
+                1481.0
+              ],
+              [
+                1554.10522,
+                1132.0
+              ]
+            ]
+          }
+        ],
+        "source_stage": "Stage A0",
+        "same_knot_moved": true,
+        "corner_role": "实际通过 Stage A0 凸性筛选的轮廓转角，非 _sharp_corners 锐角顶点",
+        "verified_snap": {
+          "stage": "A0",
+          "index": 33,
+          "input_anchor_count": 47,
+          "output_anchor_count": 47,
+          "old_piece_xy": [
+            1432.0,
+            53.36842
+          ],
+          "new_piece_xy": [
+            1430.0,
+            53.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            1430.0,
+            53.0
+          ],
+          "candidate_distance_piece_px": 0.0,
+          "boundary_turn_over_25_samples_degrees": 36.77385595979281
+        }
+      },
+      "branch": 1,
+      "pass": true,
+      "reanchoring_checks": {
+        "a": {
+          "upstream_paths_equal_before_and_current": true,
+          "pass": true
+        },
+        "b": {
+          "stage": "Stage A0",
+          "recorded_stage_a_pair": false,
+          "archived_candidate_distance_piece_px": null,
+          "final_candidate_distance_piece_px": 2.5724394843074972e-12,
+          "same_raw_sharp_corner": null,
+          "shared_insertion_chord": null,
+          "current_no_worse_than_archived": null,
+          "pass": null
+        },
+        "c": {
+          "raw_sharp_corner_piece_xy": [
+            1507.0,
+            48.0
+          ],
+          "final_coverage_of_this_raw_sharp_corner_piece_px": 0.0,
+          "final_coverage_of_this_raw_sharp_corner_doc_px": 0.0,
+          "limit_doc_px": 1.5,
+          "pass": true
+        }
+      }
+    },
+    {
+      "criterion": 7,
+      "piece": "后片1-18",
+      "loop": 0,
+      "original_index": 11,
+      "final_index": 11,
+      "before_piece_xy": [
+        788.0,
+        681.6841999999979
+      ],
+      "after_piece_xy": [
+        789.0,
+        683.0
+      ],
+      "before_doc_xy": [
+        1233.5884674789772,
+        2355.5131974401606
+      ],
+      "after_doc_xy": [
+        1233.7467822206968,
+        2355.7215498240594
+      ],
+      "displacement_doc_px": 0.2616758936585691,
+      "displacement_piece_px": 1.6526734825747034,
+      "within_baseline_match_radius": true,
+      "provenance": {
+        "piece": "后片1-18",
+        "loop": 0,
+        "original_index": 11,
+        "before_piece_xy": [
+          788.0,
+          681.6842
+        ],
+        "after_piece_xy": [
+          789.0,
+          683.0
+        ],
+        "before_doc_xy": [
+          1233.5884674789772,
+          2355.5131974401606
+        ],
+        "after_doc_xy": [
+          1233.7467822206968,
+          2355.7215498240594
+        ],
+        "displacement_piece_px": 1.6526734825747034,
+        "displacement_doc_px": 0.2616758936585691,
+        "upstream_paths_equal_before_and_current": true,
+        "upstream_snapshots": {
+          "after_mask_paths": {
+            "count": 26,
+            "before_xy_present": true,
+            "after_xy_present": false
+          },
+          "after_snap_outlying_anchors": {
+            "count": 26,
+            "before_xy_present": true,
+            "after_xy_present": false
+          },
+          "after_pull": {
+            "count": 26,
+            "before_xy_present": true,
+            "after_xy_present": false
+          },
+          "after_prune": {
+            "count": 24,
+            "before_xy_present": true,
+            "after_xy_present": false
+          }
+        },
+        "closest_raw_sharp_corner_piece_xy": [
+          48.0,
+          48.0
+        ],
+        "raw_sharp_corners_before_piece_xy": [
+          [
+            48.0,
+            48.0
+          ],
+          [
+            1531.0,
+            48.0
+          ]
+        ],
+        "raw_sharp_corners_final_piece_xy": [
+          [
+            48.0,
+            48.0
+          ],
+          [
+            1531.0,
+            48.0
+          ]
+        ],
+        "raw_sharp_corner_present_in_both_versions": true,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 2.880306874258645e-13,
+        "from_baseline_position_to_raw_sharp_corner_piece_px": 974.2462036516423,
+        "from_final_position_to_raw_sharp_corner_piece_px": 975.8616705250801,
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.8189894035458565e-12,
+        "before_position_is_raw_sharp_apex": false,
+        "final_position_is_raw_sharp_apex": false,
+        "archived_events": [],
+        "final_events": [
+          {
+            "stage": "A0",
+            "index": 11,
+            "input_anchor_count": 24,
+            "output_anchor_count": 24,
+            "old_piece_xy": [
+              788.0,
+              681.6842
+            ],
+            "new_piece_xy": [
+              789.0,
+              683.0
+            ],
+            "nearest_corner_candidate_piece_xy": [
+              789.0,
+              683.0
+            ],
+            "candidate_distance_piece_px": 0.0,
+            "boundary_turn_over_25_samples_degrees": 33.386918082265666
+          }
+        ],
+        "source_stage": "Stage A0",
+        "same_knot_moved": true,
+        "corner_role": "实际通过 Stage A0 凸性筛选的轮廓转角，非 _sharp_corners 锐角顶点",
+        "verified_snap": {
+          "stage": "A0",
+          "index": 11,
+          "input_anchor_count": 24,
+          "output_anchor_count": 24,
+          "old_piece_xy": [
+            788.0,
+            681.6842
+          ],
+          "new_piece_xy": [
+            789.0,
+            683.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            789.0,
+            683.0
+          ],
+          "candidate_distance_piece_px": 0.0,
+          "boundary_turn_over_25_samples_degrees": 33.386918082265666
+        }
+      },
+      "branch": 1,
+      "pass": true,
+      "reanchoring_checks": {
+        "a": {
+          "upstream_paths_equal_before_and_current": true,
+          "pass": true
+        },
+        "b": {
+          "stage": "Stage A0",
+          "recorded_stage_a_pair": false,
+          "archived_candidate_distance_piece_px": null,
+          "final_candidate_distance_piece_px": 0.0,
+          "same_raw_sharp_corner": null,
+          "shared_insertion_chord": null,
+          "current_no_worse_than_archived": null,
+          "pass": null
+        },
+        "c": {
+          "raw_sharp_corner_piece_xy": [
+            48.0,
+            48.0
+          ],
+          "final_coverage_of_this_raw_sharp_corner_piece_px": 1.8189894035458565e-12,
+          "final_coverage_of_this_raw_sharp_corner_doc_px": 2.880306874258645e-13,
+          "limit_doc_px": 1.5,
+          "pass": true
+        }
+      }
+    }
+  ],
+  "displacement_branch_counts": {
+    "1": 3,
+    "2": 1,
+    "3": 0
+  },
+  "current_candidate_regressions": [],
+  "other_gate_violation_count": 0,
+  "before_reference": "output\\tests\\artifacts\\data\\2026-12-06-fourxl7-paths-before.json",
+  "final_trace": "output\\tests\\artifacts\\data\\2026-12-07-fourxl-stage-trace.json",
+  "missing_regions": [],
+  "extra_regions": [],
+  "duplicate_names": [],
+  "pieces": [
+    {
+      "piece": "后片1-1",
+      "before_anchors": 25,
+      "final_anchors": 25,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 25,
+      "post_withdrawal_anchor_count": 25,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            131.0
+          ],
+          "corner_doc_xy": [
+            1283.615925862365,
+            27.077259193379994
+          ],
+          "nearest_final_doc_xy": [
+            1283.615925862365,
+            27.077259193379994
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            197.0,
+            648.0
+          ],
+          "corner_doc_xy": [
+            1307.2048223785825,
+            108.94242295348208
+          ],
+          "nearest_final_doc_xy": [
+            1307.2048223785825,
+            108.94242295348208
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3336.0,
+            586.0
+          ],
+          "corner_doc_xy": [
+            1804.154796636348,
+            99.12493716406945
+          ],
+          "nearest_final_doc_xy": [
+            1804.1547966363482,
+            99.12493716406945
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3360.0,
+            53.0
+          ],
+          "corner_doc_xy": [
+            1807.9543504376181,
+            14.726228684118944
+          ],
+          "nearest_final_doc_xy": [
+            1807.9543504376181,
+            14.726228684118944
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-2",
+      "before_anchors": 25,
+      "final_anchors": 27,
+      "anchor_delta": 2,
+      "growth_pct": 8.0,
+      "pre_guard_anchor_count": 27,
+      "post_withdrawal_anchor_count": 27,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-2",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            379.0,
+            32.0
+          ],
+          "after_doc_xy": [
+            799.0145014587266,
+            11.400951239317891
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-2",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            994.0,
+            8.0
+          ],
+          "after_doc_xy": [
+            896.3780676162692,
+            7.600634159545261
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            53.0
+          ],
+          "corner_doc_xy": [
+            746.6123219495453,
+            14.726228684118944
+          ],
+          "nearest_final_doc_xy": [
+            746.6123219495453,
+            14.726228684118944
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            72.0,
+            587.0
+          ],
+          "corner_doc_xy": [
+            750.4118757508152,
+            99.28328370905997
+          ],
+          "nearest_final_doc_xy": [
+            750.4118757508152,
+            99.28328370905997
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3210.0,
+            648.0
+          ],
+          "corner_doc_xy": [
+            1247.2035352668613,
+            108.94242295348208
+          ],
+          "nearest_final_doc_xy": [
+            1247.2035352668613,
+            108.94242295348208
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3360.0,
+            131.0
+          ],
+          "corner_doc_xy": [
+            1270.9507465247984,
+            27.077259193379994
+          ],
+          "nearest_final_doc_xy": [
+            1270.9507465247984,
+            27.077259193379994
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.0,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-3",
+      "before_anchors": 27,
+      "final_anchors": 28,
+      "anchor_delta": 1,
+      "growth_pct": 3.7037037037037037,
+      "pre_guard_anchor_count": 28,
+      "post_withdrawal_anchor_count": 28,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-3",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            308.0,
+            91.0
+          ],
+          "after_doc_xy": [
+            163.53912819632743,
+            20.74339739375894
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            131.0
+          ],
+          "corner_doc_xy": [
+            122.37729534923632,
+            27.077259193379994
+          ],
+          "nearest_final_doc_xy": [
+            122.37729534923632,
+            27.077259193379994
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            277.0,
+            931.0
+          ],
+          "corner_doc_xy": [
+            158.63137120302042,
+            153.754495185801
+          ],
+          "nearest_final_doc_xy": [
+            158.63137120302042,
+            153.754495185801
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3326.0,
+            880.0
+          ],
+          "corner_doc_xy": [
+            641.3330187060237,
+            145.67882139128417
+          ],
+          "nearest_final_doc_xy": [
+            641.3330187060237,
+            145.67882139128417
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3360.0,
+            53.0
+          ],
+          "corner_doc_xy": [
+            646.7157199244895,
+            14.726228684118944
+          ],
+          "nearest_final_doc_xy": [
+            646.7157199244895,
+            14.726228684118944
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.0,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-4",
+      "before_anchors": 27,
+      "final_anchors": 28,
+      "anchor_delta": 1,
+      "growth_pct": 3.7037037037037037,
+      "pre_guard_anchor_count": 28,
+      "post_withdrawal_anchor_count": 28,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-4",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            380.0,
+            79.0
+          ],
+          "after_doc_xy": [
+            1099.495881242492,
+            126.20219635744944
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            100.0
+          ],
+          "corner_doc_xy": [
+            1046.9353869915908,
+            129.52747380225048
+          ],
+          "nearest_final_doc_xy": [
+            1046.935386991591,
+            129.5274738022505
+          ],
+          "distance_doc_px": 2.2914314707516465e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            82.0,
+            926.0
+          ],
+          "corner_doc_xy": [
+            1052.3180882100567,
+            260.3217199644252
+          ],
+          "nearest_final_doc_xy": [
+            1052.3180882100567,
+            260.3217199644252
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3132.0,
+            979.0
+          ],
+          "corner_doc_xy": [
+            1535.1780504547796,
+            268.7140868489231
+          ],
+          "nearest_final_doc_xy": [
+            1535.1780504547796,
+            268.7140868489231
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3360.0,
+            178.0
+          ],
+          "corner_doc_xy": [
+            1571.273811566844,
+            141.87850431151153
+          ],
+          "nearest_final_doc_xy": [
+            1571.2738115668442,
+            141.87850431151153
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2914314707516465e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-5",
+      "before_anchors": 20,
+      "final_anchors": 20,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 20,
+      "post_withdrawal_anchor_count": 20,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-5",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            59.0,
+            1988.0
+          ],
+          "after_doc_xy": [
+            1495.1244207997256,
+            410.75093770542514
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [
+        {
+          "criterion": 7,
+          "piece": "后片1-5",
+          "loop": 0,
+          "original_index": 8,
+          "final_index": 9,
+          "before_piece_xy": [
+            49.0,
+            2287.0
+          ],
+          "after_piece_xy": [
+            50.00000000000182,
+            2286.0
+          ],
+          "before_doc_xy": [
+            1493.5412733825297,
+            458.0965546575925
+          ],
+          "after_doc_xy": [
+            1493.6995881242494,
+            457.938208112602
+          ],
+          "displacement_doc_px": 0.22391334430136553,
+          "displacement_piece_px": 1.4142135623743812,
+          "within_baseline_match_radius": true,
+          "provenance": {
+            "piece": "后片1-5",
+            "loop": 0,
+            "original_index": 8,
+            "before_piece_xy": [
+              49.0,
+              2287.0
+            ],
+            "after_piece_xy": [
+              50.0,
+              2286.0
+            ],
+            "before_doc_xy": [
+              1493.5412733825297,
+              458.0965546575925
+            ],
+            "after_doc_xy": [
+              1493.6995881242494,
+              457.938208112602
+            ],
+            "displacement_piece_px": 1.4142135623743812,
+            "displacement_doc_px": 0.22391334430136553,
+            "upstream_paths_equal_before_and_current": true,
+            "upstream_snapshots": {
+              "after_mask_paths": {
+                "count": 23,
+                "before_xy_present": true,
+                "after_xy_present": true
+              },
+              "after_snap_outlying_anchors": {
+                "count": 23,
+                "before_xy_present": true,
+                "after_xy_present": true
+              },
+              "after_pull": {
+                "count": 24,
+                "before_xy_present": true,
+                "after_xy_present": true
+              },
+              "after_prune": {
+                "count": 19,
+                "before_xy_present": true,
+                "after_xy_present": true
+              }
+            },
+            "closest_raw_sharp_corner_piece_xy": [
+              48.0,
+              2286.0
+            ],
+            "raw_sharp_corners_before_piece_xy": [
+              [
+                688.0,
+                48.0
+              ],
+              [
+                48.0,
+                2286.0
+              ],
+              [
+                341.0,
+                1858.0
+              ],
+              [
+                342.0,
+                2691.0
+              ],
+              [
+                2189.0,
+                2691.0
+              ],
+              [
+                2189.0,
+                115.0
+              ]
+            ],
+            "raw_sharp_corners_final_piece_xy": [
+              [
+                688.0,
+                48.0
+              ],
+              [
+                48.0,
+                2286.0
+              ],
+              [
+                341.0,
+                1858.0
+              ],
+              [
+                342.0,
+                2691.0
+              ],
+              [
+                2189.0,
+                2691.0
+              ],
+              [
+                2189.0,
+                115.0
+              ]
+            ],
+            "raw_sharp_corner_present_in_both_versions": true,
+            "final_coverage_of_this_raw_sharp_corner_doc_px": 0.3166294834394505,
+            "from_baseline_position_to_raw_sharp_corner_piece_px": 1.4142135623730951,
+            "from_final_position_to_raw_sharp_corner_piece_px": 2.000000000001819,
+            "final_coverage_of_this_raw_sharp_corner_piece_px": 2.000000000001819,
+            "before_position_is_raw_sharp_apex": false,
+            "final_position_is_raw_sharp_apex": false,
+            "archived_events": [
+              {
+                "stage": "B",
+                "index": 11,
+                "input_anchor_count": 19,
+                "output_anchor_count": 20,
+                "old_piece_xy": null,
+                "new_piece_xy": [
+                  56.0,
+                  2274.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  48.0,
+                  2286.0
+                ],
+                "candidate_distance_piece_px": 14.422205101855956,
+                "boundary_turn_over_25_samples_degrees": 34.13274134078333,
+                "insertion_chord_piece_xy": [
+                  [
+                    51.0,
+                    2287.0
+                  ],
+                  [
+                    59.15789,
+                    2270.10522
+                  ]
+                ]
+              }
+            ],
+            "final_events": [
+              {
+                "stage": "A",
+                "index": 7,
+                "input_anchor_count": 19,
+                "output_anchor_count": 20,
+                "old_piece_xy": null,
+                "new_piece_xy": [
+                  59.0,
+                  1988.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  60.0,
+                  1981.0
+                ],
+                "candidate_distance_piece_px": 7.0710678118654755,
+                "boundary_turn_over_25_samples_degrees": 15.454061582418406,
+                "insertion_chord_piece_xy": [
+                  [
+                    60.57895,
+                    1981.0
+                  ],
+                  [
+                    48.0,
+                    2281.0
+                  ]
+                ]
+              },
+              {
+                "stage": "B",
+                "index": 12,
+                "input_anchor_count": 20,
+                "output_anchor_count": 21,
+                "old_piece_xy": null,
+                "new_piece_xy": [
+                  56.0,
+                  2274.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  48.0,
+                  2286.0
+                ],
+                "candidate_distance_piece_px": 14.422205101855956,
+                "boundary_turn_over_25_samples_degrees": 34.13274134078333,
+                "insertion_chord_piece_xy": [
+                  [
+                    51.0,
+                    2287.0
+                  ],
+                  [
+                    59.15789,
+                    2270.10522
+                  ]
+                ]
+              }
+            ],
+            "source_stage": "Stage C",
+            "same_knot_moved": false,
+            "corner_role": "原锐角邻域的折返点被删，最近的是既有邻锚",
+            "before_stage_c_count": 21,
+            "after_stage_c_count": 20,
+            "stage_c_removed_piece_xy": [
+              [
+                49.0,
+                2287.0
+              ]
+            ],
+            "nearest_final_preexisted_in_baseline": true
+          },
+          "branch": 1,
+          "pass": true,
+          "reanchoring_checks": {
+            "a": {
+              "upstream_paths_equal_before_and_current": true,
+              "pass": true
+            },
+            "b": {
+              "stage": "Stage C",
+              "recorded_stage_a_pair": false,
+              "archived_candidate_distance_piece_px": null,
+              "final_candidate_distance_piece_px": null,
+              "same_raw_sharp_corner": null,
+              "shared_insertion_chord": null,
+              "current_no_worse_than_archived": null,
+              "pass": null
+            },
+            "c": {
+              "raw_sharp_corner_piece_xy": [
+                48.0,
+                2286.0
+              ],
+              "final_coverage_of_this_raw_sharp_corner_piece_px": 2.000000000001819,
+              "final_coverage_of_this_raw_sharp_corner_doc_px": 0.3166294834394505,
+              "limit_doc_px": 1.5,
+              "pass": true
+            }
+          }
+        }
+      ],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.22391334430136553,
+      "max_retained_anchor_displacement_doc_px": 0.22391334430136553,
+      "max_retained_anchor_displacement_piece_px": 1.4142135623743812,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            688.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1594.704393341342,
+            103.55864042380419
+          ],
+          "nearest_final_doc_xy": [
+            1594.7043933413422,
+            103.55864042380418
+          ],
+          "distance_doc_px": 2.278173318171838e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            2286.0
+          ],
+          "corner_doc_xy": [
+            1493.38295864081,
+            457.938208112602
+          ],
+          "nearest_final_doc_xy": [
+            1493.6995881242494,
+            457.938208112602
+          ],
+          "distance_doc_px": 0.3166294834393284,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            341.0,
+            1858.0
+          ],
+          "corner_doc_xy": [
+            1539.7691779646473,
+            390.16588685665675
+          ],
+          "nearest_final_doc_xy": [
+            1539.7691779646475,
+            390.16588685665675
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            342.0,
+            2691.0
+          ],
+          "corner_doc_xy": [
+            1539.927492706367,
+            522.0685588337651
+          ],
+          "nearest_final_doc_xy": [
+            1539.927492706367,
+            522.0685588337652
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2189.0,
+            2691.0
+          ],
+          "corner_doc_xy": [
+            1832.3348206624335,
+            522.0685588337651
+          ],
+          "nearest_final_doc_xy": [
+            1832.3348206624337,
+            522.0685588337652
+          ],
+          "distance_doc_px": 2.5421149729252077e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2189.0,
+            115.0
+          ],
+          "corner_doc_xy": [
+            1832.3348206624335,
+            114.16785893816945
+          ],
+          "nearest_final_doc_xy": [
+            1832.3348206624337,
+            114.16785893816945
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.3166294834393284,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-6",
+      "before_anchors": 22,
+      "final_anchors": 23,
+      "anchor_delta": 1,
+      "growth_pct": 4.545454545454546,
+      "pre_guard_anchor_count": 23,
+      "post_withdrawal_anchor_count": 23,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-6",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            286.0,
+            142.0
+          ],
+          "after_doc_xy": [
+            1003.0822035352669,
+            281.54015699315573
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            179.0
+          ],
+          "corner_doc_xy": [
+            965.4032950060066,
+            287.3989791578052
+          ],
+          "nearest_final_doc_xy": [
+            965.4032950060065,
+            287.3989791578052
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            198.0,
+            696.0
+          ],
+          "corner_doc_xy": [
+            989.1505062639437,
+            369.2641429179073
+          ],
+          "nearest_final_doc_xy": [
+            989.1505062639437,
+            369.2641429179073
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3336.0,
+            635.0
+          ],
+          "corner_doc_xy": [
+            1485.9421657799896,
+            359.60500367348516
+          ],
+          "nearest_final_doc_xy": [
+            1485.9421657799899,
+            359.60500367348516
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3360.0,
+            101.0
+          ],
+          "corner_doc_xy": [
+            1489.7417195812598,
+            275.04794864854415
+          ],
+          "nearest_final_doc_xy": [
+            1489.7417195812598,
+            275.04794864854415
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-7",
+      "before_anchors": 23,
+      "final_anchors": 24,
+      "anchor_delta": 1,
+      "growth_pct": 4.3478260869565215,
+      "pre_guard_anchor_count": 24,
+      "post_withdrawal_anchor_count": 24,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-7",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            380.0,
+            79.0
+          ],
+          "after_doc_xy": [
+            1014.4808649390767,
+            380.03170797726307
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            100.0
+          ],
+          "corner_doc_xy": [
+            961.9203706881758,
+            383.3569854220641
+          ],
+          "nearest_final_doc_xy": [
+            961.9203706881758,
+            383.3569854220641
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            73.0,
+            634.0
+          ],
+          "corner_doc_xy": [
+            965.8782392311653,
+            467.91404044700516
+          ],
+          "nearest_final_doc_xy": [
+            965.8782392311653,
+            467.91404044700516
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3211.0,
+            695.0
+          ],
+          "corner_doc_xy": [
+            1462.6698987472114,
+            477.57317969142724
+          ],
+          "nearest_final_doc_xy": [
+            1462.6698987472114,
+            477.57317969142724
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3360.0,
+            178.0
+          ],
+          "corner_doc_xy": [
+            1486.258795263429,
+            395.7080159313252
+          ],
+          "nearest_final_doc_xy": [
+            1486.258795263429,
+            395.7080159313252
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.0,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-8",
+      "before_anchors": 51,
+      "final_anchors": 54,
+      "anchor_delta": 3,
+      "growth_pct": 5.882352941176471,
+      "pre_guard_anchor_count": 54,
+      "post_withdrawal_anchor_count": 54,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-8",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            177.0,
+            53.0
+          ],
+          "after_doc_xy": [
+            201.53466620902694,
+            162.93859479525153
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-8",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            48.0,
+            1288.0
+          ],
+          "after_doc_xy": [
+            181.11206452720094,
+            358.49657785855146
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-8",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            86.0,
+            229.0
+          ],
+          "after_doc_xy": [
+            187.12802471254506,
+            190.80758671358416
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            98.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            189.02780161318003,
+            162.1468620702989
+          ],
+          "nearest_final_doc_xy": [
+            189.02780161318003,
+            162.1468620702989
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            518.0,
+            5347.0
+          ],
+          "corner_doc_xy": [
+            255.51999313540415,
+            1001.2252039750977
+          ],
+          "nearest_final_doc_xy": [
+            255.51999313540415,
+            1001.2252039750977
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1478.0,
+            5176.0
+          ],
+          "corner_doc_xy": [
+            407.5021451862022,
+            974.1479447817177
+          ],
+          "nearest_final_doc_xy": [
+            407.50214518620214,
+            974.1479447817177
+          ],
+          "distance_doc_px": 5.684341886080802e-14,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1557.0,
+            1077.0
+          ],
+          "corner_doc_xy": [
+            420.0090097820491,
+            325.08545686555044
+          ],
+          "nearest_final_doc_xy": [
+            420.0090097820491,
+            325.08545686555044
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 5.684341886080802e-14,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-9",
+      "before_anchors": 5,
+      "final_anchors": 5,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 5,
+      "post_withdrawal_anchor_count": 5,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            0.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            12.348549854127338,
+            177.66482347937048
+          ],
+          "nearest_final_doc_xy": [
+            12.348549854127338,
+            177.66482347937048
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            0.0,
+            5277.0
+          ],
+          "corner_doc_xy": [
+            12.348549854127338,
+            1005.6589072348324
+          ],
+          "nearest_final_doc_xy": [
+            12.348549854127338,
+            1005.6589072348324
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            987.0,
+            5277.0
+          ],
+          "corner_doc_xy": [
+            168.60519993135404,
+            1005.6589072348324
+          ],
+          "nearest_final_doc_xy": [
+            168.60519993135404,
+            1005.6589072348324
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            987.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            168.60519993135404,
+            177.66482347937048
+          ],
+          "nearest_final_doc_xy": [
+            168.60519993135404,
+            177.66482347937048
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.0,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-10",
+      "before_anchors": 52,
+      "final_anchors": 53,
+      "anchor_delta": 1,
+      "growth_pct": 1.9230769230769231,
+      "pre_guard_anchor_count": 53,
+      "post_withdrawal_anchor_count": 53,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-10",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            1183.0,
+            48.0
+          ],
+          "after_doc_xy": [
+            609.5117556203878,
+            292.9411082324736
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            52.0,
+            389.0
+          ],
+          "corner_doc_xy": [
+            430.45778273554146,
+            346.93728007424306
+          ],
+          "nearest_final_doc_xy": [
+            430.45778273554146,
+            346.93728007424306
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            144.0,
+            4140.0
+          ],
+          "corner_doc_xy": [
+            445.02273897374295,
+            940.8951703337071
+          ],
+          "nearest_final_doc_xy": [
+            445.02273897374295,
+            940.8951703337071
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2985.0,
+            4185.0
+          ],
+          "corner_doc_xy": [
+            894.7949201990733,
+            948.0207648582808
+          ],
+          "nearest_final_doc_xy": [
+            894.7949201990733,
+            948.0207648582809
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3148.0,
+            2789.0
+          ],
+          "corner_doc_xy": [
+            920.600223099365,
+            726.9689880515061
+          ],
+          "nearest_final_doc_xy": [
+            920.600223099365,
+            726.9689880515062
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2517.0,
+            401.0
+          ],
+          "corner_doc_xy": [
+            820.7036210743092,
+            348.8374386141294
+          ],
+          "nearest_final_doc_xy": [
+            820.7036210743092,
+            348.8374386141294
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 1.1368683772161603e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-11",
+      "before_anchors": 18,
+      "final_anchors": 18,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 18,
+      "post_withdrawal_anchor_count": 18,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            115.0
+          ],
+          "corner_doc_xy": [
+            932.9487729534924,
+            482.95696222110513
+          ],
+          "nearest_final_doc_xy": [
+            932.9487729534924,
+            482.95696222110513
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            2692.0
+          ],
+          "corner_doc_xy": [
+            932.9487729534924,
+            891.0160086616913
+          ],
+          "nearest_final_doc_xy": [
+            932.9487729534924,
+            891.0160086616914
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1895.0,
+            2692.0
+          ],
+          "corner_doc_xy": [
+            1225.356100909559,
+            891.0160086616913
+          ],
+          "nearest_final_doc_xy": [
+            1225.356100909559,
+            891.0160086616914
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1896.0,
+            1858.0
+          ],
+          "corner_doc_xy": [
+            1225.5144156512786,
+            758.9549901395925
+          ],
+          "nearest_final_doc_xy": [
+            1225.5144156512786,
+            758.9549901395925
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2186.0,
+            2287.0
+          ],
+          "corner_doc_xy": [
+            1271.425690749957,
+            826.8856579405282
+          ],
+          "nearest_final_doc_xy": [
+            1271.4256907499573,
+            826.8856579405283
+          ],
+          "distance_doc_px": 2.5421149729252077e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1550.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1170.7375150163034,
+            472.3477437067399
+          ],
+          "nearest_final_doc_xy": [
+            1170.7375150163036,
+            472.3477437067399
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.5421149729252077e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-12",
+      "before_anchors": 37,
+      "final_anchors": 39,
+      "anchor_delta": 2,
+      "growth_pct": 5.405405405405405,
+      "pre_guard_anchor_count": 39,
+      "post_withdrawal_anchor_count": 39,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-12",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            4230.0,
+            4135.0
+          ],
+          "after_doc_xy": [
+            1828.5352668611638,
+            1154.187966435946
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-12",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            3514.0,
+            6922.0
+          ],
+          "after_doc_xy": [
+            1715.1819117899436,
+            1595.4997873245427
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            1127.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1337.2846233053028,
+            507.02563705966514
+          ],
+          "nearest_final_doc_xy": [
+            1337.284623305303,
+            507.02563705966514
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            6579.0
+          ],
+          "corner_doc_xy": [
+            1166.4630169898749,
+            1541.1869223927922
+          ],
+          "nearest_final_doc_xy": [
+            1166.4630169898749,
+            1541.1869223927922
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            4250.0,
+            6922.0
+          ],
+          "corner_doc_xy": [
+            1831.7015616955553,
+            1595.4997873245427
+          ],
+          "nearest_final_doc_xy": [
+            1831.7015616955553,
+            1595.4997873245427
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3958.0,
+            286.0
+          ],
+          "corner_doc_xy": [
+            1785.4736571134374,
+            544.7121147674104
+          ],
+          "nearest_final_doc_xy": [
+            1785.4736571134376,
+            544.7121147674104
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-13",
+      "before_anchors": 58,
+      "final_anchors": 58,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 58,
+      "post_withdrawal_anchor_count": 58,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            164.0
+          ],
+          "corner_doc_xy": [
+            562.6505920713918,
+            975.8897567766135
+          ],
+          "nearest_final_doc_xy": [
+            562.6505920713918,
+            975.8897567766135
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            348.0,
+            3679.0
+          ],
+          "corner_doc_xy": [
+            610.1450145872662,
+            1532.4778624183134
+          ],
+          "nearest_final_doc_xy": [
+            610.1450145872661,
+            1532.4778624183132
+          ],
+          "distance_doc_px": 2.5421149729252077e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2569.0,
+            3139.0
+          ],
+          "corner_doc_xy": [
+            961.7620559464561,
+            1446.9707281234291
+          ],
+          "nearest_final_doc_xy": [
+            961.7620559464561,
+            1446.9707281234291
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.5421149729252077e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-14",
+      "before_anchors": 36,
+      "final_anchors": 38,
+      "anchor_delta": 2,
+      "growth_pct": 5.555555555555555,
+      "pre_guard_anchor_count": 38,
+      "post_withdrawal_anchor_count": 38,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-14",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            1016.0,
+            6913.0
+          ],
+          "after_doc_xy": [
+            173.19632744122188,
+            2069.430996481188
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-14",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            19.0,
+            4135.0
+          ],
+          "after_doc_xy": [
+            15.356529946799382,
+            1629.544294497506
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            292.0,
+            285.0
+          ],
+          "corner_doc_xy": [
+            58.576454436245065,
+            1019.9100962839798
+          ],
+          "nearest_final_doc_xy": [
+            58.57645443624507,
+            1019.9100962839798
+          ],
+          "distance_doc_px": 7.105427357601002e-15,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            0.0,
+            6921.0
+          ],
+          "corner_doc_xy": [
+            12.348549854127338,
+            2070.697768841112
+          ],
+          "nearest_final_doc_xy": [
+            12.348549854127338,
+            2070.697768841112
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            4201.0,
+            6578.0
+          ],
+          "corner_doc_xy": [
+            677.4287798180883,
+            2016.3849039093616
+          ],
+          "nearest_final_doc_xy": [
+            677.4287798180882,
+            2016.3849039093616
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3123.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            506.76548824437964,
+            982.381965121225
+          ],
+          "nearest_final_doc_xy": [
+            506.76548824437964,
+            982.3819651212251
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 1.1368683772161603e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-15",
+      "before_anchors": 57,
+      "final_anchors": 57,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 57,
+      "post_withdrawal_anchor_count": 57,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            235.0,
+            3140.0
+          ],
+          "corner_doc_xy": [
+            723.8149991419256,
+            1967.6141680522796
+          ],
+          "nearest_final_doc_xy": [
+            723.8149991419256,
+            1967.6141680522794
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2457.0,
+            3679.0
+          ],
+          "corner_doc_xy": [
+            1075.5903552428351,
+            2052.9629558021734
+          ],
+          "nearest_final_doc_xy": [
+            1075.5903552428351,
+            2052.9629558021734
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2757.0,
+            164.0
+          ],
+          "corner_doc_xy": [
+            1123.0847777587094,
+            1496.3748501604732
+          ],
+          "nearest_final_doc_xy": [
+            1123.0847777587096,
+            1496.3748501604732
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-16",
+      "before_anchors": 52,
+      "final_anchors": 53,
+      "anchor_delta": 1,
+      "growth_pct": 1.9230769230769231,
+      "pre_guard_anchor_count": 53,
+      "post_withdrawal_anchor_count": 53,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-16",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            2013.0,
+            48.0
+          ],
+          "after_doc_xy": [
+            1401.4020937017335,
+            1587.7408066200069
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-16",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            3110.0,
+            388.0
+          ],
+          "after_doc_xy": [
+            1575.073365368114,
+            1641.5786319167858
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [
+        {
+          "criterion": 7,
+          "piece": "后片1-16",
+          "loop": 0,
+          "original_index": 37,
+          "final_index": 37,
+          "before_piece_xy": [
+            3116.0,
+            387.9999999999982
+          ],
+          "after_piece_xy": [
+            3110.0,
+            387.9999999999982
+          ],
+          "before_doc_xy": [
+            1576.0232538184316,
+            1641.5786319167858
+          ],
+          "after_doc_xy": [
+            1575.073365368114,
+            1641.5786319167858
+          ],
+          "displacement_doc_px": 0.9498884503175304,
+          "displacement_piece_px": 6.0,
+          "within_baseline_match_radius": false,
+          "provenance": {
+            "piece": "后片1-16",
+            "loop": 0,
+            "original_index": 37,
+            "before_piece_xy": [
+              3116.0,
+              388.0
+            ],
+            "after_piece_xy": [
+              3110.0,
+              388.0
+            ],
+            "before_doc_xy": [
+              1576.0232538184316,
+              1641.5786319167858
+            ],
+            "after_doc_xy": [
+              1575.073365368114,
+              1641.5786319167858
+            ],
+            "displacement_piece_px": 6.0,
+            "displacement_doc_px": 0.9498884503175304,
+            "upstream_paths_equal_before_and_current": true,
+            "upstream_snapshots": {
+              "after_mask_paths": {
+                "count": 61,
+                "before_xy_present": false,
+                "after_xy_present": false
+              },
+              "after_snap_outlying_anchors": {
+                "count": 61,
+                "before_xy_present": false,
+                "after_xy_present": false
+              },
+              "after_pull": {
+                "count": 64,
+                "before_xy_present": false,
+                "after_xy_present": false
+              },
+              "after_prune": {
+                "count": 51,
+                "before_xy_present": false,
+                "after_xy_present": false
+              }
+            },
+            "closest_raw_sharp_corner_piece_xy": [
+              3143.0,
+              389.0
+            ],
+            "raw_sharp_corners_before_piece_xy": [
+              [
+                679.0,
+                401.0
+              ],
+              [
+                48.0,
+                2789.0
+              ],
+              [
+                211.0,
+                4184.0
+              ],
+              [
+                3052.0,
+                4140.0
+              ],
+              [
+                3143.0,
+                389.0
+              ]
+            ],
+            "raw_sharp_corners_final_piece_xy": [
+              [
+                679.0,
+                401.0
+              ],
+              [
+                48.0,
+                2789.0
+              ],
+              [
+                211.0,
+                4184.0
+              ],
+              [
+                3052.0,
+                4140.0
+              ],
+              [
+                3143.0,
+                389.0
+              ]
+            ],
+            "raw_sharp_corner_present_in_both_versions": true,
+            "final_coverage_of_this_raw_sharp_corner_doc_px": 0.22391334430125964,
+            "from_baseline_position_to_raw_sharp_corner_piece_px": 27.01851217221266,
+            "from_final_position_to_raw_sharp_corner_piece_px": 33.01514803843841,
+            "final_coverage_of_this_raw_sharp_corner_piece_px": 1.4142135623730951,
+            "before_position_is_raw_sharp_apex": false,
+            "final_position_is_raw_sharp_apex": false,
+            "archived_events": [
+              {
+                "stage": "A",
+                "index": 37,
+                "input_anchor_count": 51,
+                "output_anchor_count": 52,
+                "old_piece_xy": null,
+                "new_piece_xy": [
+                  3116.0,
+                  388.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  3143.0,
+                  389.0
+                ],
+                "candidate_distance_piece_px": 27.018512172212592,
+                "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+                "insertion_chord_piece_xy": [
+                  [
+                    3144.0,
+                    390.0
+                  ],
+                  [
+                    2784.0,
+                    385.26315
+                  ]
+                ]
+              }
+            ],
+            "final_events": [
+              {
+                "stage": "A",
+                "index": 50,
+                "input_anchor_count": 51,
+                "output_anchor_count": 52,
+                "old_piece_xy": null,
+                "new_piece_xy": [
+                  2013.0,
+                  48.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  2010.0,
+                  49.0
+                ],
+                "candidate_distance_piece_px": 3.1622776601683795,
+                "boundary_turn_over_25_samples_degrees": 69.88835920277198,
+                "insertion_chord_piece_xy": [
+                  [
+                    2015.84216,
+                    52.94737
+                  ],
+                  [
+                    2007.94739,
+                    49.89474
+                  ]
+                ]
+              },
+              {
+                "stage": "A",
+                "index": 37,
+                "input_anchor_count": 52,
+                "output_anchor_count": 53,
+                "old_piece_xy": null,
+                "new_piece_xy": [
+                  3110.0,
+                  388.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  3108.0,
+                  388.0
+                ],
+                "candidate_distance_piece_px": 2.0,
+                "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+                "insertion_chord_piece_xy": [
+                  [
+                    3144.0,
+                    390.0
+                  ],
+                  [
+                    2784.0,
+                    385.26315
+                  ]
+                ]
+              }
+            ],
+            "source_stage": "Stage A",
+            "same_knot_moved": false,
+            "corner_role": "两次 Stage A 在同一拐角邻域插入不同落点，实际锐角仍由既有锚点覆盖",
+            "archived_insertion": {
+              "stage": "A",
+              "index": 37,
+              "input_anchor_count": 51,
+              "output_anchor_count": 52,
+              "old_piece_xy": null,
+              "new_piece_xy": [
+                3116.0,
+                388.0
+              ],
+              "nearest_corner_candidate_piece_xy": [
+                3143.0,
+                389.0
+              ],
+              "candidate_distance_piece_px": 27.018512172212592,
+              "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+              "insertion_chord_piece_xy": [
+                [
+                  3144.0,
+                  390.0
+                ],
+                [
+                  2784.0,
+                  385.26315
+                ]
+              ]
+            },
+            "final_insertion": {
+              "stage": "A",
+              "index": 37,
+              "input_anchor_count": 52,
+              "output_anchor_count": 53,
+              "old_piece_xy": null,
+              "new_piece_xy": [
+                3110.0,
+                388.0
+              ],
+              "nearest_corner_candidate_piece_xy": [
+                3108.0,
+                388.0
+              ],
+              "candidate_distance_piece_px": 2.0,
+              "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+              "insertion_chord_piece_xy": [
+                [
+                  3144.0,
+                  390.0
+                ],
+                [
+                  2784.0,
+                  385.26315
+                ]
+              ]
+            }
+          },
+          "branch": 2,
+          "pass": true,
+          "reanchoring_checks": {
+            "a": {
+              "upstream_paths_equal_before_and_current": true,
+              "pass": true
+            },
+            "b": {
+              "stage": "Stage A",
+              "recorded_stage_a_pair": true,
+              "archived_candidate_distance_piece_px": 27.01851217221266,
+              "final_candidate_distance_piece_px": 2.0,
+              "same_raw_sharp_corner": true,
+              "shared_insertion_chord": true,
+              "current_no_worse_than_archived": true,
+              "pass": true
+            },
+            "c": {
+              "raw_sharp_corner_piece_xy": [
+                3143.0,
+                389.0
+              ],
+              "final_coverage_of_this_raw_sharp_corner_piece_px": 1.4142135623730951,
+              "final_coverage_of_this_raw_sharp_corner_doc_px": 0.22391334430125964,
+              "limit_doc_px": 1.5,
+              "pass": true
+            }
+          }
+        }
+      ],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.9498884503175304,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            679.0,
+            401.0
+          ],
+          "corner_doc_xy": [
+            1190.210228247812,
+            1643.6371370016627
+          ],
+          "nearest_final_doc_xy": [
+            1190.210228247812,
+            1643.6371370016627
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            2789.0
+          ],
+          "corner_doc_xy": [
+            1090.313626222756,
+            2021.7686864390396
+          ],
+          "nearest_final_doc_xy": [
+            1090.3136262227563,
+            2021.7686864390394
+          ],
+          "distance_doc_px": 3.2155493553843715e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            211.0,
+            4184.0
+          ],
+          "corner_doc_xy": [
+            1116.118929123048,
+            2242.662116700824
+          ],
+          "nearest_final_doc_xy": [
+            1116.118929123048,
+            2242.6621167008234
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3052.0,
+            4140.0
+          ],
+          "corner_doc_xy": [
+            1565.8911103483783,
+            2235.6948687212407
+          ],
+          "nearest_final_doc_xy": [
+            1565.8911103483783,
+            2235.6948687212403
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3143.0,
+            389.0
+          ],
+          "corner_doc_xy": [
+            1580.2977518448602,
+            1641.7369784617765
+          ],
+          "nearest_final_doc_xy": [
+            1580.45606658658,
+            1641.8953250067668
+          ],
+          "distance_doc_px": 0.22391334430124493,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.22391334430124493,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-17",
+      "before_anchors": 47,
+      "final_anchors": 48,
+      "anchor_delta": 1,
+      "growth_pct": 2.127659574468085,
+      "pre_guard_anchor_count": 48,
+      "post_withdrawal_anchor_count": 48,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-17",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            1557.0,
+            1286.0
+          ],
+          "after_doc_xy": [
+            1832.3348206624337,
+            1804.0421870770658
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [
+        {
+          "criterion": 7,
+          "piece": "后片1-17",
+          "stage": "snap",
+          "loop": 0,
+          "after_piece_xy": [
+            1430.0,
+            53.0
+          ],
+          "after_doc_xy": [
+            1812.228848464047,
+            1608.8008971037468
+          ],
+          "type": "snap",
+          "before_piece_xy": [
+            1432.0,
+            53.36842
+          ],
+          "before_doc_xy": [
+            1812.545477947486,
+            1608.8592351378525
+          ],
+          "displacement_doc_px": 0.32195893527936664,
+          "displacement_piece_px": 2.0336502394449685,
+          "pass_snap_window": true
+        }
+      ],
+      "unexplained": [],
+      "baseline_anchor_displacements": [
+        {
+          "criterion": 7,
+          "piece": "后片1-17",
+          "loop": 0,
+          "original_index": 33,
+          "final_index": 34,
+          "before_piece_xy": [
+            1432.0,
+            53.3684200000007
+          ],
+          "after_piece_xy": [
+            1430.0000000000018,
+            52.99999999999818
+          ],
+          "before_doc_xy": [
+            1812.545477947486,
+            1608.8592351378525
+          ],
+          "after_doc_xy": [
+            1812.228848464047,
+            1608.8008971037468
+          ],
+          "displacement_doc_px": 0.32195893527936664,
+          "displacement_piece_px": 2.0336502394449685,
+          "within_baseline_match_radius": true,
+          "provenance": {
+            "piece": "后片1-17",
+            "loop": 0,
+            "original_index": 33,
+            "before_piece_xy": [
+              1432.0,
+              53.36842
+            ],
+            "after_piece_xy": [
+              1430.0,
+              53.0
+            ],
+            "before_doc_xy": [
+              1812.545477947486,
+              1608.8592351378525
+            ],
+            "after_doc_xy": [
+              1812.228848464047,
+              1608.8008971037468
+            ],
+            "displacement_piece_px": 2.0336502394449685,
+            "displacement_doc_px": 0.32195893527936664,
+            "upstream_paths_equal_before_and_current": true,
+            "upstream_snapshots": {
+              "after_mask_paths": {
+                "count": 48,
+                "before_xy_present": true,
+                "after_xy_present": false
+              },
+              "after_snap_outlying_anchors": {
+                "count": 48,
+                "before_xy_present": true,
+                "after_xy_present": false
+              },
+              "after_pull": {
+                "count": 51,
+                "before_xy_present": true,
+                "after_xy_present": false
+              },
+              "after_prune": {
+                "count": 47,
+                "before_xy_present": true,
+                "after_xy_present": false
+              }
+            },
+            "closest_raw_sharp_corner_piece_xy": [
+              1507.0,
+              48.0
+            ],
+            "raw_sharp_corners_before_piece_xy": [
+              [
+                48.0,
+                1077.0
+              ],
+              [
+                127.0,
+                5176.0
+              ],
+              [
+                1087.0,
+                5347.0
+              ],
+              [
+                1507.0,
+                48.0
+              ]
+            ],
+            "raw_sharp_corners_final_piece_xy": [
+              [
+                48.0,
+                1077.0
+              ],
+              [
+                127.0,
+                5176.0
+              ],
+              [
+                1087.0,
+                5347.0
+              ],
+              [
+                1507.0,
+                48.0
+              ]
+            ],
+            "raw_sharp_corner_present_in_both_versions": true,
+            "final_coverage_of_this_raw_sharp_corner_doc_px": 0.0,
+            "from_baseline_position_to_raw_sharp_corner_piece_px": 75.19188741677128,
+            "from_final_position_to_raw_sharp_corner_piece_px": 77.16216689543977,
+            "final_coverage_of_this_raw_sharp_corner_piece_px": 0.0,
+            "before_position_is_raw_sharp_apex": false,
+            "final_position_is_raw_sharp_apex": false,
+            "archived_events": [],
+            "final_events": [
+              {
+                "stage": "A0",
+                "index": 33,
+                "input_anchor_count": 47,
+                "output_anchor_count": 47,
+                "old_piece_xy": [
+                  1432.0,
+                  53.36842
+                ],
+                "new_piece_xy": [
+                  1430.0,
+                  53.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  1430.0,
+                  53.0
+                ],
+                "candidate_distance_piece_px": 0.0,
+                "boundary_turn_over_25_samples_degrees": 36.77385595979281
+              },
+              {
+                "stage": "A",
+                "index": 28,
+                "input_anchor_count": 47,
+                "output_anchor_count": 48,
+                "old_piece_xy": null,
+                "new_piece_xy": [
+                  1557.0,
+                  1286.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  1557.0,
+                  1298.0
+                ],
+                "candidate_distance_piece_px": 12.0,
+                "boundary_turn_over_25_samples_degrees": 2.2906100426385936,
+                "insertion_chord_piece_xy": [
+                  [
+                    1557.0,
+                    1481.0
+                  ],
+                  [
+                    1554.10522,
+                    1132.0
+                  ]
+                ]
+              }
+            ],
+            "source_stage": "Stage A0",
+            "same_knot_moved": true,
+            "corner_role": "实际通过 Stage A0 凸性筛选的轮廓转角，非 _sharp_corners 锐角顶点",
+            "verified_snap": {
+              "stage": "A0",
+              "index": 33,
+              "input_anchor_count": 47,
+              "output_anchor_count": 47,
+              "old_piece_xy": [
+                1432.0,
+                53.36842
+              ],
+              "new_piece_xy": [
+                1430.0,
+                53.0
+              ],
+              "nearest_corner_candidate_piece_xy": [
+                1430.0,
+                53.0
+              ],
+              "candidate_distance_piece_px": 0.0,
+              "boundary_turn_over_25_samples_degrees": 36.77385595979281
+            }
+          },
+          "branch": 1,
+          "pass": true,
+          "reanchoring_checks": {
+            "a": {
+              "upstream_paths_equal_before_and_current": true,
+              "pass": true
+            },
+            "b": {
+              "stage": "Stage A0",
+              "recorded_stage_a_pair": false,
+              "archived_candidate_distance_piece_px": null,
+              "final_candidate_distance_piece_px": 2.5724394843074972e-12,
+              "same_raw_sharp_corner": null,
+              "shared_insertion_chord": null,
+              "current_no_worse_than_archived": null,
+              "pass": null
+            },
+            "c": {
+              "raw_sharp_corner_piece_xy": [
+                1507.0,
+                48.0
+              ],
+              "final_coverage_of_this_raw_sharp_corner_piece_px": 0.0,
+              "final_coverage_of_this_raw_sharp_corner_doc_px": 0.0,
+              "limit_doc_px": 1.5,
+              "pass": true
+            }
+          }
+        }
+      ],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.32195893527936664,
+      "max_retained_anchor_displacement_doc_px": 0.32195893527936664,
+      "max_retained_anchor_displacement_piece_px": 2.0336502394449685,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            1077.0
+          ],
+          "corner_doc_xy": [
+            1593.4378754075854,
+            1770.9477591740458
+          ],
+          "nearest_final_doc_xy": [
+            1593.4378754075856,
+            1770.9477591740458
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            127.0,
+            5176.0
+          ],
+          "corner_doc_xy": [
+            1605.9447400034323,
+            2420.010247090213
+          ],
+          "nearest_final_doc_xy": [
+            1605.9447400034323,
+            2420.010247090213
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1087.0,
+            5347.0
+          ],
+          "corner_doc_xy": [
+            1757.9268920542304,
+            2447.087506283593
+          ],
+          "nearest_final_doc_xy": [
+            1757.9268920542304,
+            2447.087506283593
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1507.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1824.4190835764546,
+            1608.0091643787944
+          ],
+          "nearest_final_doc_xy": [
+            1824.4190835764546,
+            1608.0091643787944
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-18",
+      "before_anchors": 24,
+      "final_anchors": 24,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 24,
+      "post_withdrawal_anchor_count": 24,
+      "added_at_corners": [],
+      "snaps": [
+        {
+          "criterion": 7,
+          "piece": "后片1-18",
+          "stage": "snap",
+          "loop": 0,
+          "after_piece_xy": [
+            789.0,
+            683.0
+          ],
+          "after_doc_xy": [
+            1233.7467822206968,
+            2355.7215498240594
+          ],
+          "type": "snap",
+          "before_piece_xy": [
+            788.0,
+            681.6842
+          ],
+          "before_doc_xy": [
+            1233.5884674789772,
+            2355.5131974401606
+          ],
+          "displacement_doc_px": 0.2616758936585691,
+          "displacement_piece_px": 1.6526734825747034,
+          "pass_snap_window": true
+        }
+      ],
+      "unexplained": [],
+      "baseline_anchor_displacements": [
+        {
+          "criterion": 7,
+          "piece": "后片1-18",
+          "loop": 0,
+          "original_index": 11,
+          "final_index": 11,
+          "before_piece_xy": [
+            788.0,
+            681.6841999999979
+          ],
+          "after_piece_xy": [
+            789.0,
+            683.0
+          ],
+          "before_doc_xy": [
+            1233.5884674789772,
+            2355.5131974401606
+          ],
+          "after_doc_xy": [
+            1233.7467822206968,
+            2355.7215498240594
+          ],
+          "displacement_doc_px": 0.2616758936585691,
+          "displacement_piece_px": 1.6526734825747034,
+          "within_baseline_match_radius": true,
+          "provenance": {
+            "piece": "后片1-18",
+            "loop": 0,
+            "original_index": 11,
+            "before_piece_xy": [
+              788.0,
+              681.6842
+            ],
+            "after_piece_xy": [
+              789.0,
+              683.0
+            ],
+            "before_doc_xy": [
+              1233.5884674789772,
+              2355.5131974401606
+            ],
+            "after_doc_xy": [
+              1233.7467822206968,
+              2355.7215498240594
+            ],
+            "displacement_piece_px": 1.6526734825747034,
+            "displacement_doc_px": 0.2616758936585691,
+            "upstream_paths_equal_before_and_current": true,
+            "upstream_snapshots": {
+              "after_mask_paths": {
+                "count": 26,
+                "before_xy_present": true,
+                "after_xy_present": false
+              },
+              "after_snap_outlying_anchors": {
+                "count": 26,
+                "before_xy_present": true,
+                "after_xy_present": false
+              },
+              "after_pull": {
+                "count": 26,
+                "before_xy_present": true,
+                "after_xy_present": false
+              },
+              "after_prune": {
+                "count": 24,
+                "before_xy_present": true,
+                "after_xy_present": false
+              }
+            },
+            "closest_raw_sharp_corner_piece_xy": [
+              48.0,
+              48.0
+            ],
+            "raw_sharp_corners_before_piece_xy": [
+              [
+                48.0,
+                48.0
+              ],
+              [
+                1531.0,
+                48.0
+              ]
+            ],
+            "raw_sharp_corners_final_piece_xy": [
+              [
+                48.0,
+                48.0
+              ],
+              [
+                1531.0,
+                48.0
+              ]
+            ],
+            "raw_sharp_corner_present_in_both_versions": true,
+            "final_coverage_of_this_raw_sharp_corner_doc_px": 2.880306874258645e-13,
+            "from_baseline_position_to_raw_sharp_corner_piece_px": 974.2462036516423,
+            "from_final_position_to_raw_sharp_corner_piece_px": 975.8616705250801,
+            "final_coverage_of_this_raw_sharp_corner_piece_px": 1.8189894035458565e-12,
+            "before_position_is_raw_sharp_apex": false,
+            "final_position_is_raw_sharp_apex": false,
+            "archived_events": [],
+            "final_events": [
+              {
+                "stage": "A0",
+                "index": 11,
+                "input_anchor_count": 24,
+                "output_anchor_count": 24,
+                "old_piece_xy": [
+                  788.0,
+                  681.6842
+                ],
+                "new_piece_xy": [
+                  789.0,
+                  683.0
+                ],
+                "nearest_corner_candidate_piece_xy": [
+                  789.0,
+                  683.0
+                ],
+                "candidate_distance_piece_px": 0.0,
+                "boundary_turn_over_25_samples_degrees": 33.386918082265666
+              }
+            ],
+            "source_stage": "Stage A0",
+            "same_knot_moved": true,
+            "corner_role": "实际通过 Stage A0 凸性筛选的轮廓转角，非 _sharp_corners 锐角顶点",
+            "verified_snap": {
+              "stage": "A0",
+              "index": 11,
+              "input_anchor_count": 24,
+              "output_anchor_count": 24,
+              "old_piece_xy": [
+                788.0,
+                681.6842
+              ],
+              "new_piece_xy": [
+                789.0,
+                683.0
+              ],
+              "nearest_corner_candidate_piece_xy": [
+                789.0,
+                683.0
+              ],
+              "candidate_distance_piece_px": 0.0,
+              "boundary_turn_over_25_samples_degrees": 33.386918082265666
+            }
+          },
+          "branch": 1,
+          "pass": true,
+          "reanchoring_checks": {
+            "a": {
+              "upstream_paths_equal_before_and_current": true,
+              "pass": true
+            },
+            "b": {
+              "stage": "Stage A0",
+              "recorded_stage_a_pair": false,
+              "archived_candidate_distance_piece_px": null,
+              "final_candidate_distance_piece_px": 0.0,
+              "same_raw_sharp_corner": null,
+              "shared_insertion_chord": null,
+              "current_no_worse_than_archived": null,
+              "pass": null
+            },
+            "c": {
+              "raw_sharp_corner_piece_xy": [
+                48.0,
+                48.0
+              ],
+              "final_coverage_of_this_raw_sharp_corner_piece_px": 1.8189894035458565e-12,
+              "final_coverage_of_this_raw_sharp_corner_doc_px": 2.880306874258645e-13,
+              "limit_doc_px": 1.5,
+              "pass": true
+            }
+          }
+        }
+      ],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.2616758936585691,
+      "max_retained_anchor_displacement_doc_px": 0.2616758936585691,
+      "max_retained_anchor_displacement_piece_px": 1.6526734825747034,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1116.4355586064871,
+            2255.171493755075
+          ],
+          "nearest_final_doc_xy": [
+            1116.4355586064871,
+            2255.171493755075
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1531.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1351.216320576626,
+            2255.171493755075
+          ],
+          "nearest_final_doc_xy": [
+            1351.2163205766262,
+            2255.171493755075
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-19",
+      "before_anchors": 60,
+      "final_anchors": 60,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 60,
+      "post_withdrawal_anchor_count": 60,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            1456.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            882.7629998283851,
+            2015.7515177293994
+          ],
+          "nearest_final_doc_xy": [
+            882.7629998283851,
+            2015.7515177293994
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            117.0,
+            909.0
+          ],
+          "corner_doc_xy": [
+            670.7795606658658,
+            2152.0878929662426
+          ],
+          "nearest_final_doc_xy": [
+            670.7795606658658,
+            2152.0878929662426
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            4228.0
+          ],
+          "corner_doc_xy": [
+            659.8558434872147,
+            2677.6400757897995
+          ],
+          "nearest_final_doc_xy": [
+            659.8558434872147,
+            2677.640075789799
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3139.0,
+            4140.0
+          ],
+          "corner_doc_xy": [
+            1149.2067101424404,
+            2663.7055798306333
+          ],
+          "nearest_final_doc_xy": [
+            1149.2067101424404,
+            2663.705579830633
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3303.0,
+            2742.0
+          ],
+          "corner_doc_xy": [
+            1175.1703277844517,
+            2442.3371099338774
+          ],
+          "nearest_final_doc_xy": [
+            1175.1703277844517,
+            2442.3371099338774
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2749.0,
+            598.0
+          ],
+          "corner_doc_xy": [
+            1087.4639608718037,
+            2102.842117474189
+          ],
+          "nearest_final_doc_xy": [
+            1087.463960871804,
+            2102.842117474189
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 4.547473508864641e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-20",
+      "before_anchors": 75,
+      "final_anchors": 77,
+      "anchor_delta": 2,
+      "growth_pct": 2.6666666666666665,
+      "pre_guard_anchor_count": 77,
+      "post_withdrawal_anchor_count": 77,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-20",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            3292.0,
+            714.0
+          ],
+          "after_doc_xy": [
+            653.2066243349923,
+            2166.180735470399
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-20",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            386.0,
+            5506.0
+          ],
+          "after_doc_xy": [
+            193.14398489788914,
+            2924.9773790650015
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            1489.0
+          ],
+          "corner_doc_xy": [
+            139.63360219667067,
+            2288.899307838057
+          ],
+          "nearest_final_doc_xy": [
+            139.63360219667067,
+            2288.899307838057
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            387.0,
+            5602.0
+          ],
+          "corner_doc_xy": [
+            193.30229963960872,
+            2940.178647384092
+          ],
+          "nearest_final_doc_xy": [
+            193.30229963960872,
+            2940.178647384092
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2604.0,
+            5736.0
+          ],
+          "corner_doc_xy": [
+            544.2860820319204,
+            2961.3970844128226
+          ],
+          "nearest_final_doc_xy": [
+            544.2860820319204,
+            2961.3970844128226
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3289.0,
+            482.0
+          ],
+          "corner_doc_xy": [
+            652.7316801098335,
+            2129.4443370325976
+          ],
+          "nearest_final_doc_xy": [
+            652.7316801098335,
+            2129.444337032597
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 4.547473508864641e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-21",
+      "before_anchors": 63,
+      "final_anchors": 64,
+      "anchor_delta": 1,
+      "growth_pct": 1.5873015873015872,
+      "pre_guard_anchor_count": 64,
+      "post_withdrawal_anchor_count": 64,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-21",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            3296.0,
+            2489.0
+          ],
+          "after_doc_xy": [
+            1661.354899605286,
+            2689.5160666640886
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            601.0,
+            599.0
+          ],
+          "corner_doc_xy": [
+            1234.6966706710143,
+            2390.241096631994
+          ],
+          "nearest_final_doc_xy": [
+            1234.6966706710143,
+            2390.241096631994
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            2742.0
+          ],
+          "corner_doc_xy": [
+            1147.1486185000858,
+            2729.5777425466918
+          ],
+          "nearest_final_doc_xy": [
+            1147.148618500086,
+            2729.5777425466918
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            211.0,
+            4139.0
+          ],
+          "corner_doc_xy": [
+            1172.9539214003776,
+            2950.7878658984573
+          ],
+          "nearest_final_doc_xy": [
+            1172.9539214003778,
+            2950.7878658984573
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3303.0,
+            4227.0
+          ],
+          "corner_doc_xy": [
+            1662.4631027973228,
+            2964.7223618576236
+          ],
+          "nearest_final_doc_xy": [
+            1662.463102797323,
+            2964.7223618576236
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3246.0,
+            909.0
+          ],
+          "corner_doc_xy": [
+            1653.4391625193068,
+            2439.3285255790574
+          ],
+          "nearest_final_doc_xy": [
+            1653.4391625193068,
+            2439.3285255790574
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1894.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1439.397631714433,
+            2302.9921503422142
+          ],
+          "nearest_final_doc_xy": [
+            1439.397631714433,
+            2302.9921503422142
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-22",
+      "before_anchors": 78,
+      "final_anchors": 81,
+      "anchor_delta": 3,
+      "growth_pct": 3.8461538461538463,
+      "pre_guard_anchor_count": 81,
+      "post_withdrawal_anchor_count": 81,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-22",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            1102.0,
+            48.0
+          ],
+          "after_doc_xy": [
+            810.0965333790973,
+            2690.3077993890415
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-22",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            2308.0,
+            941.0
+          ],
+          "after_doc_xy": [
+            1001.0241118929123,
+            2831.7112640655814
+          ],
+          "type": "corner_anchor_added"
+        },
+        {
+          "criterion": 7,
+          "piece": "后片1-22",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            2954.0,
+            5506.0
+          ],
+          "after_doc_xy": [
+            1103.295435043762,
+            3554.5632419473336
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            51.0,
+            482.0
+          ],
+          "corner_doc_xy": [
+            643.7077398318174,
+            2759.0301999149297
+          ],
+          "nearest_final_doc_xy": [
+            643.7077398318174,
+            2759.0301999149297
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            736.0,
+            5736.0
+          ],
+          "corner_doc_xy": [
+            752.1533379097306,
+            3590.982947295155
+          ],
+          "nearest_final_doc_xy": [
+            752.1533379097306,
+            3590.9829472951546
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            2953.0,
+            5603.0
+          ],
+          "corner_doc_xy": [
+            1103.1371203020421,
+            3569.922856811415
+          ],
+          "nearest_final_doc_xy": [
+            1103.1371203020424,
+            3569.922856811415
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3292.0,
+            1489.0
+          ],
+          "corner_doc_xy": [
+            1156.8058177449802,
+            2918.4851707203898
+          ],
+          "nearest_final_doc_xy": [
+            1156.8058177449805,
+            2918.4851707203898
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 4.547473508864641e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-23",
+      "before_anchors": 22,
+      "final_anchors": 22,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 22,
+      "post_withdrawal_anchor_count": 22,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            70.0,
+            142.0
+          ],
+          "corner_doc_xy": [
+            23.430581774498027,
+            2471.3145276671435
+          ],
+          "nearest_final_doc_xy": [
+            23.430581774498027,
+            2471.3145276671435
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            0.0,
+            9903.0
+          ],
+          "corner_doc_xy": [
+            12.348549854127338,
+            4016.9351533196705
+          ],
+          "nearest_final_doc_xy": [
+            12.348549854127338,
+            4016.9351533196705
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            655.0,
+            9954.0
+          ],
+          "corner_doc_xy": [
+            116.04470568045306,
+            4025.0108271141876
+          ],
+          "nearest_final_doc_xy": [
+            116.04470568045306,
+            4025.0108271141876
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            890.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            153.24866998455465,
+            2456.429952438034
+          ],
+          "nearest_final_doc_xy": [
+            153.24866998455465,
+            2456.429952438034
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.0,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-24",
+      "before_anchors": 21,
+      "final_anchors": 22,
+      "anchor_delta": 1,
+      "growth_pct": 4.761904761904762,
+      "pre_guard_anchor_count": 22,
+      "post_withdrawal_anchor_count": 22,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-24",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            779.0,
+            9916.0
+          ],
+          "after_doc_xy": [
+            1807.1627767290202,
+            4062.538958276942
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1691.4347005320062,
+            2499.975252310429
+          ],
+          "nearest_final_doc_xy": [
+            1691.4347005320064,
+            2499.975252310429
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            283.0,
+            9953.0
+          ],
+          "corner_doc_xy": [
+            1728.6386648361079,
+            4068.3977804415917
+          ],
+          "nearest_final_doc_xy": [
+            1728.6386648361079,
+            4068.3977804415917
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            938.0,
+            9902.0
+          ],
+          "corner_doc_xy": [
+            1832.3348206624335,
+            4060.3221066470746
+          ],
+          "nearest_final_doc_xy": [
+            1832.3348206624337,
+            4060.3221066470746
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            868.0,
+            142.0
+          ],
+          "corner_doc_xy": [
+            1821.2527887420629,
+            2514.8598275395384
+          ],
+          "nearest_final_doc_xy": [
+            1821.2527887420629,
+            2514.8598275395384
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 2.2737367544323206e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-25",
+      "before_anchors": 24,
+      "final_anchors": 24,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 24,
+      "post_withdrawal_anchor_count": 24,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            251.0
+          ],
+          "corner_doc_xy": [
+            128.5515702763,
+            2998.4501759406057
+          ],
+          "nearest_final_doc_xy": [
+            128.55157027629997,
+            2998.4501759406057
+          ],
+          "distance_doc_px": 2.842170943040401e-14,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            6856.0
+          ],
+          "corner_doc_xy": [
+            128.5515702763,
+            4044.3291056030316
+          ],
+          "nearest_final_doc_xy": [
+            128.55157027629997,
+            4044.3291056030316
+          ],
+          "distance_doc_px": 2.842170943040401e-14,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            541.0,
+            6851.0
+          ],
+          "corner_doc_xy": [
+            206.60073794405355,
+            4043.537372878079
+          ],
+          "nearest_final_doc_xy": [
+            206.60073794405355,
+            4043.537372878079
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            545.0,
+            7008.0
+          ],
+          "corner_doc_xy": [
+            207.23399691093186,
+            4068.3977804415917
+          ],
+          "nearest_final_doc_xy": [
+            207.23399691093186,
+            4068.3977804415917
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            4200.0,
+            6573.0
+          ],
+          "corner_doc_xy": [
+            785.8743778960014,
+            3999.517033370713
+          ],
+          "nearest_final_doc_xy": [
+            785.8743778960014,
+            3999.517033370713
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3131.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            616.6359189977691,
+            2966.305827307529
+          ],
+          "nearest_final_doc_xy": [
+            616.6359189977691,
+            2966.3058273075285
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 4.547473508864641e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-26",
+      "before_anchors": 25,
+      "final_anchors": 25,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 25,
+      "post_withdrawal_anchor_count": 25,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            1117.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1214.5906984726275,
+            2966.305827307529
+          ],
+          "nearest_final_doc_xy": [
+            1214.5906984726275,
+            2966.3058273075285
+          ],
+          "distance_doc_px": 4.547473508864641e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            6573.0
+          ],
+          "corner_doc_xy": [
+            1045.352239574395,
+            3999.517033370713
+          ],
+          "nearest_final_doc_xy": [
+            1045.3522395743953,
+            3999.517033370713
+          ],
+          "distance_doc_px": 2.2737367544323206e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3704.0,
+            7008.0
+          ],
+          "corner_doc_xy": [
+            1624.1509353011843,
+            4068.3977804415917
+          ],
+          "nearest_final_doc_xy": [
+            1624.1509353011843,
+            4068.3977804415917
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            3707.0,
+            6851.0
+          ],
+          "corner_doc_xy": [
+            1624.625879526343,
+            4043.537372878079
+          ],
+          "nearest_final_doc_xy": [
+            1624.625879526343,
+            4043.537372878079
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            4200.0,
+            6856.0
+          ],
+          "corner_doc_xy": [
+            1702.6750471940966,
+            4044.3291056030316
+          ],
+          "nearest_final_doc_xy": [
+            1702.6750471940966,
+            4044.3291056030316
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            4200.0,
+            251.0
+          ],
+          "corner_doc_xy": [
+            1702.6750471940966,
+            2998.4501759406057
+          ],
+          "nearest_final_doc_xy": [
+            1702.6750471940966,
+            2998.4501759406057
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 4.547473508864641e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-27",
+      "before_anchors": 25,
+      "final_anchors": 26,
+      "anchor_delta": 1,
+      "growth_pct": 4.0,
+      "pre_guard_anchor_count": 26,
+      "post_withdrawal_anchor_count": 26,
+      "added_at_corners": [
+        {
+          "criterion": 7,
+          "piece": "后片1-27",
+          "stage": "A",
+          "loop": 0,
+          "after_piece_xy": [
+            788.0,
+            682.0
+          ],
+          "after_doc_xy": [
+            957.3292431783079,
+            3784.3240787285877
+          ],
+          "type": "corner_anchor_added"
+        }
+      ],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            840.1763343058178,
+            3683.9323692045937
+          ],
+          "nearest_final_doc_xy": [
+            840.1763343058177,
+            3683.9323692045937
+          ],
+          "distance_doc_px": 1.1368683772161603e-13,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1532.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1075.1154110176765,
+            3683.9323692045937
+          ],
+          "nearest_final_doc_xy": [
+            1075.1154110176765,
+            3683.9323692045937
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 1.1368683772161603e-13,
+      "raw_sharp_corner_gate_pass": true
+    },
+    {
+      "piece": "后片1-28",
+      "before_anchors": 4,
+      "final_anchors": 4,
+      "anchor_delta": 0,
+      "growth_pct": 0.0,
+      "pre_guard_anchor_count": 4,
+      "post_withdrawal_anchor_count": 4,
+      "added_at_corners": [],
+      "snaps": [],
+      "unexplained": [],
+      "baseline_anchor_displacements": [],
+      "other_gate_violations": [],
+      "max_nearest_anchor_doc_px": 0.0,
+      "max_retained_anchor_displacement_doc_px": 0.0,
+      "max_retained_anchor_displacement_piece_px": 0.0,
+      "corner_doc_gate_pass": true,
+      "pass": true,
+      "raw_sharp_corner_coverage": [
+        {
+          "corner_piece_xy": [
+            48.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            798.3812424918483,
+            3796.833455782839
+          ],
+          "nearest_final_doc_xy": [
+            798.3812424918483,
+            3796.833455782839
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            48.0,
+            1763.0
+          ],
+          "corner_doc_xy": [
+            798.3812424918483,
+            4068.3977804415917
+          ],
+          "nearest_final_doc_xy": [
+            798.3812424918483,
+            4068.3977804415917
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1530.0,
+            1763.0
+          ],
+          "corner_doc_xy": [
+            1033.0036897202679,
+            4068.3977804415917
+          ],
+          "nearest_final_doc_xy": [
+            1033.0036897202679,
+            4068.3977804415917
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        },
+        {
+          "corner_piece_xy": [
+            1530.0,
+            48.0
+          ],
+          "corner_doc_xy": [
+            1033.0036897202679,
+            3796.833455782839
+          ],
+          "nearest_final_doc_xy": [
+            1033.0036897202679,
+            3796.833455782839
+          ],
+          "distance_doc_px": 0.0,
+          "pass": true
+        }
+      ],
+      "max_raw_sharp_corner_coverage_doc_px": 0.0,
+      "raw_sharp_corner_gate_pass": true
+    }
+  ],
+  "piece_count": 28,
+  "changed_pieces": 18,
+  "count_changed_pieces": 16,
+  "corner_anchors_added": 26,
+  "snap_count": 2,
+  "unexplained_count": 0,
+  "pieces_with_anchor_loss_after_withdrawal": [],
+  "pass": true
+}

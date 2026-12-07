@@ -1,0 +1,90 @@
+{
+ "reviewId": "2026-12-05-no-model-deploy",
+ "role": "critic",
+ "identity": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）",
+ "target": {
+  "scope": "no-model-deploy 屏蔽落地（src/ 12 文件 diff @HEAD 6cab598 工作区未提交改动）+ 落地记录自述（屏蔽清单 §9）",
+  "adjudication_basis": "output/codex-brief-2026-12-05-no-model-deploy.md 预注册裁决 Q24–Q28"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "ruleId": "CHECKLIST.4.1-entry-blocked",
+   "severity": "P1",
+   "file": "src/plugin-web/app/workbench.js",
+   "line": 11,
+   "claim": "训练/样本库入口并未被屏蔽：sampleLibrary 虽 hidden，但工具栏「样本」「训练」按钮的 handler 经程序化 click/showModal 绕过 hidden（HTMLElement.click() 对 [hidden] 元素同样派发 click），训练对话框（含 /api/training/* 调用面板）在无模型部署下仍可达可点；help.html「入口已临时隐藏」自述同样不实",
+   "evidence": "workbench.js:11 `newButton('openSamples','样本',()=>$('sampleLibrary').click())`、workbench.js:12 `newButton('moreTools','训练',()=>{advanced.showModal();$('learningSettings').open=true})`、workbench.js:26 sampleShortcut 同为程序化 click；learning.js:34 / training.js:24 的 onclick 打开 sampleDialog 含完整训练面板；屏蔽清单 §9 L173「sampleLibrary 隐藏后训练对话框不可达」与代码事实相反",
+   "repro": "浏览器点击「训练」按钮 → advanced 对话框打开 → learningSettings 展开训练面板 → startTraining 可调 /api/training/*",
+   "suggestion": "a) handler 改 status 提示；b) onclick 开头检测 sampleLibrary.hidden 直接返回。同时修正清单 §9 自述",
+   "status": "open"
+  },
+  {
+   "id": "F2",
+   "ruleId": "VERIFY.testable-behavior",
+   "severity": "P2",
+   "file": "src/plugin-service/tests/test_foreground.py",
+   "line": 1,
+   "claim": "新增核心行为（/api/foreground degraded 分支与 foreground_model_ready 探测）无自动化测试覆盖",
+   "evidence": "tests/ 目录 grep 'degraded'/'foreground_model_ready'/'module_available' 0 命中；server.py:60-64/281-285 新分支无断言",
+   "suggestion": "test_foreground.py 增加用例 patch foreground_model_ready=False + remove_background=AssertionError，断言 200/mode='degraded'/mask 全 255/source_alpha=False",
+   "status": "open"
+  },
+  {
+   "id": "F3",
+   "ruleId": "CHECKLIST.4.1-no-400-500",
+   "severity": "P2",
+   "file": "src/plugin-web/app/joint_selection.js",
+   "line": 21,
+   "claim": "联合识别开关可见可开；真实部署形态（包已装、仅缺权重）下开启后 seamPoint 点击 → /api/segment 400 → 错误文案为原始英文 ONNX 异常，违反屏蔽清单 §4.1「不允许点出 400/500」字面要求",
+   "evidence": "joint_selection.js:19-22 开关无部署信号检查；app/smart.py:54 只在 ort None 缺包时抛中文 ValueError，权重缺时走 L58 ort.InferenceSession 抛 NoSuchFile 英文异常",
+   "suggestion": "joint_selection.js:21 切换处检测部署信号（如 #seamModelAssist.hidden）不可用时提示并不发请求；不改后端错误文案（Q28 边界）",
+   "status": "open"
+  },
+  {
+   "id": "F4",
+   "ruleId": "BRIEF.Q25-scope",
+   "severity": "P3",
+   "file": "src/plugin-service/app/smart.py",
+   "line": 7,
+   "claim": "条件导入只覆盖「包不存在」，不覆盖「包存在但损坏」（find_spec 成功后仍执行顶层 import，DLL 损坏仍启动期 ImportError）",
+   "evidence": "smart.py:7-11 module_available 命中后 `import onnxruntime as ort` 无 try 保护；background.py:7-11 同构",
+   "status": "advisory",
+   "verifiedBy": "第二轮 Critic 复核：超 Q25 授权范围，登记遗留风险不修复"
+  },
+  {
+   "id": "F5",
+   "ruleId": "EVIDENCE.baseline-rerun",
+   "severity": "P3",
+   "file": "src/plugin-service/tests/test_pattern_notches.py",
+   "line": 89,
+   "claim": "「HEAD 既有失败」声明（test_isolated_rectangular_edge_bite_is_bridged）在本 Critic 会话无 shell 无法复验；静态确认属 curve_fit/mask_paths 禁改算法域且与本次 diff 模块无静态依赖，声明可信但未经本会话证实",
+   "evidence": "静态读码 test_pattern_notches.py:89 属 curve_fit 域；grep 无对本次 diff 模块的 import",
+   "suggestion": "主会话保留 git stash 基线复跑输出固化即可",
+   "status": "advisory",
+   "verifiedBy": "第二轮 Critic 复核：主会话 git stash 基线复跑输出已固化（BASELINE-EXIT 含 FAILED failures=1）"
+  }
+ ],
+ "verifiedDimensions": [
+  "1 正确性：server.py:257-287 /api/foreground 全分支顺序 native alpha→flat-pattern→degraded→模型，flat 在 degraded 之前且不依赖模型；alpha 存在时降级不误触发；degraded 全 255 蒙版对前端 cutout/导出链路无破坏（main.js:8/42/58-71/27 逐一核对）；foreground_model_ready 同时探测包+权重。通过（P2 测试护栏缺失见 F2）",
+  "2 并发：app/background.py:16-35 _lock 逻辑未改动，新增检查在请求层锁外，无死锁/竞态。通过",
+  "3 契约：contracts/openapi.yaml 仅定义 /api/v1/tailoring-clothes 平台接口（grep foreground 0 命中），/api/foreground 新增 mode 字段不破坏契约；401/403 认证 before_request 拦截不被 errorhandler(Exception) 吞（app/access.py:16-34 + server.py:338-339）。通过",
+  "4 安全：无新增上传入口/路径拼接，find_spec 固定模块名，无攻击面新增。通过",
+  "5 兼容性：条件导入正常环境与原顶层导入等价；import 链完整（candidate_worker 仅标准库、trained_predictor torch 延迟导入）；旧工程恢复 joint_selection.js:109-117 L112 提前 return 不受影响。通过",
+  "6 可测试性：patch.object(server,'remove_background') 目标仍成立；flat-pattern 测试在降级分支之前返回；新增 degraded 分支无测试（F2）；HEAD 既有失败声明无法复验（F5）",
+  "7 任务书边界：module_available 复用既有模式；无新增配置项/开关/CDN；server.py:281-285 仅新增分支；恢复清单 §7+§9 已写；§9 表 11 行逐行与源码一致，唯一不符 L173（F1）",
+  "8 前端屏蔽完备性：全量搜索 .hidden= 31 处无重新显示路径；interaction.js:73-86 捕获监听+stopImmediatePropagation 使 point/negative 在 PSD 点选模式不触发模型调用；联合识别手动开启路径 F3；训练入口可达（F1）"
+ ],
+ "verdict": "NEEDS-FIX —— 后端降级与条件导入实现正确且契约/安全/兼容性均通过，但 P1（F1）：训练与样本库入口经工具栏可见按钮的程序化 click 仍然可达可点，屏蔽目标未达成，且清单第 9 节自述与代码事实相反，必须修复并改写自述后复审。",
+ "report": [
+  "### 0. 会话隔离声明",
+  "本报告由独立上下文会话（code-explorer 子代理，只读工具集）撰写，未接收实现会话的任何中间结论，主会话负责物理落盘。工具集限制声明：本会话没有 shell / git / 测试执行工具，无法复跑 git diff、git stash、py -3 -m unittest、npm run validate:manifest 等命令；所有核验均为静态读码 + 交叉引用。凡静态手段无法判定的事实，一律标注「无法复验」。",
+  "### 1. 已验证维度清单",
+  "（全文见 verifiedDimensions 字段，共 8 维度，逐条写明读取文件与行号）",
+  "### 2. Findings",
+  "F1 P1 open / F2 P2 open / F3 P2 open / F4 P3 advisory / F5 P3 advisory（结构化明细见 findings 数组）",
+  "### 3. 结论",
+  "NEEDS-FIX——见 verdict 字段。"
+ ],
+ "self_sha256": "0a1eafcc3f1ebfe08d6474b9cf1cbe4108507dc2fa72d1187f97c75858e55a1a"
+}

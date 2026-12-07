@@ -1,0 +1,117 @@
+{
+  "reviewId": "review-2026-12-05-rho-noise-critic",
+  "role": "critic",
+  "identity": "critic-rho-noise-independent-2026-12-05-c7f3a1",
+  "target": {
+    "scope": "任务 J：rho_step_raw 的 C1/C2 控制噪声底实测（只读评审，未改任何既有文件）",
+    "files": [
+      "output/tests/artifacts/scripts/diagnose_rho_noise_floor.py",
+      "output/tests/artifacts/data/newtask-b3/rho-noise-floor.json"
+    ],
+    "isolation": "未读取、未采信 output/tests/artifacts/documents/newtask-rho-noise-floor-2026-12-05.md 的结论；判断仅来自契约、产物与实跑命令。"
+  },
+  "findings": [
+    {
+      "id": "CR-RHO-001",
+      "ruleId": "BLIND-UNSEAL-S2",
+      "severity": "P1",
+      "file": "output/tests/artifacts/data/newtask-b3/rho-noise-floor.json",
+      "line": 110,
+      "claim": "S2 产物提前使用封存的 worsened_in_task_b 形成 W+/W− 分组统计，破坏任务 I 的盲态解封时序契约。",
+      "evidence": "tau-separability-preregistration.json:35 sealed_until 明确要求 S0–S3b 完成、locked_forms 锁定且 margin scope 授权后才解封；:55 S4 才『解封 worsened_in_task_b，形成 W+/W−』。diagnose_rho_noise_floor.py:297 读取 worsened_in_task_b，:464-467 直接生成 by_worsened；rho-noise-floor.json:110 已固化 W+/W− 的 statistics。实跑 diagnose_rho_noise_floor.py 退出码 0、48/48 PASS，且 artifact_summary_deep_equal_to_fresh_measurement 通过，证明这不是临时打印而是产物内容。head.this_run_scope(:20) 又声明『不执行 S3/S4/S5/S6』，与提前成组自相矛盾。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_rho_noise_floor.py （EXIT=0，48/48 PASS，耗时约179s）",
+      "suggestion": "S2 机器可读产物不应包含标签条件的 W+/W− 统计；若需保留，须由裁决者确认是否已获提前解封授权，否则应把该分组延后至 S4 之后并留痕。",
+      "round2": {
+        "status": "fixed",
+        "verification": "复核确认 by_worsened 与 worsened_in_task_b 字段已从产物移除；递归键扫描 0 命中（脚本:113-125、:566-567 断言 PASS）。rho-noise-floor.json:20-21 仅声明未读取/未形成；产物中 W+ 的其余出现仅为 checks[10].detail 对预注册 locked_forms 的逐字引用，不是标签分组统计。独立实跑 EXIT=0、60/60 PASS。",
+        "evidence": "rho-noise-floor.json:20-21；diagnose_rho_noise_floor.py:113-125、:566-572；python 递归扫描 sealed-label KEY hits=0；实跑命令 EXIT=0，artifact_no_by_worsened_or_sealed_label_fields PASS。"
+      },
+      "status": "fixed",
+      "verifiedBy": "critic-rho-noise-independent-2026-12-05-c7f3a1"
+    },
+    {
+      "id": "CR-RHO-002",
+      "ruleId": "PREREG-C2-DEGRADED-EXCLUSION",
+      "severity": "P2",
+      "file": "output/tests/artifacts/data/newtask-b3/rho-noise-floor.json",
+      "line": 26,
+      "claim": "c2_ordered_caliber_degraded 的两个 span 仍计入 noise_floor 汇总，未按口径来源的排除规则剔除或双轨披露。",
+      "evidence": "tau-separability-preregistration.json:46 exclusions 原文要求『c2_ordered_caliber_degraded 的 span 排除出标定与验证并逐条登记』。diagnose_rho_noise_floor.py:298-299 仅携带标记，:458-459 明确『不据此排除』；rho-noise-floor.json:26 固化该决定。独立核算：8831_k1_XS/右帽-XS/c0/s1(noise_floor_rho=4.150328) 与 /s2(12.506211) 在 task C 中被标记 degraded，仍进入 overall 的 median=10.323138 / scaled MAD=10.139008。即便 rho 使用折线几何而非 ordered 距离，也未给出排除后的并行汇总供 S3 标定使用。",
+      "repro": "python -c 读取 rho-noise-floor.json 与 span-noise-floor.json，按 c2_ordered_caliber_degraded_from_task_C 过滤后重算 median/MAD；实测两者均被计入。",
+      "suggestion": "提供协议合规（剔除 degraded）与全量描述两套汇总，或由裁决者书面确认 rho 几何口径不适用该排除项。",
+      "round2": {
+        "status": "fixed",
+        "verification": "产物已双轨化：rho-noise-floor.json:50 overall 为协议轨 n=284（:55），:110 overall_full_descriptive 为全量对照 n=286（:115），:170 明确协议轨用于 S3 标定、全量仅描述；:171-187 逐条登记右帽-XS/c0/s1、s2 两个 degraded span 的 noise_floor 与排除理由。独立复算协议轨 median=10.323138、1.4826×MAD=10.153533，全轨 median=10.323138、MAD=10.139008，与产物一致。预算 sha dd27ef5e… 未变。实跑 EXIT=0、60/60 PASS（artifact_degraded_dual_track_summary / artifact_degraded_spans_registered 均 PASS）。",
+        "evidence": "rho-noise-floor.json:50,55,110,115,170-187；diagnose_rho_noise_floor.py:573-582；python statistics 复算；tau-separability-preregistration.json sha256=dd27ef5ea189ef03b6832fb5a77d53d548e2a9dc131f3920f75e127a3429edcf（运行前后一致）。"
+      },
+      "status": "fixed",
+      "verifiedBy": "critic-rho-noise-independent-2026-12-05-c7f3a1"
+    },
+    {
+      "id": "CR-RHO-003",
+      "ruleId": "CONTROL-AVAILABILITY-ASSIGNMENT",
+      "severity": "P2",
+      "file": "output/tests/artifacts/data/newtask-b3/rho-noise-floor.json",
+      "line": 8570,
+      "claim": "新增的 control_unavailable 由 J 自造的端点投影切片规则造成，标注字面如实但『不可用』判定与任务 C 的 span 归属口径不一致。",
+      "evidence": "tau-separability-preregistration.json:41 要求『按与任务 C 相同的角点切分与 span 归属规则』。diagnose_rho_noise_floor.py:341-351 改为对控制折线独立取最近首尾顶点并环绕切片。rho-noise-floor.json:8542-8577 中 8831_k1_XS/右袖-XS/c0/s4 的 C2 被投到相邻两点（polyline_index 1630/1631，端点距离 2.979939/4.823894px，mapped_points=2），故 rho 无定义；而 span-noise-floor.json:9602-9603、9631-9634 显示同一 span 在任务 C 中 control_available=true 且有 C2=32 个控制样本。该 exclusion 是测量方法产物，不是控制对本身缺失；286/302 的分母因此与任务 C 的 287 不可直接对齐。",
+      "repro": "python -c 对比 rho-noise-floor.json:8542-8577 与 span-noise-floor.json:9602-9634；实跑脚本 INFO 行亦打印新增 unavailable=['8831_k1_XS/右袖-XS/c0/s4']。",
+      "suggestion": "若坚持该保守剔除，需在产物中把它标为『本轮切片规则下 rho 无定义』而非泛化的 control_unavailable，并说明与任务 C 可用性口径的差异。",
+      "round2": {
+        "status": "fixed",
+        "verification": "rho-noise-floor.json:8398-8407 中该 span 已标 unavailable_kind=method_induced_rho_slice_undefined 且 task_C_control_available=true，reason 明说 C2 仅切出 2 点、rho 无定义，不是控制对缺失；:28 明写 measured=286 与任务 C available=287 不可直接对齐；:3300 起 control_unavailable_by_kind 为 15+1。与 span-noise-floor.json:9602-9634 的 task C 可用事实一致。实跑 EXIT=0、60/60 PASS（artifact_method_induced_unavailable_disclosed PASS）。",
+        "evidence": "rho-noise-floor.json:28,8398-8407,3300-3303；span-noise-floor.json:9602-9603,9631-9634；diagnose_rho_noise_floor.py:583-585、:667-671；实跑 PASS artifact_method_induced_unavailable_disclosed。"
+      },
+      "status": "fixed",
+      "verifiedBy": "critic-rho-noise-independent-2026-12-05-c7f3a1"
+    },
+    {
+      "id": "CR-RHO-004",
+      "ruleId": "SCOPE-BOUNDARY-EXPLICITNESS",
+      "severity": "P3",
+      "file": "output/tests/artifacts/data/newtask-b3/rho-noise-floor.json",
+      "line": 20,
+      "claim": "机器可读产物的结论边界只列 S3/S4/S5/S6，未显式声明 S3b 与 S7 未执行，S3–S7 未齐备的表述不完整。",
+      "evidence": "rho-noise-floor.json:20 this_run_scope 写『不执行 S3/S4/S5/S6』；tau-separability-preregistration.json:54 定义 S3b 形式锁定、:58 定义 S7 盲态复核，两者未出现在该边界声明。按隔离要求未读取提议者自评报告，无法确认散文报告是否补齐。",
+      "round2": {
+        "status": "fixed",
+        "verification": "rho-noise-floor.json:20 this_run_scope 已逐字列出 S3/S3b/S4/S5/S6/S7 均未执行，并声明盲态未解封；:21 blind_state 补充说明。脚本:568-572 新增 artifact_scope_declares_s3b_s7_unexecuted 断言，实跑 PASS；60/60 PASS。散文报告仍未按隔离要求读取，但机器可读边界已完整。",
+        "evidence": "rho-noise-floor.json:20-21；diagnose_rho_noise_floor.py:568-572；实跑 PASS artifact_scope_declares_s3b_s7_unexecuted，EXIT=0、60/60 PASS。"
+      },
+      "status": "fixed",
+      "verifiedBy": "critic-rho-noise-independent-2026-12-05-c7f3a1"
+    }
+  ],
+  "verification": {
+    "correctness": "控制对合法性：diagnose_rho_noise_floor.py:234-236 从 b3.measure 捕获的同一 contours_fc 调 a0.build_controls，C1/C2 与 baseline 共享 alpha/crop/caliber/raw，仅参考路径构造不同；无修复前后对比（脚本未加载 radius patch）。rho 公式：:112-125 与 diagnose_b3_span_attribution.py:114-133、diagnose_p2_caliber.py:133 同式（turn.sum()/arc，arccos+clip）。noise_floor=max(C1,C2)：:367-369，与 a0-threshold-freeze.json:19 和 diagnose_span_noise_floor.py:273 一致。独立复算（python statistics，286 条 measured）：nf median=10.323138、1.4826×MAD=10.139008、base−nf median=0.437882、C2 主导 274/286（并列 0，C1 主导 12），nf=max(|C1−base|,|C2−base|) 零违例。",
+    "data_pollution": "302 条 signal_measure_used_for_noise_floor 全为 false；rho 的 noise_floor 与任务 C 导出级像素 noise_floor 精确相等条数 0/286；control_pair_construction 文本与任务 C 一致；task C 的 15 条 unavailable 全部披露，另 1 条右袖-XS/c0/s4 如实登记并给出 reason，未编造（但可用性判定见 CR-RHO-003）。",
+    "contract": "rho-noise-floor.json:4、:28 thresholds_declared=NONE；递归扫描未发现数值阈值叶子（B_*/tau_dt/margin/S_*/A_cut 均无数值）；A0 冻结 sha256 实跑前/后均为 f8db2aa037dcb6cd36f1575e2b5870308207ea312e6ff0c01c699644c39e4ef7；span-attribution/span-noise-floor/tau-prereg sha 前后不变；git status 显示 src/ 12 个既有改动，脚本检查 pre_existing=12 after=12，未判据 status 改动、未生成 τ_dt。",
+    "testability": "独立实跑命令 C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_rho_noise_floor.py，EXIT=0，48/48 PASS，0 FAIL，耗时约179s（2m59s 含 shell 开销）。断言逐条 PASS/FAIL 打印；--emit-json 分支(:624-626)仅向 stdout 写数据 JSON，断言走 stderr(:76-78)，脚本无写盘调用；A0 freeze 前后 sha 与 artifact deep-equal 断言均 PASS。",
+    "conclusion_boundary": "产物声明不生成 τ_dt/B_*/margin、不改判据 status、不运行门控检测器（rho-noise-floor.json:20、:28）；未把未拍阈值写成已拍。S3b/S7 的机器可读边界不完整见 CR-RHO-004；自评报告按隔离要求未读。"
+  },
+  "round2_review": {
+    "run": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_rho_noise_floor.py",
+    "exitCode": 0,
+    "checks": "60/60 PASS, 0 FAIL",
+    "duration": "约 2m58s",
+    "prereg_sha256_before_after": "dd27ef5ea189ef03b6832fb5a77d53d548e2a9dc131f3920f75e127a3429edcf",
+    "freeze_sha256_before_after": "f8db2aa037dcb6cd36f1575e2b5870308207ea312e6ff0c01c699644c39e4ef7",
+    "new_findings": "无；未开新战场，仅复核第 1 轮 4 项并全部标 fixed。",
+    "note": "产物中 W+ 的非 scope 出现仅为 checks[10].detail 对预注册 locked_forms 的逐字引用，不构成标签分组统计，不新增 finding。"
+  },
+  "gate": {
+    "command": "node scripts/adversarial-review.mjs --critic reviews/2026-12-05-rho-noise/critic.json",
+    "exitCode": 1,
+    "result": "第 1 轮：BLOCK（1 条未关闭 P1，CR-RHO-001）；第 2 轮复核后见 round2_gate。"
+  },
+  "round2_gate": {
+    "command": "node scripts/adversarial-review.mjs --critic reviews/2026-12-05-rho-noise/critic.json",
+    "exitCode": 0,
+    "result": "[PASS] 结构合规且无未关闭 P0/P1；报告写回 reviews/2026-12-05-rho-noise/report.md。"
+  },
+  "limitations": [
+    "按最高纪律未读取提议者自评报告 newtask-rho-noise-floor-2026-12-05.md，故散文层面的结论边界只能从 JSON 与脚本间接判断。",
+    "未重复执行 --emit-json 全量模式（第二次约需3分钟）；其零写盘结论来自代码路径静态核验（:76-78、:624-626）与默认模式的写盘断言。",
+    "CR-RHO-002 是否构成真实污染取决于裁决者是否认可『rho 几何口径不适用 ordered degraded 排除』这一解释。"
+  ]
+}

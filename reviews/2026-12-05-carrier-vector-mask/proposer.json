@@ -1,0 +1,123 @@
+{
+  "reviewId": "2026-12-05-carrier-vector-mask",
+  "role": "proposer",
+  "identity": "main-session (proposer)",
+  "topic": "PSD 导出：裁片钢笔路径在 Photoshop 中不可见，改用空白承载图层矢量蒙版",
+  "date": "2026-12-05",
+  "target": {
+    "scope": "src/plugin-service/app/psd_export.py, src/plugin-service/tests/test_psd_source_export.py"
+  },
+  "problem": {
+    "userReport": "用 Photoshop 打开导出的 PSD，钢笔路径全部消失",
+    "rootCauseOfPreviousVersion": "annotate_psd 只写文档级路径资源（image resource 2000-2999），不再写图层矢量蒙版。psd_tools 可读回，但用户 Photoshop 中不可见；上一轮验收只做了 psd_tools 读回，缺少 Photoshop 可见性验证。",
+    "constraint": "不得裁剪或改动源图层像素（用户明确要求：不能改变源文件，只是增加了路径）"
+  },
+  "change": {
+    "files": [
+      "src/plugin-service/app/psd_export.py",
+      "src/plugin-service/tests/test_psd_source_export.py"
+    ],
+    "summary": [
+      "新增 _carrier_name(name)：承载图层名统一加 ' · 路径' 后缀",
+      "新增 _carrier_bounds(paths, work_size, doc_size)：按路径锚点与手柄的包围盒换算到文档像素坐标，外扩 1px",
+      "新增 _add_path_carrier(psd, curves, name, bounds, parent=None)：创建全透明像素层并写入 VECTOR_MASK_SETTING1；通道数按 get_color_channels(psd)+1 动态决定（create_pixel_layer/frompil 在 RGB 文档丢 alpha；固定 4 通道在 CMYK 被当作颜色平面、在灰度报错）",
+      "annotate_psd：单裁片在文档顶层新增承载图层；合并布局在 '裁片路径' 组内新增承载图层，替代原空占位组",
+      "_set_path_resource 槽位用尽时返回 False 降级，不再抛异常",
+      "read_piece_paths 读回规则改为：名称匹配优先（名称+索引 > 仅名称）；无名称匹配时仅接受唯一的索引命中，其余回退到图层矢量蒙版与承载图层"
+    ],
+    "notChanged": [
+      "源图层不写任何蒙版，源像素不改",
+      "build_psd 行为不变",
+      "ai_cutline_export._verify_export 行为不变"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "cd src/plugin-service && python -m unittest tests.test_psd_source_export -v → Ran 14 tests OK",
+      "cd src/plugin-service && python -m unittest tests.test_psd tests.test_psd_import tests.test_psd_samples tests.test_auto_psd tests.test_psd_contour_regression tests.test_psd_source_export → Ran 52 tests OK"
+    ],
+    "evidence": [
+      "承载图层 alpha：按色彩模式动态通道数后，RGB/CMYK/GRAYSCALE 三种文档导出 composite 变化像素均为 0，alpha min=max=0",
+      "源图层像素：导出前后逐像素 np.testing.assert_array_equal 通过",
+      "内存：12598x7049 峰值 279MB（Critic 第 1 轮实测 3464MB）；6299x6906 全链路 263MB/0.20s",
+      "19 片导出：每片 len=1 且 maxerr=0.0000；p18 首锚点 [38.0,20.0]"
+    ],
+    "notVerified": [
+      "Photoshop 真机可见性：本机未安装 Photoshop，需用户在 Photoshop 中确认",
+      "CVM-006 重新导入往返未修复"
+    ]
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "CVM-001",
+      "status": "fixed",
+      "response": "承载图层通道数改为按文档色彩模式动态决定：planes=get_color_channels(psd)，数组用 planes+1 通道全 0。实测 RGB/CMYK/GRAYSCALE 导出后 composite 变化像素均为 0、承载图层 alpha min=max=0。新增 test_non_rgb_sources_export_without_touching_pixels。第 2、3 轮复核判定有效。"
+    },
+    {
+      "id": "CVM-002",
+      "status": "fixed",
+      "response": "read_piece_paths 改为名称匹配优先：名称+索引 > 仅名称；仅索引命中不再压过名称匹配。新增 test_same_named_source_layers_read_back_by_index。第 2、3 轮复核判定有效（idx=1 → [100,10]）。"
+    },
+    {
+      "id": "CVM-003",
+      "status": "fixed",
+      "response": "第 2 轮判定首版修复无效（19 片导出成功但 p18 读回 [20,20]，误差 18px）。根因是 rank 让 index-only 命中压过名称匹配，且 18 条资源同属 layer 0 时静默取槽位最小者。现改为名称优先、无名称匹配时仅接受唯一索引命中，其余回退承载图层。第 3 轮复核判定有效：19 片每片 len=1 maxerr=0.0000，p18 首锚点 [38.0,20.0]。"
+    },
+    {
+      "id": "CVM-004",
+      "status": "fixed",
+      "response": "与 CVM-001 同根因，已由动态通道数修复；灰度文档导出成功且零像素变化。第 2、3 轮复核判定有效。"
+    },
+    {
+      "id": "CVM-005",
+      "status": "fixed",
+      "response": "承载图层像素区改为路径包围盒（按文档/工作尺寸比例换算，外扩 1px）。第 2 轮实测 12598x7049 峰值 279MB（原 3464MB）、0.09s；6299x6906 全链路 263MB/0.20s。第 3 轮复核判定有效。"
+    },
+    {
+      "id": "CVM-006",
+      "status": "open",
+      "response": "未修：需改 app/psd_import.py（识别承载图层并归并 region、跳过源图层 alpha 回退），超出本次 psd_export 变更范围，属独立变更需单独评审。当前影响：导出文件重新导入插件时，同一裁片会出现自动描边 region + 承载图层 region。需人工决策：修复或 accepted_risk。"
+    },
+    {
+      "id": "CVM-007",
+      "status": "fixed",
+      "response": "承载图层像素范围改为路径包围盒并换算到文档像素坐标。新增 test_carrier_pixel_box_covers_path_without_full_canvas。第 2 轮实测载体 bbox (19,29,121,181)。"
+    },
+    {
+      "id": "CVM-008",
+      "status": "open",
+      "response": "未修（P2）：名称不存在但索引唯一命中时仍返回该层路径；第 3 轮补充场景——18 槽边界落在 2 片组内部时，被耗尽的那片在其 layer index 上只有一条别人的资源，len(indexed)==1 仍会返回别人路径。需人工决策是否移除 index-only 兜底。"
+    },
+    {
+      "id": "CVM-009",
+      "status": "open",
+      "response": "未修（P2）：同名裁片的资源名与承载图层名仍相同，读回只能取槽位最小的一条。需在入口做裁片名去重或拒绝重名，属行为变更。"
+    },
+    {
+      "id": "CVM-010",
+      "status": "fixed",
+      "response": "_carrier_name docstring 改为如实说明：源图层名本身以该后缀结尾时无法仅凭名称区分，回退因此额外要求 has_vector_mask。第 2 轮判定有效；残留是测试仍用裸后缀分类。"
+    },
+    {
+      "id": "CVM-011",
+      "status": "fixed",
+      "response": "第 2 轮判定仅部分修复（19 片用例只断言 len==1）。现已补几何断言，并新增 test_name_match_wins_over_a_wrong_layer_index、test_ambiguous_index_miss_falls_back_to_carrier。第 3 轮验证：注入第 2 轮规则后新用例失败，证明断言能捕获旧缺陷。tests.test_psd_source_export 14 个，PSD 相关 52 个通过。"
+    },
+    {
+      "id": "CVM-012",
+      "status": "fixed",
+      "response": "read_piece_paths docstring 已写明仅识别本模块写出的资源命名（Cut NNN | slug | layer INDEX），其它命名被忽略。第 2、3 轮判定有效。"
+    },
+    {
+      "id": "CVM-013",
+      "status": "fixed",
+      "response": "第 2 轮新增（P2）：槽位耗尽时读回静默返回别的裁片路径。已由读回规则修复，第 3 轮 repro 重跑返回 [38.0,20.0]（第 2 轮为 p00 的 [20,20]）。"
+    },
+    {
+      "id": "CVM-014",
+      "status": "fixed",
+      "response": "第 2 轮新增（P3）：rank 排序反向回归，名称匹配被错误索引重定向。已由名称优先规则修复，第 3 轮 repro 重跑返回 p0 自己的 [10,10]；p0/p1 × idx{0,1,None,9} 共 8/8 通过。"
+    }
+  ]
+}

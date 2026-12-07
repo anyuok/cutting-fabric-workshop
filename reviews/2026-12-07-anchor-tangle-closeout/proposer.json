@@ -1,0 +1,27 @@
+{
+  "reviewId": "2026-12-07-anchor-tangle-closeout",
+  "role": "proposer",
+  "identity": "codex-closeout-proposer",
+  "target": {
+    "scope": "B-03、B-04、5XL 缺口直跨不变式和 4XL 判据 7；Q33 单向坐标匹配与来源复核；Q37 三分支与双坐标门禁"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "B-03-1",
+      "response": "保留无候选时直达 Stage C 的分支；5XL/4XL 对照的 early_exit 记录合成试件命中该分支。"
+    },
+    {
+      "id": "B-03-2",
+      "response": "按用户书面裁决 Q32 撤回两处 Stage A/B 守卫，保留 Stage A0。代理指标无法区分真实凹角、真实凸尖角和缺口嘴部；两版试跑各自破坏真实行为，第三版未批准。存档量测和新不变式结果见 notch-invariant-summary.json。"
+    },
+    {
+      "id": "B-04",
+      "response": "替换 90° 用例，新增弦守卫与批量回退验证；各自在移除对应守卫后 EXIT=1，生产回归正常。详见 mutants.json 和 regression.json。"
+    },
+    {
+      "id": "C-01",
+      "response": "按 Q37 同步改写判据和实现。2.5 piece px 内匹配；超限仅在同一真实锐角的两版入口、实际落点和最终覆盖证据齐备且满足门槛时接受。各片 1.5 doc px 原门禁独立生效。四处位移的分支与 a/b/c 结果见 fourxl-criterion-7.json，几何复核见 fourxl-q37-provenance.json，边界用例见 fourxl-q37-branch-probe.json。"
+    }
+  ]
+}

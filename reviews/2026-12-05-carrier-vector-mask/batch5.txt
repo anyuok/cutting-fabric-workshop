@@ -1,0 +1,5 @@
+[V27] NEW export regions=2 [('panel', 'alpha', 0), ('panel · 路径', 'vector', 1)]
+[V27] LEGACY export regions=1 [('panel', 'vector', 0)]
+[V27] NEW warnings=['自动描边过滤了微小透明孔洞；请检查生产孔洞与缺口']
+[V28] merged NEW regions=4 [('panel', 'alpha'), ('p0 · 路径', 'vector'), ('p1 · 路径', 'vector'), ('p2 · 路径', 'vector')]
+[V21b] names=['panel · 路径', 'panel · 路径 · 路径'] suffix_matches=2 carriers=['panel · 路径 · 路径']

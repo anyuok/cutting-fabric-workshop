@@ -1,0 +1,35 @@
+{
+  "reviewId": "2026-12-07-psd-batch-autosave",
+  "role": "proposer",
+  "identity": "psd-batch-design-proposer",
+  "target": {
+    "scope": "PSD 批量裁片同级工具制作自动保存方案和离线交互演示"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "status": "fixed",
+      "response": "§3、§3.1 明确独立消费者发现产物，终态分页收尾后停取新记录并继续待保存队列。"
+    },
+    {
+      "id": "F-02",
+      "status": "fixed",
+      "response": "§3.1 增加流关闭前的字节数和完整性比对，短流与校验失败中止。"
+    },
+    {
+      "id": "F-03",
+      "status": "fixed",
+      "response": "真实目录模式显示工具制作与源目录同级，演示显示带上级目录的示例路径。"
+    },
+    {
+      "id": "F-04",
+      "status": "fixed",
+      "response": "重复提交固定演示目录时显示序号后缀，并用 Edge 验证第 2 批路径。"
+    }
+  ],
+  "validation": [
+    "node output/tests/project/check-psd-batch-prototype.cjs：本机 Edge 验证源/目标同级示意、排除工具制作输入、逐件完成自动保存模拟、关闭进度面板后的结果状态、待保存及重存和磁盘无写入。",
+    "原型使用合成夹具与计时模拟。平台接入、真实授权和本地写入待 Q38。"
+  ]
+}

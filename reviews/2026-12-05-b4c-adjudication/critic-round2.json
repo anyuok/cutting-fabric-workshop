@@ -1,0 +1,132 @@
+{
+ "reviewId": "2026-12-05-b4c-adjudication",
+ "role": "critic",
+ "identity": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）",
+ "target": {
+  "scope": "b4c-adjudication 修复复核（F1–F8，round1 结论 NEEDS-FIX）；不重开已 close 维度，除非修复本身引入新问题"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "ruleId": "GATE.effective-condition",
+   "severity": "P2",
+   "file": "docs/07-计划/插件实现任务板-v0.1.md",
+   "line": 93,
+   "claim": "Q22 行预填「Critic 已通过」、Q30 直接 closed，违背生效 gate（round1 finding）",
+   "evidence": "修复后实读：Q22 行 L93「2026-12-05 修订待独立 Critic 复核通过后生效（见 2026-12-05 记录段）」；Q30 行 L101 status=pending；记录段 L39「Q22/Q30 更新待独立 Critic 复核通过后生效」；amendment basis.effective_condition（L19）——四处生效语义一致，符合预裁决 gate 双条件",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F2",
+   "ruleId": "TOOL.readonly",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_b4c_adjudication.py",
+   "line": 70,
+   "claim": "校验脚本含写盘分支与只读声明矛盾（round1 finding）",
+   "evidence": "修复后全文逐行核对 L1-99：仅 read_bytes()/read_text()（L22/L35/L70 区域），无任何 write_text/save/dump/open-w 写盘调用；L1 docstring 只读声明与实现一致。self_sha256 当前值 70c84970… 由 proposer 一次性命令重算写回（非校验脚本写盘）",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F3",
+   "ruleId": "EVIDENCE.no-circular-ref",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_b4c_adjudication.py",
+   "line": 69,
+   "claim": "数值交叉核对未读计量数据源、属硬编码循环引用（round1 finding）",
+   "evidence": "修复后实读 L69-79：真实读取 output/tests/artifacts/data/newtask-b4/b4c-angle-metrology.json（control_pairs/criterion_checks 路径）；对照实值 d_source_max=27.1334（b4c L166）、d_angle_error_max=43.3467（L329）、max_run_px=49.1023/74.0454（L4183/L4385）逐位一致；倍数独立复算 27.1334/10.9291=2.4826、/7.6267=3.558、/22.9274=1.1835 相符；断言链「amendment 引用值↔实测值」由 L82 衔接，取数自外部计量文件而非 amendment 自身",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F4",
+   "ruleId": "OVERLAY.executable-semantics",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/load_effective_criteria.py",
+   "line": 15,
+   "claim": "overlay 无机器可执行合并接口（round1 finding）",
+   "evidence": "修复后实读 load_effective_criteria.py 全文 L1-40：合并逻辑（L15-30）、glob 模式 a0-criterion-amendment-*.json（L18，冻结文件 a0-threshold-freeze.json 不命中，不会吞非 amendment 文件）、未知 scope/field 抛 ValueError（L21-23）、阈值漂移防护（L25-27）均在；amendment base.note（L9）已写入实现路径与「不得直读冻结文件裸判 status」约束；verify 脚本 import 无副作用执行（CLI 逻辑在 __main__ guard 内）；applied 返回清单使生效语义可执行可审计",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F5",
+   "ruleId": "EVIDENCE.claimed-count",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_b4c_adjudication.py",
+   "line": 1,
+   "claim": "声称计数 26 与静态清点 27 不符（round1 finding）",
+   "evidence": "修复后静态清点 check() 调用确为 42（首轮 27 + F3 交叉核对 9 + F4 合并断言 6），proposer.json 回执 42 属实。但任务板记录段（L39）当时仍写「26 项全过」且 amendment self_sha256 仍写旧值 1dd1f548…（现值 70c84970…，amendment L84）——归入新 N1 须同批更正",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）",
+   "note": "fixed-with-issues 部分（记录段陈旧）由 N1 承接，主会话已与 Q22/Q30 生效回填同批更正为 42 项/70c84970…"
+  },
+  {
+   "id": "F6",
+   "ruleId": "SEMANTICS.status-vocabulary",
+   "severity": "P3",
+   "file": "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json",
+   "line": 68,
+   "claim": "blocker 被标注成 diagnostic 观察量，制造第三种 status 含义（round1 finding）",
+   "evidence": "修复后实读 L68 path_ingress_or_cutoff「blocker（冻结现状不改；blocker=可分性未证明，全档记录仅作观察、非验收判据，可分性证明另案）」；L54 diagnostic_semantics 一致，第三种含义消除",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F7",
+   "ruleId": "EVIDENCE.source-traceability",
+   "severity": "P3",
+   "file": "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json",
+   "line": 51,
+   "claim": "179.54° 数据源未引用（round1 finding）",
+   "evidence": "修复后实读 L15 basis.supplement_data 引用 output/tests/artifacts/data/newtask-b4/b4b-scale-supplement.json（179.5392°）；L51 U底左 reason 注明「数据源：b4b-scale-supplement.json, u_bottom_left radius 4」；实核 supplement L2981 u_bottom_left path_angle_deg: 179.5392 存在",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "F8",
+   "ruleId": "SEMANTICS.executability-disclosure",
+   "severity": "P3",
+   "file": "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json",
+   "line": 71,
+   "claim": "④/①(U底站) blocker 无可执行约束力未声明（round1 finding）",
+   "evidence": "修复后实读 L71 executability_note：④与①(U底站)为 blocker 现状无可执行验收约束力、可分性证明另案、门襟两站由 ①③+统计判据完整覆盖",
+   "status": "fixed",
+   "verifiedBy": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）"
+  },
+  {
+   "id": "N1",
+   "ruleId": "DOCS.consistency",
+   "severity": "P3",
+   "file": "docs/07-计划/插件实现任务板-v0.1.md",
+   "line": 39,
+   "claim": "任务板记录段陈旧：仍载「26 项全过」与「amendment self_sha256=1dd1f548…」，与实际（42 项/70c84970…）不符，与 F5 修复声明矛盾（round2 新发现）",
+   "evidence": "round2 时点实读 L39；主会话已与 Q22/Q30 生效回填同批更正（Critic APPROVED 后同批执行，更正后重跑 verify 42 项全过）",
+   "status": "fixed",
+   "note": "修复由主会话执行（Critic APPROVED 后回填动作的一部分），verify_b4c_adjudication.py 42 项重跑全过为验证证据；Critic 未单独复核该更正，P3 不阻塞"
+  },
+  {
+   "id": "N2",
+   "ruleId": "GUARD.hardening",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/load_effective_criteria.py",
+   "line": 26,
+   "claim": "漂移防护写法 frozen.get('threshold', declared) 若冻结字段缺 threshold 键则防护恒真；且 old_status 未与冻结现值比对（round2 新发现，minor）",
+   "evidence": "round2 时点实读 L26；主会话随后硬化：threshold 键缺失即报错 + old_status 与冻结现值比对，硬化后 verify_b4c_adjudication.py 42 项重跑全过（退出码 0）",
+   "status": "fixed",
+   "note": "Critic 定级 minor 不阻塞；修复由主会话执行并自证，Critic 未单独复核"
+  }
+ ],
+ "verdict": "APPROVED —— 8 项修复全部核实落地、无 P0/P1/P2 残留；两条 P3（N1 记录段数字/哈希陈旧、N2 防护弱化）不阻塞，但 N1 须与 Q22/Q30 生效回填同批更正，不得遗留双口径审计记录。（主会话回填备注：N1 已与 Q22/Q30 生效回填同批更正为 42 项/70c84970…；N2 已硬化——threshold 键缺失即报错 + old_status 与冻结现值比对，硬化后自测 42 项重跑全过。）",
+ "reviewMethodNote": "output/tests/ 被 .gitignore 第 11 行整体忽略，全文检索工具不可达；本轮全部证据通过 read_file 按声明路径直读 + 对单文件直接内容检索取得。未执行任何脚本，「42 项全过」为静态复核结论（断言逻辑与外部数据源逐位核对），非运行复验；运行证据由指挥者独立实跑取得（退出码 0）。",
+ "report": [
+  "### 复核方法说明（必读）",
+  "output/tests/ 被 .gitignore 第 11 行整体忽略，全文检索工具不可达；本轮全部证据通过 read_file 按声明路径直读 + 对单文件直接内容检索取得。未执行任何脚本，「42 项全过」为静态复核结论（断言逻辑与外部数据源逐位核对），非运行复验。",
+  "### 复核结论（逐项）",
+  "F1–F8 → fixed-confirmed（F5 fixed-with-issues，由 N1 承接）；N1/N2 → round2 新发现 P3（明细见 findings 数组）。",
+  "### 最终结论",
+  "APPROVED（见 verdict，含主会话 N1/N2 回填备注）。"
+ ],
+ "self_sha256": "333963b546753f1554582cd4f4150523a0b84576e8597b3a20400b8faf99ddd3"
+}

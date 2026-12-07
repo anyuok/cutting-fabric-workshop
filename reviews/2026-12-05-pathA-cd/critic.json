@@ -1,0 +1,69 @@
+{
+  "reviewId": "review-2026-12-05-pathA-cd-critic",
+  "role": "critic",
+  "identity": "critic-pathA-cd-2026-12-05",
+  "target": {
+    "scope": "任务 C（diagnose_span_noise_floor.py + span-noise-floor.json）与任务 D（diagnose_p2_caliber.py + p2-caliber-preregistration.json）的只读对抗评审；仅采信产物、契约与本人实跑命令，未采信两份提议者自评报告",
+    "readOnly": true,
+    "excluded": [
+      "output/tests/artifacts/documents/newtask-span-noise-floor-2026-12-05.md",
+      "output/tests/artifacts/documents/newtask-p2-caliber-2026-12-05.md"
+    ]
+  },
+  "findings": [
+    {
+      "id": "CD-P2-01",
+      "ruleId": "DATA_PROVENANCE_SELF_ATTESTATION",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/diagnose_span_noise_floor.py",
+      "line": 62,
+      "claim": "任务 C 对 span-attribution.json 的哈希断言只校验当前文件自洽，未记录或阻断其与任务 B 报告记载哈希的失配，因此 C 的溯源链把被 WROTE 副作用覆盖后的输入当成原始任务 B 输入。",
+      "evidence": "实跑 Python 计算当前 span-attribution.json sha256=9f105de76891aa57ece6c0aa374d34915969f197ebcb8f2a8ff74614006fd5ea、elapsed_sec=316.1；output/验收裁决-2026-12-05-路径A第二批.md:40-44 记载任务 B 报告值为 26d768785a511b7c552a43365cf274b2b776b7e27191c711e2260a4d42620fbb、elapsed_sec=338.7，且因验收实跑触发 WROTE 覆盖。diagnose_span_noise_floor.py:62 把当前哈希写死，:404-405 与 :426/:453 只校验产物字段与当前文件一致；span-noise-floor.json 的 head.sources.span_attribution_sha256 同为 9f105de7…。实跑 C 脚本退出码 0（47/47 PASS），但没有任何一条断言比较报告哈希。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"import hashlib,json;p=r'E:/Nine_Cats/tailoring-clothes-plugin-v2/output/tests/artifacts/data/newtask-b3/span-attribution.json';print(hashlib.sha256(open(p,'rb').read()).hexdigest(),json.load(open(p,encoding='utf-8'))['elapsed_sec'])\"",
+      "status": "open",
+      "verifiedBy": "critic-pathA-cd-2026-12-05"
+    },
+    {
+      "id": "CD-P2-02",
+      "ruleId": "PREREG_ORDER_STRING_SELF_PROOF",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/diagnose_p2_caliber.py",
+      "line": 170,
+      "claim": "D 的 prereg_precedes_detector_output 断言是字符串自证：只要 JSON 里有一句包含“门控检测器”的自述就 PASS，并不能证明预注册真的先于任何 P2 门控检测器输出。",
+      "evidence": "diagnose_p2_caliber.py:170-173 的 check 条件仅为 preregistration_order 非空且 str(...) 包含“门控检测器”；p2-caliber-preregistration.json:75 只是文本声明。实跑 D 脚本输出 PASS prereg_precedes_detector_output（总 17/17 PASS，退出码 0），没有时间戳、产物清单、检测器输出存在性检查或哈希对照作为先后证据。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_p2_caliber.py ; echo EXIT_CODE=$?",
+      "status": "open",
+      "verifiedBy": "critic-pathA-cd-2026-12-05"
+    },
+    {
+      "id": "CD-P2-03",
+      "ruleId": "CALIBER_FORMULA_ARTIFACT_RECOMPUTABILITY",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/diagnose_p2_caliber.py",
+      "line": 133,
+      "claim": "rho_step_raw 与 geom.mean_abs_turn_deg_per_px 的公式在源码层一致，但产物未保存顶点序列，D 脚本只能信任现成字段，不能从 span-attribution.json 独立复算该统计量，削弱预注册口径的可测试性。",
+      "evidence": "p2-caliber-preregistration.json:18 定义 rho_step_raw 需用 raw span 顶点序列 p_0..p_m，:21-30 的 inputs_allowed 也列出 raw span 顶点序列/raw_points；diagnose_b3_span_attribution.py:114-135 证明字段计算式与公式一致。本人实跑检查 span-attribution.json 的 287 个 mode=span 记录，raw_points 全部是整数计数（例：724），且记录中没有任何点数组键；diagnose_p2_caliber.py:133-142 只读取 geom.mean_abs_turn_deg_per_px 并做分布断言。实跑 D 脚本 PASS revised_caliber_present_for_all_spans/非退化（17/17，退出码 0），但不能从该 JSON 重建 rho。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"import json;d=json.load(open(r'E:/Nine_Cats/tailoring-clothes-plugin-v2/output/tests/artifacts/data/newtask-b3/span-attribution.json',encoding='utf-8'));s=[x for b in d['labels'].values() for r in b['regions'] for x in r.get('spans',[]) if x.get('mode')=='span'][0];print(type(s['raw_points']).__name__,s['raw_points'],[k for k,v in s.items() if isinstance(v,list) and v and isinstance(v[0],list)])\"",
+      "status": "open",
+      "verifiedBy": "critic-pathA-cd-2026-12-05"
+    }
+  ],
+  "verification": {
+    "correctness": "C1/C2 由 a0.build_controls/measure_curve_set 逐字构造，C 脚本 :182-188 与 :301-304 实跑 PASS C1 恒零、C2 重建一致且投影 <=0.5px；noise_floor=max(C1,C2) 与 A0 freeze rules/noise_floor(m,scope) 及 B4-C/XS 控制对口径一致（A0 文件 :19）。D 的 rho 公式与 diagnose_b3_span_attribution.py:114-135 一致；286/287=0、1 个 0.5、196 个不同 rho 由本人独立复算且与 D 实跑输出一致。",
+    "data_pollution": "未发现修复前后对比或跨尺码冒充；C 的 LABELS 为 8831_k1_5XL/8831_k1_XS/8010_4xl3，控制对均同 region alpha/crop/caliber/raw；D 禁用半径依赖字段。哈希失配影响见 CD-P2-01：D 明确 INFO 并按当前内容重算，C 未记录差异；未见数值结论被覆盖差异改变的直接证据。",
+    "contract": "本人复算 A0 freeze sha256=f8db2aa037dcb6cd36f1575e2b5870308207ea312e6ff0c01c699644c39e4ef7，C/D 脚本运行前后不变；C JSON 与 D JSON 顶层和严格递归扫描均无 threshold/new_threshold/thresholds/frozen_threshold/tau_dt 键；两者 thresholds_declared 均为 NONE；D 数值叶子为空、tau_dt_generation.value=null、status 含 UNDECIDED；未见 amendment 或判据 status 被改动。",
+    "testability": "实跑 C：退出码 0，47/47 PASS，逐条打印 PASS；实跑 D：退出码 0，17/17 PASS，逐条打印 PASS；两脚本默认核查模式零写盘，运行前后 C/D/A0/输入文件哈希不变。",
+    "boundary": "C JSON 披露 2 个 c2_ordered_caliber_degraded span，且二者与 81 个 worsened span 及 3 个 focus span 均无交集；D 明确 tau 未冻结、不运行门控、描述性 Spearman 不作可分性结论。仍缺 C 侧哈希失配披露（CD-P2-01）、D 侧先后可验证性（CD-P2-02）与 rho 产物复算能力（CD-P2-03）。",
+    "commands": [
+      "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_span_noise_floor.py -> EXIT_CODE=0, checks 47/47 PASS",
+      "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_p2_caliber.py -> EXIT_CODE=0, checks 17/17 PASS",
+      "Python hashlib 独立复算 A0/输入/C/D 文件 sha256",
+      "Python 独立复算 raw_dt 分布 286/287、rho distinct=196、rho 与字段源码公式对照",
+      "Python 递归扫描 C/D JSON 禁止阈值键与数值叶子"
+    ]
+  },
+  "gate": {
+    "command": "node scripts/adversarial-review.mjs --critic reviews/2026-12-05-pathA-cd/critic.json",
+    "exitCode": 0
+  }
+}

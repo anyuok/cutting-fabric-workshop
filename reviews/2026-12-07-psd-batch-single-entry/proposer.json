@@ -1,0 +1,14 @@
+{
+  "reviewId": "2026-12-07-psd-batch-single-entry",
+  "role": "proposer",
+  "identity": "psd-batch-design-proposer",
+  "target": {
+    "scope": "离线 PSD 批量裁片原型的单入口和同一面板的新建/进度视图切换"
+  },
+  "findings": [],
+  "responses": [],
+  "validation": [
+    "node output/tests/project/check-psd-batch-prototype.cjs：本机 Edge 真实鼠标与键盘输入通过。覆盖首次打开、已有批次时打开、同面板新建、Escape 返回、提交返回工作台焦点、逐文件进度及窄屏。",
+    "npm run validate:manifest 通过。"
+  ]
+}

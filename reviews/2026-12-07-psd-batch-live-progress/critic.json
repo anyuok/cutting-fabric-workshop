@@ -1,0 +1,40 @@
+{
+  "reviewId": "2026-12-07-psd-batch-live-progress",
+  "role": "critic",
+  "identity": "independent-codex-progress-critic",
+  "target": {
+    "requirements": [
+      "docs/01-需求/PRD-v0.1.md §3.3",
+      "docs/01-需求/requirements.json R-07"
+    ],
+    "design": "docs/02-设计/PSD批量裁片方案-v0.1.md §1、§7",
+    "prototype": "docs/02-设计/prototypes/psd-batch/",
+    "testCommand": "node output/tests/project/check-psd-batch-prototype.cjs",
+    "scope": "PSD 批量离线原型的同面板进度、上传和裁片阶段、历史批次、焦点和轮询生命周期及窄屏展示，核对 PRD §3.3、R-07、设计方案和 Edge 回归脚本。"
+  },
+  "verifiedDimensions": {
+    "correctness": "Edge 核对单一入口、新批次同一 dialog 切换、当前工程保留、历史批次默认选择、筛选分页、待保存和裁片完成计数、上传百分比与四阶段、重试点击和焦点。",
+    "tenantData": "本次范围为离线原型。批次、文件清单及选择均仅在当前文档内存，文件行复用键同时包含批次 ID 和文件索引。平台数据和租户隔离留给正式服务。",
+    "concurrency": "核对上传和裁片时间队列、重试状态复查、创建或关闭面板清理轮询、已结束停止轮询以及按时间恢复。Edge 比较上传刷新与鼠标重试竞争的前后行为。",
+    "contract": "比对 PRD §3.3、R-07 及设计 §1，同面板、裁片与保存分离、逐文件可见；原型以本地数据模拟正式契约依赖项。",
+    "security": "核对真实目录输入仅取名称、相对路径和大小，文件名以 textContent 渲染，输出以模拟状态显示。Edge 回归覆盖无 API 调用、无目录写入。",
+    "compatibility": "Edge 从 file URL 打开，核对输入目录大小写扩展名、子目录与同名文件、恢复最新批次，及 320、360、390 像素抽屉内容宽度。",
+    "testability": "既有 Edge 脚本覆盖同一面板、焦点、上传实际变化、裁片阶段、历史、分页、重试保存、工作台状态及窄屏。独立探针使用真实 CDP 鼠标按下和松开，在两事件间将上传推进至 47%。"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "preserve-retry-control-during-progress-refresh",
+      "severity": "P2",
+      "file": "docs/02-设计/prototypes/psd-batch/prototype.js",
+      "line": 186,
+      "claim": "整表刷新会替换另一文件中被按住的重试保存按钮，导致有效点击丢失。",
+      "evidence": "修订前 renderProgress 第 211–220 行调用 rows.replaceChildren。独立 Edge 探针在上传达到 47% 时观测到原重试节点脱离文档，焦点转到替代控件，鼠标松开后 savePending 仍为 true 且提示为空。",
+      "repro": "载入演示批次，等待一行正在上传。在另一行按下「重试保存」，保持至至少一次上传进度刷新，再于相同位置松开。",
+      "suggestion": "按批次和文件索引复用状态未变更的行，在确实需要移除控件时恢复焦点。",
+      "status": "fixed",
+      "verifiedBy": "independent-codex-progress-critic",
+      "verificationEvidence": "独立 Edge 探针对比修订前后的 renderProgress。修订后上传达到 47%，原节点与焦点保持，鼠标松开后 savePending=false，并显示「已模拟保存到 工具制作/01-春季外套/S.psd」。逐行复用及失焦回退见当前第 167–188、232–242 行。"
+    }
+  ]
+}

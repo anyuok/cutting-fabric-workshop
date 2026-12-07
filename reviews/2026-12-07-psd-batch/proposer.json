@@ -1,0 +1,36 @@
+{
+  "reviewId": "2026-12-07-psd-batch",
+  "role": "proposer",
+  "identity": "psd-batch-design-proposer",
+  "target": {
+    "scope": "PSD 批量裁片设计草案及离线工作台原型"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "status": "fixed",
+      "response": "方案定义恢复窗口、过期前同源文件校验、过期条件更新、最终失败和回收预留，补充续传与到期验收。"
+    },
+    {
+      "id": "F-02",
+      "status": "fixed",
+      "response": "方案把仍存活的尝试计入物理额度，并将心跳断但进程仍活加入压测场景。"
+    },
+    {
+      "id": "F-03",
+      "status": "fixed",
+      "response": "方案区分现有旧工坊版式原型与平台托管候选部署，平台接入收敛到 P-14 与 Q34。"
+    },
+    {
+      "id": "F-04",
+      "status": "fixed",
+      "response": "演示历史结果以终态展示，上传、处理与重试各自复用跨批有界时间线。离线 Edge 检查验证物理模拟处理区间不重叠。"
+    },
+    {
+      "id": "F-05",
+      "status": "fixed",
+      "response": "Q34–Q36 及各自阻塞的范围已同步任务板。"
+    }
+  ]
+}

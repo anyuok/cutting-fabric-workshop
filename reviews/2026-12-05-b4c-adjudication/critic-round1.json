@@ -1,0 +1,119 @@
+{
+ "reviewId": "2026-12-05-b4c-adjudication",
+ "role": "critic",
+ "identity": "独立上下文会话 code-explorer subagent（只读工具集：文件搜索/内容搜索/文件读取/LSP，无写盘、无 shell）",
+ "target": {
+  "scope": "B4-C 判据裁决落地（裁决 1/2/4）：amendment overlay + 任务板 Q22/Q30 + 自测脚本",
+  "adjudication_basis": "output/裁决记录-2026-12-05-b4c-angle.md（裁决 1/2/4 均为预裁决，生效条件=独立 Critic APPROVED + 任务板更新）"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "ruleId": "GATE.effective-condition",
+   "severity": "P2",
+   "file": "docs/07-计划/插件实现任务板-v0.1.md",
+   "line": 93,
+   "claim": "Q22 行预填「2026-12-05 修订经独立 Critic 评审通过」、Q30 行直接标 closed——与同文件 L39 记录段及 amendment effective_condition 声明的生效 gate（独立 Critic APPROVED + 任务板更新）自相矛盾，本评审发生前同一文件出现两套生效语义",
+   "evidence": "对照 L39（「Q22/Q30 更新待独立 Critic 复核通过后生效」）与 L93/L101（预填已通过/closed）三处表述",
+   "suggestion": "L93 括注改「待独立 Critic 复核（见 2026-12-05 记录段）」，Q30 状态改 pending；APPROVED 后再回填",
+   "status": "open"
+  },
+  {
+   "id": "F2",
+   "ruleId": "TOOL.readonly",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_b4c_adjudication.py",
+   "line": 70,
+   "claim": "脚本 docstring（L1）自称只读，但 self_sha256 缺失分支含 amend_p.write_text 写盘路径，且以 indent=1 重排格式写回被校验产物自身",
+   "evidence": "L1「…只读。」vs L70 write_text；删除 amendment 的 self_sha256 字段后运行脚本即触发写盘",
+   "suggestion": "删除写分支，改为 FAIL 并提示人工补录；校验冻结产物的工具不得含任何写路径",
+   "status": "open"
+  },
+  {
+   "id": "F3",
+   "ruleId": "EVIDENCE.no-circular-ref",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_b4c_adjudication.py",
+   "line": 49,
+   "claim": "脚本从未读取 b4c-angle-metrology.json：r1/r2 实测（49.1023/74.0454）、噪声底（27.1334/43.3467）仅与脚本内硬编码常量比对（循环引用，源头是 amendment 作者手抄值）",
+   "evidence": "L49-51 将 amendment 的 R2 参考值与脚本内常量比对；全脚本无 b4c-angle-metrology.json 引用；人为把 amendment 中 r1 改为 49.1024 脚本仍 ALL PASS",
+   "suggestion": "增加对计量数据源的逐位核对（noise 27.1334/43.3467、r1/r2 max_run_px、threshold×3）",
+   "status": "open"
+  },
+  {
+   "id": "F4",
+   "ruleId": "OVERLAY.executable-semantics",
+   "severity": "P2",
+   "file": "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json",
+   "line": 9,
+   "claim": "overlay 合并规则仅以自然语言声明，仓库无任何实现「读 freeze + 合并 overlay」的加载器/消费者，未来脚本只读冻结文件即得到与生效语义相反的结论（angle=criterion×3）",
+   "evidence": "freeze 本体 angle status 仍 criterion（L173/322/620）；grep src/ 无 threshold-freeze/angle_error_deg 消费方；scripts/ 下 12 个引用冻结文件的脚本仅 verify_b4c_adjudication.py 校验 overlay，其余均不读",
+   "suggestion": "提供 canonical 合并函数并把它写入 base.note 与任务板 Q22 行，使生效语义可执行可审计",
+   "status": "open"
+  },
+  {
+   "id": "F5",
+   "ruleId": "EVIDENCE.claimed-count",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_b4c_adjudication.py",
+   "line": 1,
+   "claim": "实现方声称 26 项全过，静态清点 check() 调用为 27 处，声称计数与实际不符",
+   "evidence": "逐行数 L23-L68 的 check() 调用：2 sha + 4 status + 1 count + 6 site + 1 U底右 + 1 阈值 + 1 R2 + 1 max_run + 8 字段存在 + 1 basis + 1 self_sha256 = 27",
+   "suggestion": "修正声称的计数口径",
+   "status": "open"
+  },
+  {
+   "id": "F6",
+   "ruleId": "SEMANTICS.status-vocabulary",
+   "severity": "P3",
+   "file": "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json",
+   "line": 67,
+   "claim": "q22_revision 中「cropped/bulge ratio = blocker（diagnostic 观察量）」把 blocker 标注成 diagnostic 观察量，与 amendment 自身 diagnostic_semantics（L53）对 blocker/diagnostic 的严格区分矛盾，制造第三种 status 含义",
+   "evidence": "对照 L53（blocker=可分性未证明、diagnostic=判据不可达）与 L67",
+   "suggestion": "改为「blocker（全档记录仅作观察，非验收判据）」",
+   "status": "open"
+  },
+  {
+   "id": "F7",
+   "ruleId": "EVIDENCE.source-traceability",
+   "severity": "P3",
+   "file": "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json",
+   "line": 50,
+   "claim": "U底左降级理由引用「path_angle r4=179.54°」，但该值不在 amendment basis 列出的 b4c-angle-metrology.json 中（实存于 b4b-scale-supplement.json L2981，非编造），数据源未引",
+   "evidence": "在 b4c-angle-metrology.json 检索 179.54 → 0 命中；179.5392 实存于 b4b-scale-supplement.json L2981（u_bottom_left, radius 4）",
+   "suggestion": "在 amendment basis 补引 b4b-scale-supplement.json 或在 reason 中注明数据源文件",
+   "status": "open"
+  },
+  {
+   "id": "F8",
+   "ruleId": "SEMANTICS.executability-disclosure",
+   "severity": "P3",
+   "file": "output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json",
+   "line": 63,
+   "claim": "「撤②后覆盖保留三项」表述下，④（穿入/切掉→cropped/bulge）在四站全部 blocker、①（apex 残差）在 U底两站为 blocker——这两项在任何相关站点均无可执行验收约束力，summary 未声明，易被未来误读为已有验收门",
+   "evidence": "freeze：cropped/bulge 四站全 blocker；apex_residual_px U底左右全 blocker；B4-C 报告 §3 L126/129/135 已如实披露非隐瞒",
+   "suggestion": "summary 补「④①(U底站)为 blocker 现状不可执行，可分性证明另案」",
+   "status": "open"
+  }
+ ],
+ "verifiedDimensions": [
+  "1 裁决忠实性：裁决 1/2/4 逐条落实；U底右未入修订列表；XS/8010/trigger_surface 零触碰（untouched 列表与冻结文件实况逐项相符）；未发现任何夹带的阈值/噪声底/baseline 数值变更；Q22 原文引用忠实",
+  "2 overlay 安全性：冻结文件 self_sha256=0a221575… 与 amendment base 声明逐位一致；angle status 三站仍 criterion、U底右仍 blocker，本体未被改动，非 P0；生效语义清楚但无可执行合并接口（F4）",
+  "3 证据链完整性：27.1334/43.3467/10.9291/7.6267/22.9274/56.9565/49.1023/74.0454/47.9954/0.0927 全部逐位一致（b4c L19/166/186/329/4130/4190/4280/819/1437、freeze L171/320/618/255/260、b4b L37）；倍数算术复核正确；引用文件全部存在",
+  "4 Q22 修订语义：替代判据字段全部存在于冻结文件且 status/threshold 与冻结实况一致，无混淆升级；「不恶化 Q23」成立；④ 四站全 blocker 见 F8",
+  "5 自测脚本有效性：「冻结文件被改」断言真实；「U底右被误改」断言真实；「数值漂移」断言不完整（F3）；写盘分支矛盾（F2）",
+  "6 任务板一致性：记录段 L39 如实写明待复核；但 Q22/Q30 行预填 Critic 已通过（F1）"
+ ],
+ "verdict": "NEEDS-FIX —— 核心面全部干净（冻结文件本体零改动经 self_sha256 逐位核证、数值引用逐位一致、裁决 1/2/4 忠实无夹带、无 P0/P1），但 Q22/Q30 行预填「Critic 已通过」违背本批自设的生效 gate、自测脚本含与「只读」矛盾的写盘分支且数值交叉核对不完整，三处 P2 修掉即可通过（P3 项不阻塞）。",
+ "report": [
+  "### 0. 会话隔离声明",
+  "本会话为独立只读上下文，未读取任何实现方会话内容；与本批落地（amendment / 任务板编辑 / 自测脚本）无会话重叠。只做对抗性评审，不写盘、不执行命令。",
+  "### 1. 已验证维度清单",
+  "（全文见 verifiedDimensions 字段，6 维度，逐条写明读取文件与行号）",
+  "### 2. Findings",
+  "F1-F4 P2 open、F5-F8 P3 open（结构化明细见 findings 数组）",
+  "### 3. 结论",
+  "NEEDS-FIX（见 verdict）。"
+ ],
+ "self_sha256": "435ddab91bbc479a9f6973bf25f9f1a139fff0eb92a2b3a984951ddc07d6e1c3"
+}

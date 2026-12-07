@@ -1,0 +1,336 @@
+{
+  "at_2_5_piece_limit": {
+    "branch": 1,
+    "pass": true,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": false,
+        "pass": false
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": false,
+        "archived_candidate_distance_piece_px": null,
+        "final_candidate_distance_piece_px": 1.0,
+        "same_raw_sharp_corner": null,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": null,
+        "pass": null
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10,
+          0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "beyond_2_5_with_full_evidence": {
+    "branch": 2,
+    "pass": true,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.5,
+        "final_candidate_distance_piece_px": 1.0,
+        "same_raw_sharp_corner": true,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": true,
+        "pass": true
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10.0,
+          0.0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "at_1_5_doc_limit": {
+    "branch": 2,
+    "pass": true,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.5,
+        "final_candidate_distance_piece_px": 2.0,
+        "same_raw_sharp_corner": true,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": true,
+        "pass": true
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10.0,
+          0.0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 2.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.5,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "upstream_changed": {
+    "branch": 3,
+    "pass": false,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": false,
+        "pass": false
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.5,
+        "final_candidate_distance_piece_px": 1.0,
+        "same_raw_sharp_corner": true,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": true,
+        "pass": true
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10.0,
+          0.0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "candidate_retreat": {
+    "branch": 3,
+    "pass": false,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.5,
+        "final_candidate_distance_piece_px": 3.75,
+        "same_raw_sharp_corner": true,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": false,
+        "pass": false
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10.0,
+          0.0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "raw_sharp_coverage_over_1_5_doc": {
+    "branch": 3,
+    "pass": false,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.5,
+        "final_candidate_distance_piece_px": 2.0,
+        "same_raw_sharp_corner": true,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": true,
+        "pass": true
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10.0,
+          0.0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 2.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 2.0,
+        "limit_doc_px": 1.5,
+        "pass": false
+      }
+    }
+  },
+  "missing_actual_insertion": {
+    "branch": 3,
+    "pass": false,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": false,
+        "archived_candidate_distance_piece_px": 3.5,
+        "final_candidate_distance_piece_px": 1.0,
+        "same_raw_sharp_corner": null,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": null,
+        "pass": null
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10,
+          0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "equidistant_apexes": {
+    "branch": 3,
+    "pass": false,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.0,
+        "final_candidate_distance_piece_px": 1.0,
+        "same_raw_sharp_corner": false,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": true,
+        "pass": false
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10,
+          0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "equidistant_apexes_reordered": {
+    "branch": 3,
+    "pass": false,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.0,
+        "final_candidate_distance_piece_px": 1.0,
+        "same_raw_sharp_corner": false,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": true,
+        "pass": false
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10,
+          0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 1.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 1.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "different_raw_sharp_corner": {
+    "branch": 3,
+    "pass": false,
+    "reanchoring_checks": {
+      "a": {
+        "upstream_paths_equal_before_and_current": true,
+        "pass": true
+      },
+      "b": {
+        "stage": "Stage A",
+        "recorded_stage_a_pair": true,
+        "archived_candidate_distance_piece_px": 3.5,
+        "final_candidate_distance_piece_px": 1.0,
+        "same_raw_sharp_corner": false,
+        "shared_insertion_chord": null,
+        "current_no_worse_than_archived": true,
+        "pass": false
+      },
+      "c": {
+        "raw_sharp_corner_piece_xy": [
+          10,
+          0
+        ],
+        "final_coverage_of_this_raw_sharp_corner_piece_px": 0.0,
+        "final_coverage_of_this_raw_sharp_corner_doc_px": 0.0,
+        "limit_doc_px": 1.5,
+        "pass": true
+      }
+    }
+  },
+  "raw_sharp_corner_doc_boundary": [
+    {
+      "corner_piece_xy": [
+        0,
+        6
+      ],
+      "corner_doc_xy": [
+        0.0,
+        1.5
+      ],
+      "nearest_final_doc_xy": [
+        0,
+        0
+      ],
+      "distance_doc_px": 1.5,
+      "pass": true
+    },
+    {
+      "corner_piece_xy": [
+        0,
+        6.000004
+      ],
+      "corner_doc_xy": [
+        0.0,
+        1.500001
+      ],
+      "nearest_final_doc_xy": [
+        0,
+        0
+      ],
+      "distance_doc_px": 1.500001,
+      "pass": false
+    }
+  ]
+}

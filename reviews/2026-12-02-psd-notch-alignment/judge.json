@@ -1,0 +1,24 @@
+{
+  "reviewId": "2026-12-02-psd-notch-alignment",
+  "role": "judge",
+  "identity": "judge:independent-psd-notch-alignment",
+  "verdict": "PASS",
+  "rationale": [
+    "F-01 的 fixed 证据充分：当前 diff 在 src/plugin-service/app/psd_import.py:351-361 将同一 skipped 掩膜同时用于 _pull_anchors_to_white_alpha 的 Stage 2 与 reinforce_corner_anchors 输入，直接关闭 Critic 复现的二次补强回拉路径；原失败输入所在的水平/斜边两项回归独立复跑为 Ran 2 tests, OK，四模块既有回归独立复跑为 Ran 57 tests, OK。",
+    "F-02 的 false_positive 证据充分：agent/rules/test-files.md:5-8 明确要求新增服务端测试位于 output/tests/plugin-service/ 且整个 output/tests/ 不纳入 Git，:33 又禁止 git add -f，除非先取得人工明确批准。原 finding 把规则要求的忽略状态本身判为缺陷并要求迁入 tracked tests，前提与仓库硬规则冲突；可复现输入、命令、测试名和结果已落在 reviews/2026-12-02-psd-notch-alignment/ 的稳定评审产物中，不以被忽略产物作为唯一书面证据。",
+    "critic.json 中唯一 P1 F-01 已由与 proposer 身份不同的 Critic 标记 fixed 并填写 verifiedBy；唯一其余 finding F-02 为 P2 且已判 false_positive，因此不存在未关闭 P0/P1。门禁脚本对当前 critic.json 与 proposer.json 返回 PASS。"
+  ],
+  "blockingFindings": [],
+  "evidence": [
+    "src/plugin-service/app/psd_import.py:351-361",
+    "agent/rules/test-files.md:5-8,14-16,33",
+    "reviews/2026-12-02-psd-notch-alignment/critic.json findings F-01/F-02",
+    "reviews/2026-12-02-psd-notch-alignment/proposer.json responses F-01/F-02",
+    "reviews/2026-12-02-psd-notch-alignment/report.md: PASS，无未关闭 P0/P1",
+    "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe ../../output/tests/plugin-service/test_bridged_target_consistency.py -> Ran 2 tests in 0.049s, OK",
+    "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m unittest tests.test_pattern_notches tests.test_auto_psd tests.test_psd_contour_regression tests.test_psd_source_export -> Ran 57 tests in 66.065s, OK",
+    "node scripts/adversarial-review.mjs --critic reviews/2026-12-02-psd-notch-alignment/critic.json --proposer reviews/2026-12-02-psd-notch-alignment/proposer.json --out output/tests/artifacts/documents/2026-12-02-psd-notch-alignment-gate-check.md -> PASS",
+    "git diff --check -- src/plugin-service/app/psd_import.py -> exit 0"
+  ],
+  "findings": []
+}

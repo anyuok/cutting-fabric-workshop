@@ -1,0 +1,27 @@
+{
+  "schema": {
+    "command_argv": [
+      "node",
+      "-e",
+      "\nconst fs = require('node:fs');\nconst Ajv2020 = require('ajv/dist/2020');\nconst schema = JSON.parse(fs.readFileSync('contracts/review-findings.schema.json', 'utf8'));\nconst validator = new Ajv2020({strict: false, allErrors: true}).compile(schema);\nfor (const path of process.argv.slice(1)) {\n    if (!validator(JSON.parse(fs.readFileSync(path, 'utf8')))) {\n        console.error(path, validator.errors);\n        process.exitCode = 1;\n    } else {\n        console.log('schema valid', path);\n    }\n}\n",
+      "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\reviews\\2026-12-07-anchor-tangle-closeout\\critic.json",
+      "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\reviews\\2026-12-07-anchor-tangle-closeout\\proposer.json"
+    ],
+    "exit_code": 0,
+    "stdout": "schema valid E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\reviews\\2026-12-07-anchor-tangle-closeout\\critic.json\nschema valid E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\reviews\\2026-12-07-anchor-tangle-closeout\\proposer.json\n",
+    "stderr": ""
+  },
+  "gate": {
+    "command_argv": [
+      "node",
+      "scripts/adversarial-review.mjs",
+      "--critic",
+      "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\reviews\\2026-12-07-anchor-tangle-closeout\\critic.json",
+      "--proposer",
+      "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\reviews\\2026-12-07-anchor-tangle-closeout\\proposer.json"
+    ],
+    "exit_code": 0,
+    "stdout": "[PASS] E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\reviews\\2026-12-07-anchor-tangle-closeout\\report.md\n",
+    "stderr": ""
+  }
+}

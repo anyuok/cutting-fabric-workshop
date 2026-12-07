@@ -1,0 +1,44 @@
+{
+  "reviewId": "2026-12-03-psd-real-feedback-r2-critic",
+  "role": "critic",
+  "identity": "independent-critic-psd-notch-2026-12-03",
+  "target": {
+    "scope": "2026-12-03 8831/8010 真实反馈修复",
+    "files": [
+      "src/plugin-service/app/curve_fit.py",
+      "src/plugin-service/app/psd_import.py",
+      "output/tests/plugin-service/test_real_feedback_geometry.py"
+    ],
+    "gate": "PASS",
+    "reason": "F-01 已复核为 fixed；无未关闭 P0/P1，保留 1 个 open P2"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "reliability.topology-preservation",
+      "severity": "P1",
+      "file": "src/plugin-service/app/psd_import.py",
+      "line": 357,
+      "claim": "merged-nest 分支对每个裁片统一做 3x3 erosion，却只在整片完全为空时回退；合法的窄连接会被切断，近边孔洞会被打开成外缺口，导致一个裁片的外轮廓/孔洞拓扑改变。",
+      "evidence": "代码在 psd_import.py:356-359 无条件腐蚀且仅检查 `not fitted.any()`，并由 psd_import.py:425-434 应用于所有多岛拼版裁片。只读最小复现得到：1px/2px 窄连接均为 `components 1->2, paths 1->2`；孔洞距外边仅 1px/2px 材料桥时均为 `holes 1->0, fit_paths 2->1`。两类情况下 eroded 仍有大量像素，因此现有空集回退不会触发。59 项现有测试全部 OK，说明当前套件没有覆盖该退化。真实 8010 最终证据仍为 28/28，只能证明该样本没有触发，不能证明同一 merged-nest 主分支对其他拼版安全。",
+      "repro": "在 100x180 mask 中画两个 56x61 实心矩形，以 1px 或 2px 横桥连接；比较 `_fit_pattern_paths(mask, inset_edge=False/True)`，路径数由 1 变 2。另在实心矩形中挖孔，使孔顶距外边保留 1px 或 2px 材料；内收前后孔洞数由 1 变 0、路径数由 2 变 1。",
+      "suggestion": "腐蚀前后至少比较每片的外连通分量数和 contour hierarchy/孔洞数；拓扑不一致时对该片回退原 target，或改为不会跨越局部窄颈/孔桥的边界偏移。新增两个走 `_fit_pattern_paths(..., inset_edge=True)` 的 merged-nest 回归：窄连接仍为一个外轮廓，近边孔洞仍保留一个 hole loop。",
+      "status": "fixed",
+      "verifiedBy": "independent-critic-psd-notch-2026-12-03",
+      "verificationEvidence": "复核 psd_import.py:351-369 的 `_contour_topology` 守卫，并运行 4 项 real-feedback、2 项 bridge、2 项 merged-nest/孔洞测试，Ran 8 tests — OK"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "testability.positive-convex-tip-guard",
+      "severity": "P2",
+      "file": "output/tests/plugin-service/test_real_feedback_geometry.py",
+      "line": 28,
+      "claim": "新增凹缺口测试只锁定“不要保护凹角”，没有锁定同一符号判断的另一半——真实凸尖必须继续受保护。",
+      "evidence": "将 `app.curve_fit._real_tip_apexes` 在内存中替换为恒返 `[]` 后，新增测试连同 `test_pattern_notches.py`、`test_psd_contour_regression.py` 共 45 项仍全部通过；因此未来若符号/候选逻辑退化为不保护任何尖点，测试不会报警。当前代码本身在真实 8831 右帽上表现正确：旧逻辑保护 `(1242,23)` 与 `(318,139)`，新逻辑仅保留凸尖 `(1242,23)`、放行凹缺口 `(318,139)`。这是测试覆盖缺口，不是当前符号实现错误。",
+      "repro": "测试进程加载模块后执行 `cf._real_tip_apexes=lambda mask,max_depth=24.,max_width=36.: []`，再运行 real-feedback、pattern-notches、psd-contour-regression 三个模块；输出 `Ran 45 tests ... OK`。",
+      "suggestion": "在同一合成图中同时构造会进入 180-864px close-pocket 判据的凸尖和凹 U 缺口，分别断言凸尖 apex 仍在 protected tips/桥接后未被填平，而凹缺口被桥接；让恒空 mutant 必须失败。",
+      "status": "open"
+    }
+  ],
+  "responses": []
+}

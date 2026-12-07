@@ -1,0 +1,42 @@
+{
+  "reviewId": "2026-12-05-visible-outline-v2",
+  "role": "critic-r2 (independent, context-isolated)",
+  "target": "output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v3.md",
+  "findings": [
+    {"id": "N1", "ruleId": "baseline-script-band-construction-diverges-from-spec-artificial-band-at-exclusion", "severity": "P1", "file": "output/tests/artifacts/scripts/rebaseline_visible_outline.py", "line": 286, "claim": "基线脚本在 R 侧剔除 exclude 的 1px 膨胀（ref &= ~excl_adj）后取 band = ref & dilate(~ref)，会在兄弟并集/文档边界内侧 2px 处（含 Alpha 内部 d=0 像素）产生人工带环；v3 §1.2 规范口径（R 只减 exclude、band 减 exclude 1px 膨胀）经逐像素推演无此环。verify 脚本承诺与基线脚本同口径，实现后路径外移 4.1667px，接缝人工带距路径 ≈3px，§5.3 max≤2.0 会被系统性误判失败", "evidence": "rebaseline_visible_outline.py:278（ref=(d<=inner)&~excl）、:285-286（excl_adj=dilate(excl); ref&=~excl_adj）、:287（band=ref&dilate(~ref)）；plan-v3 L58-61（R=(d<=inner)&~exclude、band 减 exclude 1px 膨胀）、L131（测量口径与基线脚本一致）；codex-brief L93（后片外轮廓 0.32% 落在兄弟并集内部，证明 exclude 与 alpha/带区相接确会发生）", "repro": "构造两片相接的合成 alpha，对其中一片跑 visible_outline_reference 按脚本口径取 band：接缝内侧 2px 处出现非等值面 band 像素；按 §1.2 规范口径同夹具无此像素", "suggestion": "把脚本 band 构造改为与 §1.2 规范一致（R 只减 exclude 本体；band 在 R∩dilate(~R) 基础上减 dilate(excl,1)），并重跑基线；verify 脚本按规范口径实现", "status": "open"},
+    {"id": "N2", "ruleId": "baseline-evidence-corner-numbers-not-traceable-to-json", "severity": "P1", "file": "output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v3.md", "line": 28, "claim": "§0 角点段与落盘 JSON 不一致：10 片 corners.evaluated 合计=37（3+1+2+1+7+7+6+3+3+4）、no_anchor_within_1p5 合计=37，方案写「判 33 个非桥接角」无 JSON 口径可导出；右帽 corner_dev_max=16.105 与右袖 14.627 两角在 JSON 中 in_bridge=false 且 target_in_bridge=false（脚本口径下 corner_dev_max 本就只统计非桥接判定角），方案将其归为「桥接位 max 16.11px」无落盘依据；连带 L26「非桥接位 b→p max ≤5.83」在 JSON outside_bridges 中不可验证（右帽 outside_bridges.max=14.42，JSON 无逐位置分解）", "evidence": "2026-12-05-rebaseline-5xl.json:126-128（贴布 evaluated=3/no_anchor=3）、:606-608、:1284-1287（右帽 evaluated=7, corner_dev_max=16.105）、:1312-1316（该角 in_bridge=false,target_in_bridge=false,anchor_dist=20.87,sample_dist=16.105）、:2072-2075（右袖 evaluated=6, corner_dev_max=14.627）、:1678-1681（左帽 4.61，即方案『非桥接 max 4.61』的来源）、:1246-1250（右帽 outside_bridges.max=14.42）；plan-v3 L26、L28", "repro": "对 JSON 逐片求和 evaluated/no_anchor_within_1p5 并与方案 L28 对比；读取右帽 (5233,2893) 角的 in_bridge 字段", "suggestion": "按 JSON 逐片重写角点段（37 个判定非桥接角、全部 1.5px 内无锚点）；若确要声明 16.105/14.627 位于路径层桥接（V 口袋顶点），先给出坐标级证据并落盘到 JSON，且同步修正「非桥接位 b→p max ≤5.83」的口径说明", "status": "open"},
+    {"id": "N3", "ruleId": "unit-test-control-expected-value-frame-mislabeled", "severity": "P2", "file": "output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v3.md", "line": 90, "claim": "单测 7 的对照实现预期值帧标错：inner×(1−sx)=1.696px 是输出帧误差（任务书 §4.1(0) 原文即「输出帧 px」）；换算到 Alpha 帧误差 = inner×(1−sx)/sx ≈ 2.86px。主判伪断言（Alpha 帧位移==inner_offset）仍有效，故不阻断，但按方案字面实现对照断言会写入错误的帧与数值", "evidence": "plan-v3 L90（「inner×(1−sx) 的 Alpha 帧误差…≈1.696px」）vs codex-brief L120（「误差是 inner_offset × (1 − sx) 输出帧 px」）", "repro": "sx=0.593、inner=4.1667：错帧实现 Alpha 帧位移=inner/sx≈7.02px，与正确实现差 2.86px（Alpha 帧）或 1.696px（输出帧）", "suggestion": "把 L90 改为「输出帧误差 ≈1.696px / Alpha 帧误差 ≈2.86px」", "status": "open"},
+    {"id": "N4", "ruleId": "test-change-enumeration-misses-near-duplicate-assertion", "severity": "P3", "file": "output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v3.md", "line": 100, "claim": "§1.4 遗漏 test_xs_export_prunes_sibling_knots_without_adding_stairs 的 near≤20 断言（gaps<2.0 计数）在外移+圆弧插点/补点去重（去重下限 1.0px）后的适配说明", "evidence": "tests/test_psd_contour_regression.py:621、:625；plan-v3 L100 只列 anchors<500 与楼梯/重复", "repro": "圆弧锚点弦距 ≈2·r·sin(步长角/2)≈3.6px>2 不触发；但投影/补点去重下限 1.0px 可产生 1~2px 间距对", "suggestion": "实现后实测 near 计数，超标时按同一『先核对构成再改上限』程序处理", "status": "advisory"}
+  ],
+  "verdicts": [
+    {"id": "F-01", "verdict": "still-open", "note": "基线表 10 片×双向×3 分位已逐一与 JSON outside_bridges 核对一致；脚本三点修复在位。但复核口径含「数字与 JSON 一致、无新引入假值」：角点段 33 vs JSON 37（N2）、脚本 band 构造人工带（N1），两条均不成立，故 still-open"},
+    {"id": "F-02", "verdict": "closed", "note": "左袖/右袖 p→b 与 b→p 六组数字均已按 JSON 校正且方向正确"},
+    {"id": "F-03", "verdict": "closed", "note": "洪泛改为逐弦局部窗口（弦 bbox ± 实测跨洞深度+8、上限 96px），深度有基线依据；泄出像素计入回执并进入 verify 桥接清单；旧 126px 异常在新 JSON 已消失"},
+    {"id": "F-04", "verdict": "closed", "note": "合并口径 = §4.1(1) 降级 (0,0)+warnings 登记 + 授权文件触发即 §6 停手报告，不猜跨节点顺序；预注册解释写入回执假设；5XL/4XL 实测描边全在组上不触发"},
+    {"id": "F-05", "verdict": "closed", "note": "prepared is None 时 fit_mask=bridge(white_raw)、XOR=桥接填充区≠0 并配单测；§3 影响表同步更正"},
+    {"id": "F-06", "verdict": "closed", "note": "test_outer_pens 一字不改、保留为 mask_paths 分支对照；核实该测试不经新阶段"},
+    {"id": "F-07", "verdict": "closed", "note": "bbox 断言按 ceil(inner) 外扩、白边界 3px 断言改 band 口径；V 尖 ≤3 放宽到 6 属目标行为"},
+    {"id": "F-08", "verdict": "closed", "note": "中位数守卫 [inner−1.5, inner+1.5]+单测 7 双保险；几何推演：正确实现各锚点距白边界 ≈inner∈[2.67,5.67]，错帧两模式均被拒绝；中位数对少数 zone 锚点稳健"},
+    {"id": "F-09", "verdict": "closed", "note": "洪泛局部窗口化 + §4 补 5XL 墙钟实测承诺"},
+    {"id": "F-10", "verdict": "closed", "note": "四类守卫齐全且判据自洽；单测 9 逐项对应"},
+    {"id": "F-11", "verdict": "closed", "note": "规范口径已按建议修复且经推演无人工带；但落盘脚本实现口径不同（R 侧剔除）→ 转 N1 处理"},
+    {"id": "F-12", "verdict": "closed", "note": "单测 8 夹具尺寸取 8831 实测 +门襟式深折 ~24px；真实几何由 §1.4 XS 用例覆盖"},
+    {"id": "F-13", "verdict": "closed", "note": "§7.2 悬空引用已消除"},
+    {"id": "F-14", "verdict": "closed", "note": "先验上界已写入 + 超标先按构成核对才可改 anchors<500"}
+  ],
+  "verified_dimensions": [
+    "14 条 R1 处置逐条复核（verdicts 见上）",
+    "v3 §0 基线表 10 片 × 双向 × 3 分位与 JSON outside_bridges 逐一核对：全部一致",
+    "§0 角点段与 JSON 求和核对：evaluated=37、no_anchor=37，方案 33 无口径可导出（N2）",
+    "基线脚本三点修复逐行核对 + 发现 band 构造与 §1.2 规范分歧（N1）",
+    "「不做数组边框清除」推演：P=ceil(inner)+2 下 d=inner 等值面距数组边 ≥2px，无边框假带；exclude 组合推演：规范口径无假带、脚本口径有（N1）",
+    "洪泛局部窗口推演：8831 口袋与门襟深折窗口=深度+8 足够；深度 >88px 的口袋会被 96px 上限截断且无截断像素计数（登记为局限，并入 Q-B）",
+    "F-08 判伪守卫几何推演：正确实现中位数≈inner；两种错帧模式均被拒绝",
+    "自相交回退与 miter 回退判据自洽性核对",
+    "单测 9 新增项逐项可判伪性核对：8 项可直接判伪；单测 7 对照数值帧标错（N3，P2）",
+    "§1.4 改动清单完整性：near≤20 断言遗漏（N4，P3）",
+    "不可验证声明扫描：兄弟降采样、96px 上限截断均已声明为风险/局限",
+    "inner=0 短路、4XL 预算、契约边界：v3 相对 v2 无新增越界"
+  ],
+  "notes": "R1 14 条中 13 条 closed、F-01 still-open（表格数字部分已修复，但「角点段数字与 JSON 一致」「无新引入假值」两项不成立）。新增 P1×2：N1（基线/验收脚本 band 构造与 §1.2 规范分歧）、N2（§0 角点段 33 vs JSON 37、16.105/14.627 重分类无落盘依据）。另有 P2×1（N3 单测 7 对照值帧标错）、P3×1（N4 near≤20 未列入）。结论：未关闭 P0/P1=2 ≠ 0，方案 v3 不得进入实现；N1/N2 处置后若仍不收敛应升级人工裁决。本轮只读分析，仅本 JSON 为新增落盘。"
+}

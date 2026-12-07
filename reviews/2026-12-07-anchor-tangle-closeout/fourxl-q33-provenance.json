@@ -1,0 +1,486 @@
+{
+  "scales_doc_per_piece": [
+    0.15831474171958126,
+    0.15834654499052628
+  ],
+  "pieces": {
+    "后片1-5": {
+      "before_piece_xy": [
+        49.0,
+        2287.0
+      ],
+      "after_piece_xy": [
+        50.0,
+        2286.0
+      ],
+      "before_doc_xy": [
+        1493.5412733825297,
+        458.0965546575925
+      ],
+      "after_doc_xy": [
+        1493.6995881242494,
+        457.938208112602
+      ],
+      "displacement_piece_px": 1.4142135623743812,
+      "displacement_doc_px": 0.22391334430136553,
+      "upstream_paths_equal_before_and_current": true,
+      "upstream_snapshots": {
+        "after_mask_paths": {
+          "count": 23,
+          "before_xy_present": true,
+          "after_xy_present": true
+        },
+        "after_snap_outlying_anchors": {
+          "count": 23,
+          "before_xy_present": true,
+          "after_xy_present": true
+        },
+        "after_pull": {
+          "count": 24,
+          "before_xy_present": true,
+          "after_xy_present": true
+        },
+        "after_prune": {
+          "count": 19,
+          "before_xy_present": true,
+          "after_xy_present": true
+        }
+      },
+      "closest_raw_sharp_corner_piece_xy": [
+        48.0,
+        2286.0
+      ],
+      "from_baseline_position_to_raw_sharp_corner_piece_px": 1.4142135623730951,
+      "from_final_position_to_raw_sharp_corner_piece_px": 2.000000000001819,
+      "final_coverage_of_this_raw_sharp_corner_piece_px": 2.000000000001819,
+      "before_position_is_raw_sharp_apex": false,
+      "final_position_is_raw_sharp_apex": false,
+      "archived_events": [
+        {
+          "stage": "B",
+          "index": 11,
+          "input_anchor_count": 19,
+          "output_anchor_count": 20,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            56.0,
+            2274.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            48.0,
+            2286.0
+          ],
+          "candidate_distance_piece_px": 14.422205101855956,
+          "boundary_turn_over_25_samples_degrees": 34.13274134078333
+        }
+      ],
+      "final_events": [
+        {
+          "stage": "A",
+          "index": 7,
+          "input_anchor_count": 19,
+          "output_anchor_count": 20,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            59.0,
+            1988.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            60.0,
+            1981.0
+          ],
+          "candidate_distance_piece_px": 7.0710678118654755,
+          "boundary_turn_over_25_samples_degrees": 15.454061582418406
+        },
+        {
+          "stage": "B",
+          "index": 12,
+          "input_anchor_count": 20,
+          "output_anchor_count": 21,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            56.0,
+            2274.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            48.0,
+            2286.0
+          ],
+          "candidate_distance_piece_px": 14.422205101855956,
+          "boundary_turn_over_25_samples_degrees": 34.13274134078333
+        }
+      ],
+      "source_stage": "Stage C",
+      "same_knot_moved": false,
+      "corner_role": "原锐角邻域的折返点被删，最近的是既有邻锚",
+      "before_stage_c_count": 21,
+      "after_stage_c_count": 20,
+      "stage_c_removed_piece_xy": [
+        [
+          49.0,
+          2287.0
+        ]
+      ],
+      "nearest_final_preexisted_in_baseline": true
+    },
+    "后片1-16": {
+      "before_piece_xy": [
+        3116.0,
+        388.0
+      ],
+      "after_piece_xy": [
+        3110.0,
+        388.0
+      ],
+      "before_doc_xy": [
+        1576.0232538184316,
+        1641.5786319167858
+      ],
+      "after_doc_xy": [
+        1575.073365368114,
+        1641.5786319167858
+      ],
+      "displacement_piece_px": 6.0,
+      "displacement_doc_px": 0.9498884503175304,
+      "upstream_paths_equal_before_and_current": true,
+      "upstream_snapshots": {
+        "after_mask_paths": {
+          "count": 61,
+          "before_xy_present": false,
+          "after_xy_present": false
+        },
+        "after_snap_outlying_anchors": {
+          "count": 61,
+          "before_xy_present": false,
+          "after_xy_present": false
+        },
+        "after_pull": {
+          "count": 64,
+          "before_xy_present": false,
+          "after_xy_present": false
+        },
+        "after_prune": {
+          "count": 51,
+          "before_xy_present": false,
+          "after_xy_present": false
+        }
+      },
+      "closest_raw_sharp_corner_piece_xy": [
+        3143.0,
+        389.0
+      ],
+      "from_baseline_position_to_raw_sharp_corner_piece_px": 27.01851217221266,
+      "from_final_position_to_raw_sharp_corner_piece_px": 33.01514803843841,
+      "final_coverage_of_this_raw_sharp_corner_piece_px": 1.4142135623730951,
+      "before_position_is_raw_sharp_apex": false,
+      "final_position_is_raw_sharp_apex": false,
+      "archived_events": [
+        {
+          "stage": "A",
+          "index": 37,
+          "input_anchor_count": 51,
+          "output_anchor_count": 52,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            3116.0,
+            388.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            3143.0,
+            389.0
+          ],
+          "candidate_distance_piece_px": 27.018512172212592,
+          "boundary_turn_over_25_samples_degrees": 2.2906100426385936
+        }
+      ],
+      "final_events": [
+        {
+          "stage": "A",
+          "index": 50,
+          "input_anchor_count": 51,
+          "output_anchor_count": 52,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            2013.0,
+            48.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            2010.0,
+            49.0
+          ],
+          "candidate_distance_piece_px": 3.1622776601683795,
+          "boundary_turn_over_25_samples_degrees": 69.88835920277198
+        },
+        {
+          "stage": "A",
+          "index": 37,
+          "input_anchor_count": 52,
+          "output_anchor_count": 53,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            3110.0,
+            388.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            3108.0,
+            388.0
+          ],
+          "candidate_distance_piece_px": 2.0,
+          "boundary_turn_over_25_samples_degrees": 2.2906100426385936
+        }
+      ],
+      "source_stage": "Stage A",
+      "same_knot_moved": false,
+      "corner_role": "两次 Stage A 在同一拐角邻域插入不同落点，实际锐角仍由既有锚点覆盖",
+      "archived_insertion": {
+        "stage": "A",
+        "index": 37,
+        "input_anchor_count": 51,
+        "output_anchor_count": 52,
+        "old_piece_xy": null,
+        "new_piece_xy": [
+          3116.0,
+          388.0
+        ],
+        "nearest_corner_candidate_piece_xy": [
+          3143.0,
+          389.0
+        ],
+        "candidate_distance_piece_px": 27.018512172212592,
+        "boundary_turn_over_25_samples_degrees": 2.2906100426385936
+      },
+      "final_insertion": {
+        "stage": "A",
+        "index": 37,
+        "input_anchor_count": 52,
+        "output_anchor_count": 53,
+        "old_piece_xy": null,
+        "new_piece_xy": [
+          3110.0,
+          388.0
+        ],
+        "nearest_corner_candidate_piece_xy": [
+          3108.0,
+          388.0
+        ],
+        "candidate_distance_piece_px": 2.0,
+        "boundary_turn_over_25_samples_degrees": 2.2906100426385936
+      }
+    },
+    "后片1-17": {
+      "before_piece_xy": [
+        1432.0,
+        53.36842
+      ],
+      "after_piece_xy": [
+        1430.0,
+        53.0
+      ],
+      "before_doc_xy": [
+        1812.545477947486,
+        1608.8592351378525
+      ],
+      "after_doc_xy": [
+        1812.228848464047,
+        1608.8008971037468
+      ],
+      "displacement_piece_px": 2.0336502394449685,
+      "displacement_doc_px": 0.32195893527936664,
+      "upstream_paths_equal_before_and_current": true,
+      "upstream_snapshots": {
+        "after_mask_paths": {
+          "count": 48,
+          "before_xy_present": true,
+          "after_xy_present": false
+        },
+        "after_snap_outlying_anchors": {
+          "count": 48,
+          "before_xy_present": true,
+          "after_xy_present": false
+        },
+        "after_pull": {
+          "count": 51,
+          "before_xy_present": true,
+          "after_xy_present": false
+        },
+        "after_prune": {
+          "count": 47,
+          "before_xy_present": true,
+          "after_xy_present": false
+        }
+      },
+      "closest_raw_sharp_corner_piece_xy": [
+        1507.0,
+        48.0
+      ],
+      "from_baseline_position_to_raw_sharp_corner_piece_px": 75.19188741677128,
+      "from_final_position_to_raw_sharp_corner_piece_px": 77.16216689543977,
+      "final_coverage_of_this_raw_sharp_corner_piece_px": 0.0,
+      "before_position_is_raw_sharp_apex": false,
+      "final_position_is_raw_sharp_apex": false,
+      "archived_events": [],
+      "final_events": [
+        {
+          "stage": "A0",
+          "index": 33,
+          "input_anchor_count": 47,
+          "output_anchor_count": 47,
+          "old_piece_xy": [
+            1432.0,
+            53.36842
+          ],
+          "new_piece_xy": [
+            1430.0,
+            53.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            1430.0,
+            53.0
+          ],
+          "candidate_distance_piece_px": 0.0,
+          "boundary_turn_over_25_samples_degrees": 36.77385595979281
+        },
+        {
+          "stage": "A",
+          "index": 28,
+          "input_anchor_count": 47,
+          "output_anchor_count": 48,
+          "old_piece_xy": null,
+          "new_piece_xy": [
+            1557.0,
+            1286.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            1557.0,
+            1298.0
+          ],
+          "candidate_distance_piece_px": 12.0,
+          "boundary_turn_over_25_samples_degrees": 2.2906100426385936
+        }
+      ],
+      "source_stage": "Stage A0",
+      "same_knot_moved": true,
+      "corner_role": "实际通过 Stage A0 凸性筛选的轮廓转角，非 _sharp_corners 锐角顶点",
+      "verified_snap": {
+        "stage": "A0",
+        "index": 33,
+        "input_anchor_count": 47,
+        "output_anchor_count": 47,
+        "old_piece_xy": [
+          1432.0,
+          53.36842
+        ],
+        "new_piece_xy": [
+          1430.0,
+          53.0
+        ],
+        "nearest_corner_candidate_piece_xy": [
+          1430.0,
+          53.0
+        ],
+        "candidate_distance_piece_px": 0.0,
+        "boundary_turn_over_25_samples_degrees": 36.77385595979281
+      }
+    },
+    "后片1-18": {
+      "before_piece_xy": [
+        788.0,
+        681.6842
+      ],
+      "after_piece_xy": [
+        789.0,
+        683.0
+      ],
+      "before_doc_xy": [
+        1233.5884674789772,
+        2355.5131974401606
+      ],
+      "after_doc_xy": [
+        1233.7467822206968,
+        2355.7215498240594
+      ],
+      "displacement_piece_px": 1.6526734825747034,
+      "displacement_doc_px": 0.2616758936585691,
+      "upstream_paths_equal_before_and_current": true,
+      "upstream_snapshots": {
+        "after_mask_paths": {
+          "count": 26,
+          "before_xy_present": true,
+          "after_xy_present": false
+        },
+        "after_snap_outlying_anchors": {
+          "count": 26,
+          "before_xy_present": true,
+          "after_xy_present": false
+        },
+        "after_pull": {
+          "count": 26,
+          "before_xy_present": true,
+          "after_xy_present": false
+        },
+        "after_prune": {
+          "count": 24,
+          "before_xy_present": true,
+          "after_xy_present": false
+        }
+      },
+      "closest_raw_sharp_corner_piece_xy": [
+        48.0,
+        48.0
+      ],
+      "from_baseline_position_to_raw_sharp_corner_piece_px": 974.2462036516423,
+      "from_final_position_to_raw_sharp_corner_piece_px": 975.8616705250801,
+      "final_coverage_of_this_raw_sharp_corner_piece_px": 1.8189894035458565e-12,
+      "before_position_is_raw_sharp_apex": false,
+      "final_position_is_raw_sharp_apex": false,
+      "archived_events": [],
+      "final_events": [
+        {
+          "stage": "A0",
+          "index": 11,
+          "input_anchor_count": 24,
+          "output_anchor_count": 24,
+          "old_piece_xy": [
+            788.0,
+            681.6842
+          ],
+          "new_piece_xy": [
+            789.0,
+            683.0
+          ],
+          "nearest_corner_candidate_piece_xy": [
+            789.0,
+            683.0
+          ],
+          "candidate_distance_piece_px": 0.0,
+          "boundary_turn_over_25_samples_degrees": 33.386918082265666
+        }
+      ],
+      "source_stage": "Stage A0",
+      "same_knot_moved": true,
+      "corner_role": "实际通过 Stage A0 凸性筛选的轮廓转角，非 _sharp_corners 锐角顶点",
+      "verified_snap": {
+        "stage": "A0",
+        "index": 11,
+        "input_anchor_count": 24,
+        "output_anchor_count": 24,
+        "old_piece_xy": [
+          788.0,
+          681.6842
+        ],
+        "new_piece_xy": [
+          789.0,
+          683.0
+        ],
+        "nearest_corner_candidate_piece_xy": [
+          789.0,
+          683.0
+        ],
+        "candidate_distance_piece_px": 0.0,
+        "boundary_turn_over_25_samples_degrees": 33.386918082265666
+      }
+    }
+  },
+  "before_source_trace": "2026-12-07-fourxl-q33-source-before.json",
+  "final_source_trace": "2026-12-07-fourxl-q33-source-current.json"
+}

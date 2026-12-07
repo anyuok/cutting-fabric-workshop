@@ -1,0 +1,96 @@
+{
+  "reviewId": "xs-site-prereg-2026-12-05-critic",
+  "role": "critic",
+  "identity": "critic-xs-prereg-2026-12-05",
+  "target": {
+    "scope": "任务 G：XS 门襟外站点判据阈值生成方法与预注册（候选）",
+    "files": [
+      "output/tests/artifacts/scripts/diagnose_xs_site_prereg.py",
+      "output/tests/artifacts/data/newtask-xs/xs-site-preregistration.json"
+    ],
+    "selfReportExcluded": "第1轮未读取提议者自评报告；第2轮按复核指令读取其修复段用于落盘核对，不采信其结论，判定仍来自脚本/JSON/A0/实测命令。"
+  },
+  "findings": [
+    {
+      "id": "XS-PREREG-001",
+      "ruleId": "correctness.cross-size-comparator",
+      "severity": "P1",
+      "file": "output/tests/artifacts/data/newtask-xs/xs-site-preregistration.json",
+      "line": 72,
+      "claim": "「跨尺码不可套用」的核心数值论证用错对照站点：拿 XS 门襟外噪声底 60.9202 比 5XL 门襟里阈值 47.9954 得 1.27×，却遗漏同站点 5XL 门襟外 max_run_px 噪声底 60.9236 / 阈值 64.9236。该例只能证明跨站点复制会失败，不能证明跨尺码不可套用；同站点对照反而几乎相等。",
+      "evidence": "xs-site-preregistration.json:68-69/72 声明 five_xl_placket_inner_reference_for_comparison_only=47.9954、ratio=1.27、结论「把 5XL 值套到 XS 会让 C2 超阈」；a0-threshold-freeze.json:105-113 同站点 site_placket_outer.max_run_px noise_floor=60.9236、threshold=64.9236；a0-threshold-freeze.json:254-262 门襟里 noise_floor=43.9954、threshold=47.9954。独立复算：60.9202/47.9954=1.2692924738620786；60.9202/60.9236=0.999944157。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"import json,pathlib; f=json.loads(pathlib.Path('output/tests/artifacts/data/newtask-a0/a0-threshold-freeze.json').read_text(encoding='utf-8')); n=json.loads(pathlib.Path('output/tests/artifacts/data/newtask-xs/xs-criteria-noise.json').read_text(encoding='utf-8')); o=n['derived_noise_floors']['placket_outer_xs']['max_run_px']['noise_floor']; print(o, f['scopes']['site_placket_outer']['max_run_px']['noise_floor'], f['scopes']['site_placket_outer']['max_run_px']['threshold'], o/f['scopes']['site_placket_inner']['max_run_px']['threshold'])\"",
+      "suggestion": "把 1.27× 明确降级为「跨站点量级反例」，补充同站点 5XL outer 与 XS outer 对比；「不得跨尺码复制」改由 A0 scope 三元组与各尺码自身 C1/C2 实测支撑，不再用错站比值作证。",
+      "status": "fixed",
+      "verifiedBy": "critic-xs-prereg-2026-12-05",
+      "round2Verification": "已修复并复核：prereg:68-74 新增 same_site_comparison（5XL outer floor=60.9236/threshold=64.9236，ratio=0.9999，明示非 XS 阈值）；:76-81 将 1.27× 标为跨站点量级反例且明确不作跨尺码证据；:84/:143/:158-160 改由 A0 scope 三元组 + 各尺码自身 C1/C2 支撑；report:114/120-126/150 同步落盘。独立复算 60.9202/60.9236=0.9999441923983481。脚本 :202-230/:278-306 分别断言两类对照，重跑 21/21 PASS、EXIT=0。"
+    },
+    {
+      "id": "XS-PREREG-002",
+      "ruleId": "test.self-check-wrong-reference",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/diagnose_xs_site_prereg.py",
+      "line": 175,
+      "claim": "自检脚本把上述错误对照固化成 PASS：只从 site_placket_inner 取 5XL 参考值并断言 ratio≈1.27，未检查 site_placket_outer 同站点冻结值，因此 17/17 全绿无法发现结论偏差。",
+      "evidence": "diagnose_xs_site_prereg.py:175-179 five=freeze['scopes']['site_placket_inner']['max_run_px']['threshold']、expect(abs(ratio-1.27)<0.005)；:236-241 同样硬编码 inner 47.9954 并打印 comparison_only。本人实跑该脚本 EXIT_CODE=0、17/17 PASS；a0-threshold-freeze.json:105-113 的 outer 冻结值未被脚本读取。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_xs_site_prereg.py（输出 PASS XS 噪声底数值…ratio=1.2693，RESULT 17/17，EXIT=0）",
+      "suggestion": "自检增加同站点 site_placket_outer.max_run_px 的 noise_floor/threshold 对照，并把跨尺码与跨站点两类结论分开断言。",
+      "status": "fixed",
+      "verifiedBy": "critic-xs-prereg-2026-12-05",
+      "round2Verification": "已修复并复核：脚本 :39-45 定义 FIVE_XL_OUTER_FLOOR/FROZEN 与 CROSS_SITE_RATIO/SAME_SITE_RATIO；:202-216 _same_site_comparison 读取 freeze.site_placket_outer.max_run_px 的 noise_floor/threshold 并断言 ratio≈0.9999；:219-230 _cross_site_counterexample 单独读 5XL inner 47.9954 且断言 1.27× 仅作跨站点反例；:278-306 校验 prereg 两类标签与结论。实跑 21/21 PASS、EXIT=0。"
+    },
+    {
+      "id": "XS-PREREG-003",
+      "ruleId": "boundary.angle-noise-floor-overclaim",
+      "severity": "P2",
+      "file": "output/tests/artifacts/data/newtask-xs/xs-site-preregistration.json",
+      "line": 155,
+      "claim": "结论边界把 angle_error_deg 的 XS 噪声底一律列入「不能断言」，与已裁决的 B4C 纯相位控制对噪声底 27.1334° 矛盾，过度收窄可断言范围。",
+      "evidence": "xs-site-preregistration.json:150-155 cannot_assert 含「不能断言 … angle_error_deg 的 XS 噪声底」；同文件 :42 已承认 XS 外/里控制对是「可复现性上界」；newtask-b4c-angle-metrology-2026-12-05.md:87-93 明确定义并判定「纯相位噪声底（XS 对）27.1334°」，裁决据此把 angle_error_deg 降级 diagnostic。",
+      "repro": "grep -n \"angle_error_deg 的 XS 噪声底\" output/tests/artifacts/data/newtask-xs/xs-site-preregistration.json && grep -n \"27.1334\" output/tests/artifacts/documents/newtask-b4c-angle-metrology-2026-12-05.md",
+      "suggestion": "改为：不能断言 A0 C1/C2 口径下 angle_error_deg 的 noise_floor；B4C 纯相位控制对已给出 27.1334° 口径噪声上界，仅用于判据可达性，不进入 threshold=noise_floor+margin 数值生成。",
+      "status": "fixed",
+      "verifiedBy": "critic-xs-prereg-2026-12-05",
+      "round2Verification": "已修复并复核：prereg:99 新增 angle_error_caliber_note，:169 cannot_assert 改为 A0 C1/C2 口径 noise_floor 不可断言，但 B4C 27.1334° 上界仅用于判据可达性、不进入 threshold=noise_floor+margin 数值生成；report:129/:160 同步；script:333-348 逐 token 校验。B4C 原文 :87-93 仍给出 27.1334°，边界不再矛盾。"
+    },
+    {
+      "id": "XS-PREREG-004",
+      "ruleId": "integrity.amendment-body-hash",
+      "severity": "P3",
+      "file": "output/tests/artifacts/scripts/diagnose_xs_site_prereg.py",
+      "line": 112,
+      "claim": "amendment 完整性断言只比对硬编码 self_sha256，未重算 body 哈希；若 body 被改而 self_sha256 未同步，脚本仍会 PASS。",
+      "evidence": "diagnose_xs_site_prereg.py:112-115 仅 expect(amend.get('self_sha256')==AMEND_SELF_SHA)；对照 diagnose_xs_criteria_noise.py:373-375 会重算 body 哈希。本人独立重算 amendment body sha256=70c84970f97f7c1a38a0ef9f9301060713510e2a2c5fbf4af9bded931fe98043，与声明一致；A0 冻结 sha256 运行前后均为 f8db2aa037dcb6cd36f1575e2b5870308207ea312e6ff0c01c699644c39e4ef7，未发现实际篡改。",
+      "repro": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"import json,hashlib,pathlib; p=pathlib.Path('output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json'); d=json.loads(p.read_text(encoding='utf-8')); print(hashlib.sha256(json.dumps({k:v for k,v in d.items() if k!='self_sha256'},ensure_ascii=False,sort_keys=True,indent=1).encode()).hexdigest()==d['self_sha256'])\"",
+      "suggestion": "沿用 canonical 核查口径重算 body 哈希，避免仅比对常量造成漏检。",
+      "status": "fixed",
+      "verifiedBy": "critic-xs-prereg-2026-12-05",
+      "round2Verification": "已修复并复核：脚本 :117-129 新增 _amendment_body()，按 canonical 口径重算 body sha256 并与 declared/recorded 双比；:131-135 检查未新增 amendment。本人独立重算 body=70c84970f97f7c1a38a0ef9f9301060713510e2a2c5fbf4af9bded931fe98043 与声明一致，A0 freeze sha=f8db2aa037dcb6cd36f1575e2b5870308207ea312e6ff0c01c699644c39e4ef7 未变。"
+    }
+  ],
+  "verification": {
+    "contextIsolation": "第1轮未读取自评结论；第2轮仅按要求核对报告修复段是否落盘，不采信其结论；判断依据仍为脚本/JSON/A0 冻结/B4C 文档与本人实跑命令。",
+    "dimension1_correctness": "第2轮复核：A0 scopes.site_placket_outer.max_run_px noise_floor=60.9236、threshold=64.9236；XS outer=60.9202；same-site ratio=0.9999441923983481。1.27× 已降级为跨站点反例；跨尺码不得复制改由 scope 三元组 + 各自 C1/C2 实测支撑；threshold=noise_floor+margin 形式仍对齐 A0 rules/a0-spec。",
+    "dimension2_pollution": "head.label=8831_k1_XS、source_psd 为 XS.psd、8831_k1_XS.json sha 与 A0 输入一致；噪声底来自 C1/C2，不是 r2；脚本仅加载 FREEZE/XS_NOISE/PREREG/AMEND/XS_A0/REPORT，未加载 r2 或 span 数据；prereg forbidden_inputs/blindness 明确列 r2_* 与 worsening_span_label。",
+    "dimension3_contract": "独立递归扫描 numeric_leaves=18，threshold/tau/margin 键数值叶子=0、禁用精确键=0；thresholds_declared='NONE（本文件不含任何新阈值/判据）'；tau.value=null、tau.status=UNDECIDED；freeze sha 运行前后不变；amendment body sha 复算一致；canonical loader 3 条 revision 与 status 未变；无 XS scope/SITES_8831 写入。",
+    "dimension4_testability": "第2轮实跑 C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_xs_site_prereg.py，EXIT_CODE=0，21/21 PASS，逐条打印；amendment body 哈希按 canonical 口径重算通过。",
+    "dimension5_boundary": "第2轮复核：prereg:99/:169 与 report:129/:160 已区分 A0 C1/C2 口径不可断言与 B4C 27.1334° 口径噪声上界（仅用于判据可达性，不入数值生成）；scope/apex 仍为候选/待裁决。",
+    "commands": [
+      "sha256sum output/tests/artifacts/data/newtask-a0/a0-threshold-freeze.json output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json output/tests/artifacts/data/newtask-a0/8831_k1_XS.json",
+      "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_xs_site_prereg.py",
+      "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c '<inline: numeric leaves / noise floor recompute / amendment body hash / side-effect snapshot>'",
+      "git status --short -- output/tests/artifacts/scripts/diagnose_xs_site_prereg.py output/tests/artifacts/data/newtask-xs/xs-site-preregistration.json output/tests/artifacts/data/newtask-a0/a0-threshold-freeze.json output/tests/artifacts/data/newtask-a0/a0-criterion-amendment-2026-12-05-b4c.json"
+    ],
+    "unverified": [
+      "未重跑 psd_tools 原始 PSD 重测（本轮脚本亦不重测）。",
+      "第2轮按要求读取报告修复段，但仅核对落盘，不采信其自评结论。"
+    ],
+    "round2": {
+      "scope": "仅复核第1轮 4 条 finding，未新增 finding",
+      "scriptExit": 0,
+      "scriptChecks": "21/21 PASS",
+      "gateExpected": "0（无未关闭 P0/P1）",
+      "openedNewFront": false
+    }
+  }
+}

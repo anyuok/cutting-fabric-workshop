@@ -1,0 +1,122 @@
+{
+ "reviewId": "2026-12-06-selfline-impl-critic",
+ "role": "critic",
+ "identity": "code-explorer 独立子代理（上下文隔离）",
+ "target": {
+  "scope": "工作区 vs HEAD（改回图层自绘线：外移开关关闭 + 守卫恢复原值 + 新判据验收）",
+  "files": {
+   "src/plugin-service/app/psd_import.py": "81af13c370eb69fb（S-01 修复后，见 responses）",
+   "src/plugin-service/app/curve_fit.py": "c2b30c997237f2f6",
+   "src/plugin-service/tests/test_psd_contour_regression.py": "c129964d386da2cb",
+   "src/plugin-service/tests/test_visible_outline.py": "b4866a52e724c670",
+   "output/tests/artifacts/scripts/verify_selfline.py": "S-05 修复后重验，哈希见 r2 复验记录"
+  },
+  "baseline": "output/tests/artifacts/scripts/_4xl_before_app/{curve_fit,psd_import}.py、_4xl_before_tests/test_psd_contour_regression.py",
+  "sha256Note": "哈希为提案方提供，r1 评审未重算；r2 复验按行号直接核对修复处"
+ },
+ "findings": [
+  {
+   "id": "S-01",
+   "ruleId": "inner=0 跳过完整性 / HEAD 输出契约",
+   "severity": "P2",
+   "file": "src/plugin-service/app/psd_import.py",
+   "line": 599,
+   "claim": "offset 阶段本身已完全跳过（inner≡0 时 >30 抛错、pad_extra、outline_ctx、两处 if inner_offset>0 分支全部不可达，pad=FIT_PAD+0 与基线 _merged_piece_alphas 默认 pad 逐点一致），但 own_stroke_layers 收集在开关关闭时仍然执行，是 HEAD 不存在的副作用：HEAD read_regions warnings 只有 3 条，工作区会对「图层自身带描边」的层追加第 4 条警告，/api/psd 的 warnings 内容相对 HEAD 发生变化",
+   "evidence": "r1：工作区 L596-600 inner_offset,_outer=visible_outline_offsets(l)（开关关闭 L94-95 直接 return 0.0,0.0）；L599-600 if _stroke_chain(l)[1]: own_stroke_layers.append(l.name) 无任何开关守卫；L661-662 据此追加警告。基线 _4xl_before_app/psd_import.py 全文检索 own_stroke/_stroke_chain 零匹配，warnings.append 仅三条。基线 _merged_piece_alphas 签名 pad=FIT_PAD 与工作区相同，pad_extra=0 路径与 HEAD 逐点一致",
+   "suggestion": "把 L599-600 改为 if VISIBLE_OUTLINE_OFFSET_ENABLED and _stroke_chain(l)[1]: 使开关关闭时输出与 HEAD 逐字节一致",
+   "status": "fixed",
+   "verifiedBy": "code-explorer 独立子代理（上下文隔离）",
+   "verifyNote": "r2 复验（2026-12-06-selfline-impl-critic-r2）：L599 现为 if VISIBLE_OUTLINE_OFFSET_ENABLED and _stroke_chain(l)[1]:——开关关闭时不再收集；own_stroke_layers 全文件唯一 append 点即 L600，warnings 仅在列表非空时触发，HEAD warnings 输出契约无偏差残留；开关打开时仍收集。"
+  },
+  {
+   "id": "S-02",
+   "ruleId": "开关可逆性 / 调用点覆盖",
+   "severity": "P3",
+   "file": "src/plugin-service/app/psd_import.py",
+   "line": 94,
+   "claim": "开关可逆性成立：全仓库 visible_outline_offsets 调用点仅 psd_import L596、test_visible_outline、verify_selfline 三处；重新打开开关后 pad_extra、outline_ctx、两处 offset 分支与推导主体全部原样保留，可回到外移 4.1667 行为",
+   "evidence": "search 'visible_outline_offsets|VISIBLE_OUTLINE_OFFSET_ENABLED' 全 src 仅上述三文件 13 处；curve_fit 内 offset_paths_to_visible_outline 仅 def 无内部调用；开关开启时 L599 与 visible_outline_offsets 内部各调一次 _stroke_chain，属轻微重复计算，无行为影响",
+   "suggestion": "无需修改；可在注释中标注 _stroke_chain 双调用以便日后清理",
+   "status": "advisory"
+  },
+  {
+   "id": "S-03",
+   "ruleId": "守卫恢复完整性 / 无隐藏放宽",
+   "severity": "P3",
+   "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+   "line": 268,
+   "claim": "守卫恢复经逐 hunk 对照基线确认为完整恢复、无悄悄保留的放宽项：与 _4xl_before_tests 基线唯一差异是新增 F-08 中位数守卫块（inner=0 形式 median≤1.5，共 +7 行）；anchors<500、near≤20（gaps<2.0 原始 px 口径无 *scale）、V tip≤3、close_pairs≤16、前片白 Alpha 边界口径均与基线逐字一致",
+   "evidence": "工作区 assertLess(anchors,500)/gaps<2.0/near≤20/near_tip≤3/close_pairs≤16 与基线逐字相同；F-08 median≤1.5 是基线不存在的全新断言，属任务书第三节明示保留的加强项，inner=0 时锚点贴白 Alpha 边缘 median 0~1px，1.5 阈值合理偏紧",
+   "suggestion": "无需修改",
+   "status": "advisory"
+  },
+  {
+   "id": "S-03b",
+   "ruleId": "测试隔离 / 开关 hack 泄漏",
+   "severity": "P3",
+   "file": "src/plugin-service/tests/test_visible_outline.py",
+   "line": 76,
+   "claim": "StrokeStackTests.setUp 的模块级开关 hack 不会泄漏：setUp 保存旧值并在 addCleanup 中 setattr 还原，异常路径也执行；其余测试类直接测 curve_fit 函数不经过该开关",
+   "evidence": "L76-78: self._saved_switch = psi.VISIBLE_OUTLINE_OFFSET_ENABLED; psi.VISIBLE_OUTLINE_OFFSET_ENABLED = True; self.addCleanup(setattr, psi, 'VISIBLE_OUTLINE_OFFSET_ENABLED', self._saved_switch)",
+   "suggestion": "无需修改",
+   "status": "advisory"
+  },
+  {
+   "id": "S-04",
+   "ruleId": "死代码风险 / 保留逻辑可达性",
+   "severity": "P3",
+   "file": "src/plugin-service/app/curve_fit.py",
+   "line": 1249,
+   "claim": "offset 函数群（visible_outline_reference/_Emitter/_emit_corner_join/_flood_chord_voids/offset_paths_to_visible_outline 等）在主链中运行时不可达：psd_import 两个调用点均在 if inner_offset>0 内，而开关关闭时 inner 恒为 0；curve_fit 内部无任何对它们的调用。任务书明示保留，且 test_visible_outline 仍以 20 个用例直接单测它们（StrokeStack/ZeroOffset/CornerArc/Pad/BridgeZone/Guard/ReferenceShape），是保留逻辑的活体覆盖，非死代码",
+   "evidence": "curve_fit 内检索 'offset_paths_to_visible_outline\\(' 仅命中 def 行；psd_import 两处守卫 + 开关恒返回 0 构成双重隔离；test_visible_outline.py 直接 from app.curve_fit import offset_paths_to_visible_outline, visible_outline_reference",
+   "suggestion": "无需修改；建议在函数 docstring 标注「当前不在主链（见 VISIBLE_OUTLINE_OFFSET_ENABLED）」防止误以为在用",
+   "status": "advisory"
+  },
+  {
+   "id": "S-05",
+   "ruleId": "验收判据口径 / 豁免范围越界",
+   "severity": "P2",
+   "file": "output/tests/artifacts/scripts/verify_selfline.py",
+   "line": 136,
+   "claim": "r1：zone=dilate(fitm^win_sel, 2) 把 prepare_pattern_alpha 的去缺口/开 ink-cap 改动也一并豁免——xor=(fitm>0)^win_sel 同时包含 (a) F-02 桥接填充与 (b) prepare 刻意挖掉的工艺缺口区域，后者并非任务书允许的「桥接位除外」，等于自行新增一类豁免；次要口径偏差：DARK_LUMA=110 比描边推导用的 128 更严（暗线参考集缩小）、line_mask &= ~zone 给暗线判据加了任务书未规定的桥接豁免",
+   "evidence": "r1：L133-137 prepared/_bridge_small_edge_notches/xor=(fitm>0)^win_sel/zone=dilate(...)。row2 1/10 达标的结论方向不受影响（超标项均为 zone 外样本），但个别达标片的数字可能因该豁免偏乐观",
+   "suggestion": "把桥接 zone 限定为真正的填充分量（xor_bridge=(fitm>0)&(~win_sel)）；移除暗线判据的 ~zone 豁免；DARK_LUMA 注明出处",
+   "status": "fixed",
+   "verifiedBy": "code-explorer 独立子代理（上下文隔离）",
+   "verifyNote": "r2 复验（2026-12-06-selfline-impl-critic-r2）：(a) xor=(fitm>0)&(~win_sel) 构造正确——挖除区像素 raw 不透明故在 win_sel 内被排除，豁免仅剩 F-02 桥接填充；(b) 暗线判据已无 & ~zone 豁免；(c) DARK_LUMA=110 出处注释如实。次要备注：xor 用 ~win_sel（保留岛）而非 ~win（raw 全体不透明），「raw 不透明但属被丢弃小岛且 fitm>0」的极小像素集会被豁免，属边界收窄差异，与 r1 建议构造逐字一致。"
+  },
+  {
+   "id": "S-06",
+   "ruleId": "--offset-on 对照模式状态泄漏",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/verify_selfline.py",
+   "line": 370,
+   "claim": "--offset-on 通过 verify() 开头显式设 psi.VISIBLE_OUTLINE_OFFSET_ENABLED=bool(offset_on)，CLI 每次运行独立进程、正常模式显式置 False，不存在进程内泄漏到正常模式；entry['offset_enabled'] 落盘可审计",
+   "evidence": "verify() 入口赋值并打印 NOTE；5XL JSON 每片 offset_enabled:false 与正常模式一致；offseton-*.json 为独立对照产物",
+   "suggestion": "无需修改；若日后被当库函数调用，建议用 try/finally 还原开关",
+   "status": "advisory"
+  },
+  {
+   "id": "S-07",
+   "ruleId": "表格数字与 JSON 一致性 / 未通过项归因",
+   "severity": "P3",
+   "file": "output/tests/artifacts/scripts/gen_selfline_table.py",
+   "line": 49,
+   "claim": "判据表由 gen_selfline_table.py 从落盘 JSON 直接生成（非手写），抽查数字全部对得上（右袖-5XL p2v.max=4.1231/表格 4.12、v2p.max=19.7990/表格 19.80、dark_line.max=18.3848/表格 18.38）。「判据与既有冻结语义冲突/HEAD 原生行为」的归因成立：4XL 零偏移 28/28 max=0.0 证明路径与 HEAD 逐点一致，一切 vs raw white alpha 的偏差均为 HEAD 原生（mask_paths minimum_outer=max(64,largest*0.0005) 与 prepare_pattern_alpha 在基线处逐字相同）；row6 进入深度 2.83-5.10px 与 F-02 B=6.0 冻结下直弦跨 6px 缺的固有矢高吻合，≤1.5 判据在保持跨过的前提下几何不可满足",
+   "evidence": "gen_selfline_table.py 逐行从 2026-12-06-verify-selfline-{5XL,XS}.json 与 fourxl7-zero-offset.json 计算；右袖-5XL v2p top_xy 簇 (4401-4409,2492-2500) 与 dark_line top_xy (4402-4404,2493-2495) 同位点，即白 Alpha 深缺口处 ~18px 碎片特征未被描（管线按 prepared/minimum_outer 语义有意忽略），非本轮改动引入",
+   "suggestion": "无需修改；row2/row3/row6 大偏差项保持「未通过+交用户裁决」的处置符合任务书『不许放宽判据、不许新增豁免』的硬规则",
+   "status": "advisory"
+  }
+ ],
+ "responses": [
+  {
+   "id": "S-01",
+   "response": "已按建议修复：psd_import.py L599 加 VISIBLE_OUTLINE_OFFSET_ENABLED 守卫。test_psd_contour_regression 20 OK、test_auto_psd 10 OK 重跑通过。由原攻击者 r2 复验 fixed。"
+  },
+  {
+   "id": "S-05",
+   "response": "已按建议修复：zone 限定 F-02 桥接填充、暗线判据移除 ~zone 豁免、DARK_LUMA 注明出处。verify_selfline 重跑 5XL/XS 落盘，gen_selfline_table.py 重新生成，总结论仍「未通过」，row3 超标片数因豁免收紧而增加（方向更严格，未放宽判据）。由原攻击者 r2 复验 fixed。注：r2 返回的 verifiedBy 字段有笔误（「上下气隔离」），落盘按其 identity 原文「code-explorer 独立子代理（上下文隔离）」校正。"
+  }
+ ],
+ "conclusion": "r1：P0=0、P1=0、P2=2（S-01、S-05）、P3=6（含 S-03b）。r2：S-01/S-05 由原攻击者复验 fixed。未关闭 P0=0、P1=0。验收判据行「未通过」项（row2 外轮廓双向、row3 暗线 max、row6 桥接缺口进入深度）均为 HEAD 原生行为或与冻结语义（F-02 B=6.0）的判据冲突，提议者判定「本轮不能修、交用户裁决」，Critic 复核该归因成立（S-07）。"
+}

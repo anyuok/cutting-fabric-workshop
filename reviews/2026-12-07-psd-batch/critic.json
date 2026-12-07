@@ -1,0 +1,80 @@
+{
+  "reviewId": "2026-12-07-psd-batch",
+  "role": "critic",
+  "identity": "independent-critic-psd-batch",
+  "target": {
+    "scope": "PSD 批量裁片方案与离线交互原型。服务端接入与生产容量另行验收。"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "upload-expiry-terminal-state",
+      "severity": "P1",
+      "file": "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "line": 10,
+      "claim": "上传中断文件在会话过期时缺少终态规则，批次无法确定何时收尾。",
+      "evidence": "首轮方案第 10–11 行定义上传中断及已结束口径，第 30、33–34 行规定过期清理、释放预留和终态停轮询，未规定过期文件的状态转换。",
+      "repro": "提交两个 PSD，第一个完整处理，第二个上传一半时关页，等会话过期后打开进度。",
+      "suggestion": "定义可恢复窗口、到期状态和新建批次入口。过期时将未完成上传的文件设为最终失败，同步更新批次终态并归还预留。",
+      "status": "fixed",
+      "verifiedBy": "independent-critic-psd-batch",
+      "response": "方案第 10、30、46 行定义可恢复窗口和最终失败，采用条件更新处理过期与提交竞态，释放上传和队列预留并结算批次。已排队、运行和完成文件独立推进。第 58 行明确持久化、续传和到期由正式实现验收。"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "live-worker-capacity-fence",
+      "severity": "P1",
+      "file": "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "line": 31,
+      "claim": "租约过期重领与仍在执行的进程之间没有明确联动，实际执行数可能超过设计容量。",
+      "evidence": "首轮方案第 31 行允许租约过期后重领，围栏约束旧尝试的结果发布。第 33、39 行以全局并发 1 及单任务保守峰值估算资源，未要求重领检查仍占用资源的旧尝试。",
+      "repro": "保留旧 PSD 处理进程运行，断开其心跳直到过期，由另一 Worker 领取任务，观察两次尝试是否可同时解析。",
+      "suggestion": "按仍占用资源的尝试计量执行许可，确认退出并核销资源后再释放许可，或按剩余容量发放独立许可。将心跳断开且旧进程仍执行列入容量验收。",
+      "status": "fixed",
+      "verifiedBy": "independent-critic-psd-batch",
+      "response": "方案第 31、45 行将租约过期定义为回收信号，活跃旧尝试占用全局、租户和宿主机许可。旧进程退出、隔离环境回收或尚有独立物理许可时方可重领，状态不明则暂停并报警。心跳中断且进程存活已列入验收。"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "existing-workbench-runtime",
+      "severity": "P1",
+      "file": "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "line": 7,
+      "claim": "方案把现有工作台的接入写成沿用平台路由，仓库实际工作台与候选的平台运行形态不同。",
+      "evidence": "src/plugin-web/README.md:3–10 明确现有页面由 server.py 在 /app 提供且不属于 manifest 的 web 服务，src/plugin-service/README.md:7–11 明确现有后端亦未接平台。任务板第 33、37 行记载平台页面、接口与契约仍暂停。",
+      "repro": "对照原型沿用的 src/plugin-web/app 页面与 manifest.yaml:9–11、35–37 的平台入口。",
+      "suggestion": "明确现有本地工作台是原型参照，标注本轮方案面向的运行形态及依赖。平台任务、存储、插件数据与权限列入审批前置。",
+      "status": "fixed",
+      "verifiedBy": "independent-critic-psd-batch",
+      "response": "方案第 7 行明确本地旧工坊只是本轮原型的参照，服务端方案选取平台托管作为候选。第 53–54 行把平台能力与审批列为前置。该区分与两侧 README、manifest 路由及任务板第 89 行 P-14 阻塞状态一致。"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "prototype-worker-queue",
+      "severity": "P2",
+      "file": "docs/02-设计/prototypes/psd-batch/prototype.js",
+      "line": 65,
+      "claim": "原型在单批和多批之间都可能同时显示多个正在裁片的文件，与方案并发 1 的起步行为不一致。",
+      "evidence": "首轮代码第 60–70 行用各批独立时间生成任务，演示回拨使多项按 1800ms 投放但各自执行 6400ms。第 222 行重试也只读取当前批。Node VM 以 400ms 间隔创建两个演示批，时钟走到首批提交后 2600ms 时，每批各有 4 个 processing。",
+      "repro": "按同一时钟短间隔载入并提交两次演示，在第一个批次开始后 2600ms 比较两个批次的逐文件状态。",
+      "suggestion": "将演示历史结果作为起始快照，未终态文件的处理与重试共用全局模拟队尾。",
+      "status": "fixed",
+      "verifiedBy": "independent-critic-psd-batch",
+      "response": "原型第 58–80、233–238 行将新任务与重试排入共享队尾。重跑 Node VM，首轮复现时间点两个批次的处理数分别为 0、1。双批与重试全程的最大上传数和处理数均为 1，重试排在第二批末尾且成功。node --check 通过。"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "open-questions-task-board",
+      "severity": "P2",
+      "file": "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "line": 54,
+      "claim": "三个开放问题已有编号，首轮评审快照中的任务板尚未同步记录。",
+      "evidence": "首轮方案第 54–56 行列出 Q34–Q36。对任务板执行 rg 查询 Q34、Q35、Q36 无匹配。AGENTS.md 要求就地 TODO 与任务板待确认区同步。",
+      "suggestion": "将三个问题同步进任务板，引用设计与验证证据，标明各自阻塞的范围。",
+      "status": "fixed",
+      "verifiedBy": "independent-critic-psd-batch",
+      "response": "任务板第 135–137 行登记 Q34、Q35、Q36 和对应的 P-14 阻塞范围。任务板第 88–89 行将原型验证与平台接入分开记录。"
+    }
+  ],
+  "round": 2
+}

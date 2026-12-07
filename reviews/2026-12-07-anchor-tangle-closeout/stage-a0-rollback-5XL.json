@@ -1,0 +1,1573 @@
+{
+  "size": "5XL",
+  "alpha_piece_count": 10,
+  "unchanged_pieces": 10,
+  "stage_a0_unchanged_pieces": 10,
+  "stage_a0_snap_events_before": 4,
+  "stage_a0_snap_events_after": 4,
+  "mouth_insertions": {
+    "before": [
+      {
+        "piece": "门襟外-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 37,
+        "before_piece": null,
+        "after_piece": [
+          47.0,
+          0.0
+        ],
+        "after_original_psd": [
+          5538.0,
+          5594.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 37,
+        "loop_nodes_after_event": 38
+      },
+      {
+        "piece": "门襟外-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 16,
+        "before_piece": null,
+        "after_piece": [
+          722.0,
+          0.0
+        ],
+        "after_original_psd": [
+          6213.0,
+          5594.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 39,
+        "loop_nodes_after_event": 40
+      },
+      {
+        "piece": "门襟里-5XL 拷贝",
+        "stage": "A",
+        "loop": 0,
+        "index": 30,
+        "before_piece": null,
+        "after_piece": [
+          722.0,
+          1280.0
+        ],
+        "after_original_psd": [
+          5974.0,
+          5747.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 39,
+        "loop_nodes_after_event": 40
+      },
+      {
+        "piece": "门襟里-5XL 拷贝",
+        "stage": "A",
+        "loop": 0,
+        "index": 8,
+        "before_piece": null,
+        "after_piece": [
+          47.0,
+          1280.0
+        ],
+        "after_original_psd": [
+          5299.0,
+          5747.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 42,
+        "loop_nodes_after_event": 43
+      },
+      {
+        "piece": "左袖-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 31,
+        "before_piece": null,
+        "after_piece": [
+          2196.0,
+          490.0
+        ],
+        "after_original_psd": [
+          5388.0,
+          4609.0
+        ],
+        "distance_to_gap_fill_piece_px": 6.0,
+        "loop_nodes_before_event": 44,
+        "loop_nodes_after_event": 45
+      },
+      {
+        "piece": "左袖-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 32,
+        "before_piece": null,
+        "after_piece": [
+          2196.0,
+          485.0
+        ],
+        "after_original_psd": [
+          5388.0,
+          4604.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 45,
+        "loop_nodes_after_event": 46
+      },
+      {
+        "piece": "后片-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 63,
+        "before_piece": null,
+        "after_piece": [
+          1172.0,
+          0.0
+        ],
+        "after_original_psd": [
+          1210.0,
+          29.0
+        ],
+        "distance_to_gap_fill_piece_px": 2.0,
+        "loop_nodes_before_event": 67,
+        "loop_nodes_after_event": 68
+      }
+    ],
+    "after": [
+      {
+        "piece": "门襟外-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 37,
+        "before_piece": null,
+        "after_piece": [
+          47.0,
+          0.0
+        ],
+        "after_original_psd": [
+          5538.0,
+          5594.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 37,
+        "loop_nodes_after_event": 38
+      },
+      {
+        "piece": "门襟外-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 16,
+        "before_piece": null,
+        "after_piece": [
+          722.0,
+          0.0
+        ],
+        "after_original_psd": [
+          6213.0,
+          5594.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 39,
+        "loop_nodes_after_event": 40
+      },
+      {
+        "piece": "门襟里-5XL 拷贝",
+        "stage": "A",
+        "loop": 0,
+        "index": 30,
+        "before_piece": null,
+        "after_piece": [
+          722.0,
+          1280.0
+        ],
+        "after_original_psd": [
+          5974.0,
+          5747.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 39,
+        "loop_nodes_after_event": 40
+      },
+      {
+        "piece": "门襟里-5XL 拷贝",
+        "stage": "A",
+        "loop": 0,
+        "index": 8,
+        "before_piece": null,
+        "after_piece": [
+          47.0,
+          1280.0
+        ],
+        "after_original_psd": [
+          5299.0,
+          5747.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 42,
+        "loop_nodes_after_event": 43
+      },
+      {
+        "piece": "左袖-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 31,
+        "before_piece": null,
+        "after_piece": [
+          2196.0,
+          490.0
+        ],
+        "after_original_psd": [
+          5388.0,
+          4609.0
+        ],
+        "distance_to_gap_fill_piece_px": 6.0,
+        "loop_nodes_before_event": 44,
+        "loop_nodes_after_event": 45
+      },
+      {
+        "piece": "左袖-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 32,
+        "before_piece": null,
+        "after_piece": [
+          2196.0,
+          485.0
+        ],
+        "after_original_psd": [
+          5388.0,
+          4604.0
+        ],
+        "distance_to_gap_fill_piece_px": 1.0,
+        "loop_nodes_before_event": 45,
+        "loop_nodes_after_event": 46
+      },
+      {
+        "piece": "后片-5XL",
+        "stage": "A",
+        "loop": 0,
+        "index": 63,
+        "before_piece": null,
+        "after_piece": [
+          1172.0,
+          0.0
+        ],
+        "after_original_psd": [
+          1210.0,
+          29.0
+        ],
+        "distance_to_gap_fill_piece_px": 2.0,
+        "loop_nodes_before_event": 67,
+        "loop_nodes_after_event": 68
+      }
+    ]
+  },
+  "blocked_candidate_count": 0,
+  "before_curve_fit_sha256": "8b84eb12f812efbcfb42e82fdcf3ecca4a5baa50154ccc65a707b41bb1c02144",
+  "final_curve_fit_sha256": "47621ea3cc32bc9bf03ea450e03af62ff4efff59ed434a7986793ed85825a01b",
+  "early_exit": {
+    "must_reach_stage_c_only": true,
+    "stage_c_only_calls": 1,
+    "ring_points": 8,
+    "sharp_corners": 0,
+    "input_paths": [
+      [
+        [
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0
+        ],
+        [
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0
+        ],
+        [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0
+        ],
+        [
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0
+        ]
+      ]
+    ],
+    "output_paths": [
+      [
+        [
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0
+        ],
+        [
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0
+        ],
+        [
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0,
+          7.0
+        ],
+        [
+          7.0,
+          5.0,
+          7.0,
+          5.0,
+          7.0,
+          5.0
+        ]
+      ]
+    ]
+  },
+  "pieces": [
+    {
+      "piece": "贴布-5XL",
+      "origin_original_psd": [
+        6022,
+        4809
+      ],
+      "before_count": 4,
+      "after_count": 4,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "31cd0d5f80f8d5e533083d068f93e15d0b3e322813c6b770bd1d78712d3fc400",
+      "after_sha256": "31cd0d5f80f8d5e533083d068f93e15d0b3e322813c6b770bd1d78712d3fc400",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "门襟垫-5XL",
+      "origin_original_psd": [
+        5033,
+        5808
+      ],
+      "before_count": 17,
+      "after_count": 17,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "4c135424b668b0861970eba00dba5be0e3c511cc3a45cf5215079ee938c162d8",
+      "after_sha256": "4c135424b668b0861970eba00dba5be0e3c511cc3a45cf5215079ee938c162d8",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "门襟外-5XL",
+      "origin_original_psd": [
+        5491,
+        5594
+      ],
+      "before_count": 41,
+      "after_count": 41,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "62e83b5e2c5ae689a89ad74d35726d82d8ba8cfe0dbba6dc35b237e2390eab6f",
+      "after_sha256": "62e83b5e2c5ae689a89ad74d35726d82d8ba8cfe0dbba6dc35b237e2390eab6f",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 1,
+          "before_piece": [
+            0.0,
+            32.0
+          ],
+          "after_piece": [
+            0.0,
+            34.0
+          ],
+          "after_original_psd": [
+            5491.0,
+            5628.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 37
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 37,
+          "before_piece": null,
+          "after_piece": [
+            47.0,
+            0.0
+          ],
+          "after_original_psd": [
+            5538.0,
+            5594.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 38
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 32,
+          "before_piece": null,
+          "after_piece": [
+            251.0,
+            191.0
+          ],
+          "after_original_psd": [
+            5742.0,
+            5785.0
+          ],
+          "distance_to_gap_fill_piece_px": 185.60711669921875,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 16,
+          "before_piece": null,
+          "after_piece": [
+            722.0,
+            0.0
+          ],
+          "after_original_psd": [
+            6213.0,
+            5594.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 39,
+          "loop_nodes_after_event": 40
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 1,
+          "before_piece": null,
+          "after_piece": [
+            1.0,
+            31.0
+          ],
+          "after_original_psd": [
+            5492.0,
+            5625.0
+          ],
+          "distance_to_gap_fill_piece_px": 34.4093017578125,
+          "loop_nodes_before_event": 40,
+          "loop_nodes_after_event": 41
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 1,
+          "before_piece": [
+            0.0,
+            32.0
+          ],
+          "after_piece": [
+            0.0,
+            34.0
+          ],
+          "after_original_psd": [
+            5491.0,
+            5628.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 37
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 37,
+          "before_piece": null,
+          "after_piece": [
+            47.0,
+            0.0
+          ],
+          "after_original_psd": [
+            5538.0,
+            5594.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 38
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 32,
+          "before_piece": null,
+          "after_piece": [
+            251.0,
+            191.0
+          ],
+          "after_original_psd": [
+            5742.0,
+            5785.0
+          ],
+          "distance_to_gap_fill_piece_px": 185.60711669921875,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 16,
+          "before_piece": null,
+          "after_piece": [
+            722.0,
+            0.0
+          ],
+          "after_original_psd": [
+            6213.0,
+            5594.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 39,
+          "loop_nodes_after_event": 40
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 1,
+          "before_piece": null,
+          "after_piece": [
+            1.0,
+            31.0
+          ],
+          "after_original_psd": [
+            5492.0,
+            5625.0
+          ],
+          "distance_to_gap_fill_piece_px": 34.4093017578125,
+          "loop_nodes_before_event": 40,
+          "loop_nodes_after_event": 41
+        }
+      ],
+      "stage_a0_before": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 1,
+          "before_piece": [
+            0.0,
+            32.0
+          ],
+          "after_piece": [
+            0.0,
+            34.0
+          ],
+          "after_original_psd": [
+            5491.0,
+            5628.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 37
+        }
+      ],
+      "stage_a0_after": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 1,
+          "before_piece": [
+            0.0,
+            32.0
+          ],
+          "after_piece": [
+            0.0,
+            34.0
+          ],
+          "after_original_psd": [
+            5491.0,
+            5628.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 37,
+          "loop_nodes_after_event": 37
+        }
+      ]
+    },
+    {
+      "piece": "门襟里-5XL 拷贝",
+      "origin_original_psd": [
+        5252,
+        4467
+      ],
+      "before_count": 43,
+      "after_count": 43,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "387c0486ed3b2a320157cf1890067da8620c3e47d9a492948d89ffd189c56b2a",
+      "after_sha256": "387c0486ed3b2a320157cf1890067da8620c3e47d9a492948d89ffd189c56b2a",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 31,
+          "before_piece": [
+            769.0,
+            1248.0
+          ],
+          "after_piece": [
+            769.0,
+            1246.0
+          ],
+          "after_original_psd": [
+            6021.0,
+            5713.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 38
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 31,
+          "before_piece": null,
+          "after_piece": [
+            768.0,
+            1249.0
+          ],
+          "after_original_psd": [
+            6020.0,
+            5716.0
+          ],
+          "distance_to_gap_fill_piece_px": 34.4093017578125,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 30,
+          "before_piece": null,
+          "after_piece": [
+            722.0,
+            1280.0
+          ],
+          "after_original_psd": [
+            5974.0,
+            5747.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 39,
+          "loop_nodes_after_event": 40
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 24,
+          "before_piece": null,
+          "after_piece": [
+            517.0,
+            1088.0
+          ],
+          "after_original_psd": [
+            5769.0,
+            5555.0
+          ],
+          "distance_to_gap_fill_piece_px": 185.92471313476562,
+          "loop_nodes_before_event": 40,
+          "loop_nodes_after_event": 41
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 15,
+          "before_piece": null,
+          "after_piece": [
+            253.0,
+            1086.0
+          ],
+          "after_original_psd": [
+            5505.0,
+            5553.0
+          ],
+          "distance_to_gap_fill_piece_px": 185.60711669921875,
+          "loop_nodes_before_event": 41,
+          "loop_nodes_after_event": 42
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 8,
+          "before_piece": null,
+          "after_piece": [
+            47.0,
+            1280.0
+          ],
+          "after_original_psd": [
+            5299.0,
+            5747.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 42,
+          "loop_nodes_after_event": 43
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 31,
+          "before_piece": [
+            769.0,
+            1248.0
+          ],
+          "after_piece": [
+            769.0,
+            1246.0
+          ],
+          "after_original_psd": [
+            6021.0,
+            5713.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 38
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 31,
+          "before_piece": null,
+          "after_piece": [
+            768.0,
+            1249.0
+          ],
+          "after_original_psd": [
+            6020.0,
+            5716.0
+          ],
+          "distance_to_gap_fill_piece_px": 34.4093017578125,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 30,
+          "before_piece": null,
+          "after_piece": [
+            722.0,
+            1280.0
+          ],
+          "after_original_psd": [
+            5974.0,
+            5747.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 39,
+          "loop_nodes_after_event": 40
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 24,
+          "before_piece": null,
+          "after_piece": [
+            517.0,
+            1088.0
+          ],
+          "after_original_psd": [
+            5769.0,
+            5555.0
+          ],
+          "distance_to_gap_fill_piece_px": 185.92471313476562,
+          "loop_nodes_before_event": 40,
+          "loop_nodes_after_event": 41
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 15,
+          "before_piece": null,
+          "after_piece": [
+            253.0,
+            1086.0
+          ],
+          "after_original_psd": [
+            5505.0,
+            5553.0
+          ],
+          "distance_to_gap_fill_piece_px": 185.60711669921875,
+          "loop_nodes_before_event": 41,
+          "loop_nodes_after_event": 42
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 8,
+          "before_piece": null,
+          "after_piece": [
+            47.0,
+            1280.0
+          ],
+          "after_original_psd": [
+            5299.0,
+            5747.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 42,
+          "loop_nodes_after_event": 43
+        }
+      ],
+      "stage_a0_before": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 31,
+          "before_piece": [
+            769.0,
+            1248.0
+          ],
+          "after_piece": [
+            769.0,
+            1246.0
+          ],
+          "after_original_psd": [
+            6021.0,
+            5713.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 38
+        }
+      ],
+      "stage_a0_after": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 31,
+          "before_piece": [
+            769.0,
+            1248.0
+          ],
+          "after_piece": [
+            769.0,
+            1246.0
+          ],
+          "after_original_psd": [
+            6021.0,
+            5713.0
+          ],
+          "distance_to_gap_fill_piece_px": 37.013511657714844,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 38
+        }
+      ]
+    },
+    {
+      "piece": "右帽-5XL",
+      "origin_original_psd": [
+        4904,
+        2760
+      ],
+      "before_count": 39,
+      "after_count": 39,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "5e41da0b72af27b665ec472cbd612c96c0a16ee731ca9c54a448b498cb61e618",
+      "after_sha256": "5e41da0b72af27b665ec472cbd612c96c0a16ee731ca9c54a448b498cb61e618",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 29,
+          "before_piece": null,
+          "after_piece": [
+            1124.0,
+            12.0
+          ],
+          "after_original_psd": [
+            6028.0,
+            2772.0
+          ],
+          "distance_to_gap_fill_piece_px": 1650.5423583984375,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 29,
+          "before_piece": null,
+          "after_piece": [
+            1124.0,
+            12.0
+          ],
+          "after_original_psd": [
+            6028.0,
+            2772.0
+          ],
+          "distance_to_gap_fill_piece_px": 1650.5423583984375,
+          "loop_nodes_before_event": 38,
+          "loop_nodes_after_event": 39
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "左帽-5XL",
+      "origin_original_psd": [
+        3351,
+        2467
+      ],
+      "before_count": 40,
+      "after_count": 40,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "1b54871dfc39e9d151554d3dd3d196698c21051259466f1f040d25461f7b5df6",
+      "after_sha256": "1b54871dfc39e9d151554d3dd3d196698c21051259466f1f040d25461f7b5df6",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "右袖-5XL",
+      "origin_original_psd": [
+        3979,
+        30
+      ],
+      "before_count": 45,
+      "after_count": 45,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "b16ceaed4442b32f3b5604d7ebc0b117046e7a1ee59ef1f2f9cb82fc60695242",
+      "after_sha256": "b16ceaed4442b32f3b5604d7ebc0b117046e7a1ee59ef1f2f9cb82fc60695242",
+      "unequal_paths": null,
+      "before_events": [],
+      "after_events": [],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "左袖-5XL",
+      "origin_original_psd": [
+        3192,
+        4119
+      ],
+      "before_count": 46,
+      "after_count": 46,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "c76a6ee92be5b59684e539f068f8dade16d19d12ab4fb76102bd78d2b41e50ee",
+      "after_sha256": "c76a6ee92be5b59684e539f068f8dade16d19d12ab4fb76102bd78d2b41e50ee",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 31,
+          "before_piece": null,
+          "after_piece": [
+            2196.0,
+            490.0
+          ],
+          "after_original_psd": [
+            5388.0,
+            4609.0
+          ],
+          "distance_to_gap_fill_piece_px": 6.0,
+          "loop_nodes_before_event": 44,
+          "loop_nodes_after_event": 45
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 32,
+          "before_piece": null,
+          "after_piece": [
+            2196.0,
+            485.0
+          ],
+          "after_original_psd": [
+            5388.0,
+            4604.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 45,
+          "loop_nodes_after_event": 46
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 31,
+          "before_piece": null,
+          "after_piece": [
+            2196.0,
+            490.0
+          ],
+          "after_original_psd": [
+            5388.0,
+            4609.0
+          ],
+          "distance_to_gap_fill_piece_px": 6.0,
+          "loop_nodes_before_event": 44,
+          "loop_nodes_after_event": 45
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 32,
+          "before_piece": null,
+          "after_piece": [
+            2196.0,
+            485.0
+          ],
+          "after_original_psd": [
+            5388.0,
+            4604.0
+          ],
+          "distance_to_gap_fill_piece_px": 1.0,
+          "loop_nodes_before_event": 45,
+          "loop_nodes_after_event": 46
+        }
+      ],
+      "stage_a0_before": [],
+      "stage_a0_after": []
+    },
+    {
+      "piece": "后片-5XL",
+      "origin_original_psd": [
+        38,
+        29
+      ],
+      "before_count": 71,
+      "after_count": 71,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "089d1c0165b5a05088147f3d191f3917bbdf235d0498f7f8186eda891b6bd27a",
+      "after_sha256": "089d1c0165b5a05088147f3d191f3917bbdf235d0498f7f8186eda891b6bd27a",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 16,
+          "before_piece": [
+            47.47368,
+            1554.3158
+          ],
+          "after_piece": [
+            48.0,
+            1552.0
+          ],
+          "after_original_psd": [
+            86.0,
+            1581.0
+          ],
+          "distance_to_gap_fill_piece_px": 453.0474548339844,
+          "loop_nodes_before_event": 67,
+          "loop_nodes_after_event": 67
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 63,
+          "before_piece": null,
+          "after_piece": [
+            1172.0,
+            0.0
+          ],
+          "after_original_psd": [
+            1210.0,
+            29.0
+          ],
+          "distance_to_gap_fill_piece_px": 2.0,
+          "loop_nodes_before_event": 67,
+          "loop_nodes_after_event": 68
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 44,
+          "before_piece": null,
+          "after_piece": [
+            2710.0,
+            163.0
+          ],
+          "after_original_psd": [
+            2748.0,
+            192.0
+          ],
+          "distance_to_gap_fill_piece_px": 613.0660400390625,
+          "loop_nodes_before_event": 68,
+          "loop_nodes_after_event": 69
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 22,
+          "before_piece": null,
+          "after_piece": [
+            3249.0,
+            1556.0
+          ],
+          "after_original_psd": [
+            3287.0,
+            1585.0
+          ],
+          "distance_to_gap_fill_piece_px": 458.3317565917969,
+          "loop_nodes_before_event": 69,
+          "loop_nodes_after_event": 70
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 17,
+          "before_piece": null,
+          "after_piece": [
+            44.0,
+            1556.0
+          ],
+          "after_original_psd": [
+            82.0,
+            1585.0
+          ],
+          "distance_to_gap_fill_piece_px": 458.3317565917969,
+          "loop_nodes_before_event": 70,
+          "loop_nodes_after_event": 71
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 16,
+          "before_piece": [
+            47.47368,
+            1554.3158
+          ],
+          "after_piece": [
+            48.0,
+            1552.0
+          ],
+          "after_original_psd": [
+            86.0,
+            1581.0
+          ],
+          "distance_to_gap_fill_piece_px": 453.0474548339844,
+          "loop_nodes_before_event": 67,
+          "loop_nodes_after_event": 67
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 63,
+          "before_piece": null,
+          "after_piece": [
+            1172.0,
+            0.0
+          ],
+          "after_original_psd": [
+            1210.0,
+            29.0
+          ],
+          "distance_to_gap_fill_piece_px": 2.0,
+          "loop_nodes_before_event": 67,
+          "loop_nodes_after_event": 68
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 44,
+          "before_piece": null,
+          "after_piece": [
+            2710.0,
+            163.0
+          ],
+          "after_original_psd": [
+            2748.0,
+            192.0
+          ],
+          "distance_to_gap_fill_piece_px": 613.0660400390625,
+          "loop_nodes_before_event": 68,
+          "loop_nodes_after_event": 69
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 22,
+          "before_piece": null,
+          "after_piece": [
+            3249.0,
+            1556.0
+          ],
+          "after_original_psd": [
+            3287.0,
+            1585.0
+          ],
+          "distance_to_gap_fill_piece_px": 458.3317565917969,
+          "loop_nodes_before_event": 69,
+          "loop_nodes_after_event": 70
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 17,
+          "before_piece": null,
+          "after_piece": [
+            44.0,
+            1556.0
+          ],
+          "after_original_psd": [
+            82.0,
+            1585.0
+          ],
+          "distance_to_gap_fill_piece_px": 458.3317565917969,
+          "loop_nodes_before_event": 70,
+          "loop_nodes_after_event": 71
+        }
+      ],
+      "stage_a0_before": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 16,
+          "before_piece": [
+            47.47368,
+            1554.3158
+          ],
+          "after_piece": [
+            48.0,
+            1552.0
+          ],
+          "after_original_psd": [
+            86.0,
+            1581.0
+          ],
+          "distance_to_gap_fill_piece_px": 453.0474548339844,
+          "loop_nodes_before_event": 67,
+          "loop_nodes_after_event": 67
+        }
+      ],
+      "stage_a0_after": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 16,
+          "before_piece": [
+            47.47368,
+            1554.3158
+          ],
+          "after_piece": [
+            48.0,
+            1552.0
+          ],
+          "after_original_psd": [
+            86.0,
+            1581.0
+          ],
+          "distance_to_gap_fill_piece_px": 453.0474548339844,
+          "loop_nodes_before_event": 67,
+          "loop_nodes_after_event": 67
+        }
+      ]
+    },
+    {
+      "piece": "前片-5XL",
+      "origin_original_psd": [
+        38,
+        3541
+      ],
+      "before_count": 102,
+      "after_count": 102,
+      "each_anchor_and_handle_coordinate_equal": true,
+      "before_sha256": "16c2d234a3884b8fb13468d6c374617af8980075c2f8339cd26d3414ce2aec12",
+      "after_sha256": "16c2d234a3884b8fb13468d6c374617af8980075c2f8339cd26d3414ce2aec12",
+      "unequal_paths": null,
+      "before_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 88,
+          "before_piece": [
+            1356.21057,
+            420.0
+          ],
+          "after_piece": [
+            1356.0,
+            418.0
+          ],
+          "after_original_psd": [
+            1394.0,
+            3959.0
+          ],
+          "distance_to_gap_fill_piece_px": 138.6001434326172,
+          "loop_nodes_before_event": 101,
+          "loop_nodes_after_event": 101
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 40,
+          "before_piece": null,
+          "after_piece": [
+            3209.0,
+            1442.0
+          ],
+          "after_original_psd": [
+            3247.0,
+            4983.0
+          ],
+          "distance_to_gap_fill_piece_px": 404.935791015625,
+          "loop_nodes_before_event": 101,
+          "loop_nodes_after_event": 102
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 29,
+          "before_piece": null,
+          "after_piece": [
+            1511.0,
+            3334.0
+          ],
+          "after_original_psd": [
+            1549.0,
+            6875.0
+          ],
+          "distance_to_gap_fill_piece_px": 1480.4573974609375,
+          "loop_nodes_before_event": 102,
+          "loop_nodes_after_event": 103
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 19,
+          "before_piece": null,
+          "after_piece": [
+            1.0,
+            1442.0
+          ],
+          "after_original_psd": [
+            39.0,
+            4983.0
+          ],
+          "distance_to_gap_fill_piece_px": 404.935791015625,
+          "loop_nodes_before_event": 103,
+          "loop_nodes_after_event": 104
+        },
+        {
+          "stage": "B",
+          "loop": 0,
+          "index": 85,
+          "before_piece": null,
+          "after_piece": [
+            1572.0,
+            1427.0
+          ],
+          "after_original_psd": [
+            1610.0,
+            4968.0
+          ],
+          "distance_to_gap_fill_piece_px": 883.0277709960938,
+          "loop_nodes_before_event": 104,
+          "loop_nodes_after_event": 105
+        },
+        {
+          "stage": "B",
+          "loop": 0,
+          "index": 84,
+          "before_piece": null,
+          "after_piece": [
+            1570.0,
+            1427.0
+          ],
+          "after_original_psd": [
+            1608.0,
+            4968.0
+          ],
+          "distance_to_gap_fill_piece_px": 882.6063842773438,
+          "loop_nodes_before_event": 105,
+          "loop_nodes_after_event": 106
+        }
+      ],
+      "after_events": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 88,
+          "before_piece": [
+            1356.21057,
+            420.0
+          ],
+          "after_piece": [
+            1356.0,
+            418.0
+          ],
+          "after_original_psd": [
+            1394.0,
+            3959.0
+          ],
+          "distance_to_gap_fill_piece_px": 138.6001434326172,
+          "loop_nodes_before_event": 101,
+          "loop_nodes_after_event": 101
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 40,
+          "before_piece": null,
+          "after_piece": [
+            3209.0,
+            1442.0
+          ],
+          "after_original_psd": [
+            3247.0,
+            4983.0
+          ],
+          "distance_to_gap_fill_piece_px": 404.935791015625,
+          "loop_nodes_before_event": 101,
+          "loop_nodes_after_event": 102
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 29,
+          "before_piece": null,
+          "after_piece": [
+            1511.0,
+            3334.0
+          ],
+          "after_original_psd": [
+            1549.0,
+            6875.0
+          ],
+          "distance_to_gap_fill_piece_px": 1480.4573974609375,
+          "loop_nodes_before_event": 102,
+          "loop_nodes_after_event": 103
+        },
+        {
+          "stage": "A",
+          "loop": 0,
+          "index": 19,
+          "before_piece": null,
+          "after_piece": [
+            1.0,
+            1442.0
+          ],
+          "after_original_psd": [
+            39.0,
+            4983.0
+          ],
+          "distance_to_gap_fill_piece_px": 404.935791015625,
+          "loop_nodes_before_event": 103,
+          "loop_nodes_after_event": 104
+        },
+        {
+          "stage": "B",
+          "loop": 0,
+          "index": 85,
+          "before_piece": null,
+          "after_piece": [
+            1572.0,
+            1427.0
+          ],
+          "after_original_psd": [
+            1610.0,
+            4968.0
+          ],
+          "distance_to_gap_fill_piece_px": 883.0277709960938,
+          "loop_nodes_before_event": 104,
+          "loop_nodes_after_event": 105
+        },
+        {
+          "stage": "B",
+          "loop": 0,
+          "index": 84,
+          "before_piece": null,
+          "after_piece": [
+            1570.0,
+            1427.0
+          ],
+          "after_original_psd": [
+            1608.0,
+            4968.0
+          ],
+          "distance_to_gap_fill_piece_px": 882.6063842773438,
+          "loop_nodes_before_event": 105,
+          "loop_nodes_after_event": 106
+        }
+      ],
+      "stage_a0_before": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 88,
+          "before_piece": [
+            1356.21057,
+            420.0
+          ],
+          "after_piece": [
+            1356.0,
+            418.0
+          ],
+          "after_original_psd": [
+            1394.0,
+            3959.0
+          ],
+          "distance_to_gap_fill_piece_px": 138.6001434326172,
+          "loop_nodes_before_event": 101,
+          "loop_nodes_after_event": 101
+        }
+      ],
+      "stage_a0_after": [
+        {
+          "stage": "snap",
+          "loop": 0,
+          "index": 88,
+          "before_piece": [
+            1356.21057,
+            420.0
+          ],
+          "after_piece": [
+            1356.0,
+            418.0
+          ],
+          "after_original_psd": [
+            1394.0,
+            3959.0
+          ],
+          "distance_to_gap_fill_piece_px": 138.6001434326172,
+          "loop_nodes_before_event": 101,
+          "loop_nodes_after_event": 101
+        }
+      ]
+    }
+  ]
+}

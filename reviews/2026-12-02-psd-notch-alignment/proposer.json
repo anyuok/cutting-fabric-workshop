@@ -1,0 +1,24 @@
+{
+  "reviewId": "2026-12-02-psd-notch-alignment",
+  "role": "proposer",
+  "identity": "proposer:codex-root-psd-notch-alignment",
+  "target": {
+    "scope": "修复 PSD 自动路径对孤立小缺口的二次回拉，并保持桥接区外的原始贴边、孔洞、尖角和角点补强语义。",
+    "changedFiles": [
+      "src/plugin-service/app/psd_import.py",
+      "docs/07-计划/插件实现任务板-v0.1.md"
+    ],
+    "verification": "output/tests/plugin-service/test_bridged_target_consistency.py 2 项；tests.test_pattern_notches、tests.test_auto_psd、tests.test_psd_contour_regression、tests.test_psd_source_export 共 57 项；两份真实 PSD 回读 10/10 与 28/28 路径。"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "response": "接受并修复。将 bridge 新增像素形成的 skipped 掩膜继续传递到角点补强输入，只在 reinforce_corner_anchors 的 white mask 中填充桥接 pocket；pull/prune 仍使用原始 white。斜边复现由 max=5.0 失败变为通过，水平与斜边 2 项、既有四模块 57 项均通过。"
+    },
+    {
+      "id": "F-02",
+      "response": "按 agent/rules/test-files.md 保持新增服务端测试位于被忽略的 output/tests/plugin-service，不使用 git add -f；可复现输入、命令、测试名和两轮结果由本评审目录的 critic.json/report.md 稳定记录。Critic 第 2 轮判定原 finding 为 false_positive。"
+    }
+  ]
+}

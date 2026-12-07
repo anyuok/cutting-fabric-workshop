@@ -1,0 +1,36 @@
+{
+  "reviewId": "2026-12-05-visible-outline-v2",
+  "role": "critic-r1 (independent, context-isolated)",
+  "target": "output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md",
+  "findings": [
+    {"id":"F-01","ruleId":"baseline-evidence-band-to-path-missing-or-contradicted","severity":"P1","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":15,"claim":"§0 基线表 band→path 方向缺失且与落盘 JSON 矛盾（贴布 visible_to_path.all max=236/mean=88.75/n=1920，右袖 max=624.67）——§5.4 要求双向取全只完成一半，而 band→path 正是 §5.3 判 max≤2.0 的方向","evidence":"2026-12-05-rebaseline-5xl.json 贴布-5XL.visible_to_path.all {max:236.0, mean:88.7458, n:1920}；右袖-5XL.visible_to_path.all.max=624.6735","repro":"打开 JSON 对比方案 §0 表","suggestion":"band→path 双向数字全部入表并逐片解释 max>2 的来源（未被追踪特征须单列）","status":"open"},
+    {"id":"F-02","ruleId":"factual-accuracy-baseline-transposition","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":20,"claim":"左袖/右袖 path→band 基线数字对调（JSON 实际左袖 max=5.0/mean=2.96，右袖 max=6.0/mean=3.52）","evidence":"2026-12-05-rebaseline-5xl.json 左袖-5XL.path_to_visible.all、右袖-5XL.path_to_visible.all","repro":"对比 JSON 与方案 §0 表","suggestion":"更正并全表复核","status":"open"},
+    {"id":"F-03","ruleId":"flood-radius-80px-unjustified-bridge-reopen-risk","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":63,"claim":"洪泛半径 80px 无实测依据；门襟里 visible_to_path.max=126 提示存在更大跨度湾；泄出背景区量级与 R1 描述不符","evidence":"方案 line 63/130/133；JSON 门襟里-5XL.visible_to_path.all.max=126.0","repro":"对 5XL 全部桥接位实测最大透明跨度","suggestion":"用实测跨度设定洪泛半径；泄出区并入桥接清单单列","status":"open"},
+    {"id":"F-04","ruleId":"stop-condition-conflict-layer-self-stroke","severity":"P1","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":38,"claim":"图层自身带描边的降级规则与任务书 §6「立即停手」冲突，且任务书 §4.1(1) 与 §6 互相矛盾，方案未声明采用哪条","evidence":"codex-brief 行 128 vs 行 203；方案 line 38","repro":"对照两节","suggestion":"显式二选一并写明理由；warnings 升级为停手报告级","status":"open"},
+    {"id":"F-05","ruleId":"spec-self-contradiction-xor-degradation","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":112,"claim":"prepared is None 时 fit_mask 退化语义自相矛盾：bridge(raw) 与 raw 的 XOR=桥接填充区≠0（正确）；方案写 XOR=0 错误","evidence":"方案 line 112；curve_fit.py:615-654","repro":"两种读法单测结果相反","suggestion":"写明退化时 fit_mask=bridge(raw)，XOR≠0，补单测","status":"open"},
+    {"id":"F-06","ruleId":"test-rewire-missing-outer-pens-expectations","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":95,"claim":"test_outer_pens 直接测 mask_paths 输出（不经过新阶段），「期望距离+=inner_offset」是无行为对应的判据放宽","evidence":"tests/test_psd_contour_regression.py:116、:281","repro":"读 _xs_outer_edge_distances","suggestion":"保留该测试原样作为 mask_paths 分支对照断言，不改阈值","status":"open"},
+    {"id":"F-07","ruleId":"incomplete-test-change-enumeration","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":94,"claim":"§1.4 遗漏 front_v 的 bbox 裁剪断言（221-224，容差 x-2/x+w+1）与「白边界 3px 内无锚点」断言（236）——外移后必失败","evidence":"tests/test_psd_contour_regression.py:221-224、:236","repro":"实现后跑 XS 用例","suggestion":"把这两组断言的 band 口径改写写入 §1.4","status":"open"},
+    {"id":"F-08","ruleId":"frame-wiring-not-falsifiable-by-automated-tests","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":86,"claim":"F-14 坐标帧在自动化层面无判伪守卫：错帧实现（误差 1.696px）能通过 p95≤3/p95≤2 现有阈值","evidence":"方案 line 86/94/106；tests/test_psd_contour_regression.py:266","repro":"构造错帧实现跑全部用例","suggestion":"增加 read_regions 级用例：Alpha 帧锚点位移 == inner_offset ±0.3px（或对白边界距离中位数 ∈ inner±1.5）","status":"open"},
+    {"id":"F-09","ruleId":"performance-budget-flood-only-4xl","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":119,"claim":"洪泛未限定局部窗口，按字面在全尺寸裁剪框上迭代膨胀可能新增数十秒/文件","evidence":"方案 line 63、119-122","repro":"按字面实现后计时","suggestion":"洪泛在种子 ±(半径+余量) 局部窗口内执行；§4 补 5XL 墙钟实测承诺","status":"open"},
+    {"id":"F-10","ruleId":"offset-algorithm-edge-cases-unspecified","severity":"P2","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":66,"claim":"四类边界情形无守卫：相邻凸角 <2r 自相交、零长弦法向、凹角 miter 回退语义、补点去重","evidence":"方案 lines 66-71","repro":"相邻凸角 <8.33px 合成夹具","suggestion":"补自相交回退、零长弦跳过、miter 回退=带内最近 band 投影、<1.0px 去重","status":"open"},
+    {"id":"F-11","ruleId":"doc-boundary-band-adjacency","severity":"P3","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":57,"claim":"band 与 exclude 相邻处会产生人工等值带（目标文件不触发）","evidence":"方案 line 57 与 41-42","repro":"贴文档边合成夹具","suggestion":"band 排除 exclude 1px 邻域","status":"advisory"},
+    {"id":"F-12","ruleId":"synthetic-fixture-realism","severity":"P3","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":77,"claim":"§1.3 全合成，未注明真实几何由 §1.4 XS 覆盖；单测 8 夹具尺寸未取自实测","evidence":"方案 line 77 vs 任务书行 196","repro":"读 §1.3","suggestion":"注明互补口径；夹具尺寸取 8831 实测（宽14~20/深20~21）","status":"advisory"},
+    {"id":"F-13","ruleId":"dangling-section-reference","severity":"P3","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":15,"claim":"引用不存在的 §7.2","evidence":"方案 line 15 vs 136-139","repro":"读 §7","suggestion":"改为 Q-A","status":"advisory"},
+    {"id":"F-14","ruleId":"pre-authorized-threshold-relaxation","severity":"P3","file":"output/tests/artifacts/documents/2026-12-05-visible-outline-plan-v2.md","line":96,"claim":"anchors<500 的事后放宽属预授权；应先按弧步长公式给出每片锚点增量先验上界","evidence":"方案 line 96","repro":"r=4.1667、max_step=0.88rad → 每凸角 ≤8 点","suggestion":"写入先验上界，超标先核对构成再改上限","status":"advisory"}
+  ],
+  "verified_dimensions": [
+    "v1 五个 P1（F-02~F-06）逐条对照：全部避开（不改 mask_paths/align_outer_ink；角点取白 Alpha；zone 守卫（有两处缺口见 F-03/F-05）；pad 两分支点名；区间端点精确算法与 rebaseline 脚本逐字一致）",
+    "描边栈推导算法：断点集充分性核对；3XL/XS/4XL/CENTER 四例心算复验正确",
+    "基线数字抽查：角点统计与 JSON 逐片求和一致；发现左袖/右袖对调（F-02）与贴布 band→path 矛盾（F-01）",
+    "坐标帧：read_regions 接线点（reinforce 之后、_scale_paths 之前）结构正确；自动化判伪缺（F-08）",
+    "inner_offset==0 短路与零回归：pad_extra=0 逐参等价；2XL/3XL/4XL 推导正确",
+    "测试改动完整性：发现 221-224/236 遗漏（F-07）与 outer_pens 测量路径错配（F-06）；V 尖锚点 3→6 经几何分析成立",
+    "契约与边界：未发现越界项",
+    "洪泛对 8831 五处 V 口袋覆盖：原理上覆盖；风险在大湾（F-03）",
+    "凸角圆弧步长公式数学验证正确",
+    "性能：exclude 构建成本经 rebaseline ms 列证明可接受；4XL 短路成立；洪泛预算缺（F-09）",
+    "降级规则冲突已记录（F-04）",
+    "只读约束：未修改业务代码/PSD/依赖/服务"
+  ],
+  "notes": "v2 路线避开了 v1 全部五个被否 P1 的机制，路线可行。本轮缺陷集中在：基线证据单向化与数字错误（F-01/F-02）、守卫参数无实测依据（F-03/F-05/F-10）、测试改动清单不完备（F-06/F-07/F-08）。F-01/F-04 为 P1，须修复后才能进入实现。"
+}

@@ -1,0 +1,135 @@
+{
+  "command_argv": [
+    "C:\\Users\\EDY\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\output\\tests\\artifacts\\scripts\\scan_anchor_tangles.py",
+    "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\output\\tests\\artifacts\\data\\2026-12-06-5XL-after-tangle-fix.psd"
+  ],
+  "exit_code": 0,
+  "distinct_source_piece_rows": [
+    {
+      "piece": "贴布-5XL",
+      "anchors": 4,
+      "tangles": 0
+    },
+    {
+      "piece": "门襟垫-5XL",
+      "anchors": 17,
+      "tangles": 0
+    },
+    {
+      "piece": "门襟外-5XL",
+      "anchors": 41,
+      "tangles": 0
+    },
+    {
+      "piece": "门襟里-5XL 拷贝",
+      "anchors": 43,
+      "tangles": 0
+    },
+    {
+      "piece": "右帽-5XL",
+      "anchors": 39,
+      "tangles": 0
+    },
+    {
+      "piece": "左帽-5XL",
+      "anchors": 40,
+      "tangles": 0
+    },
+    {
+      "piece": "右袖-5XL",
+      "anchors": 45,
+      "tangles": 0
+    },
+    {
+      "piece": "左袖-5XL",
+      "anchors": 46,
+      "tangles": 0
+    },
+    {
+      "piece": "后片-5XL",
+      "anchors": 71,
+      "tangles": 0
+    },
+    {
+      "piece": "前片-5XL",
+      "anchors": 102,
+      "tangles": 0
+    }
+  ],
+  "total_including_carrier_rows": 0,
+  "stdout": "裁片                 锚点     打结     夹角        前段长       后段长       打结处 doc 坐标\n----------------------------------------------------------------------------------------------------\n贴布-5XL             4      0     \n门襟垫-5XL            17     0     \n门襟外-5XL            41     0     \n门襟里-5XL 拷贝         43     0     \n右帽-5XL             39     0     \n左帽-5XL             40     0     \n右袖-5XL             45     0     \n左袖-5XL             46     0     \n后片-5XL             71     0     \n前片-5XL             102    0     \n贴布-5XL · L1 · 路径   4      0     \n门襟垫-5XL · L2 · 路径  17     0     \n门襟外-5XL · L3 · 路径  41     0     \n门襟里-5XL 拷贝 · L4 · 路径 43     0     \n右帽-5XL · L5 · 路径   39     0     \n左帽-5XL · L6 · 路径   40     0     \n右袖-5XL · L7 · 路径   45     0     \n左袖-5XL · L8 · 路径   46     0     \n后片-5XL · L12 · 路径  71     0     \n前片-5XL · L13 · 路径  102    0     \n\n合计打结处 = 0\n",
+  "stderr": "",
+  "final_front_support_original_psd_xy": [
+    1608.0,
+    4968.0
+  ],
+  "final_front_support_present": true,
+  "live_source_pieces": 10,
+  "live_source_tangles": 0,
+  "c5_pass": true,
+  "notch_sites": 16,
+  "notch_sites_pass": true,
+  "original_corners": [
+    {
+      "piece": "前片-5XL",
+      "corner_doc": [
+        39.0,
+        4983.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "piece": "前片-5XL",
+      "corner_doc": [
+        3247.0,
+        4983.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "piece": "门襟外-5XL",
+      "corner_doc": [
+        5491.0,
+        5628.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "piece": "门襟里-5XL 拷贝",
+      "corner_doc": [
+        6021.0,
+        5713.0
+      ],
+      "before_anchor/path_px": [
+        0.0,
+        0.0
+      ],
+      "after_anchor/path_px": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "reviewId": "2026-12-07-psd-batch-autosave",
+  "role": "critic",
+  "identity": "codex-independent-autosave-critic",
+  "target": {
+    "scope": "PSD 批量裁片逐件自动保存的需求、候选设计和离线交互原型",
+    "files": [
+      "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "docs/02-设计/prototypes/psd-batch/",
+      "docs/01-需求/PRD-v0.1.md",
+      "docs/01-需求/requirements.json",
+      "docs/07-计划/插件实现任务板-v0.1.md"
+    ],
+    "verificationBoundary": "Edge 用例验证本地目录初筛与逐件保存交互。Q38 仍为 open，平台挂载、真实写入、持久化和跨应用同名保护留待正式验收。"
+  },
+  "checks": [
+    {
+      "dimension": "正确性",
+      "evidence": "独立 Edge 执行 check-psd-batch-prototype.cjs，隔离临时 Edge 配置，禁用截图保存，整套断言通过。覆盖不区分大小写的 PSD、子目录同名、无 PSD、跳过工具制作子目录、同级路径文案、逐件完成、待保存和只重试该件。"
+    },
+    {
+      "dimension": "数据与租户",
+      "evidence": "原型 prototype.js:11、36–61 仅持有本页内存数据，独立 Edge 未观测到 HTTP 请求。候选设计 §3、§3.1 和 §4 分别写明可信租户与用户授权、切租户取消及两租户越权验收。"
+    },
+    {
+      "dimension": "并发与一致性",
+      "evidence": "独立 Edge 测试通过，共用活动处理队列，面板关闭后仍展示新的逐件结果，两次演示批次的相同输入路径显示不同结果名。候选设计 §3.1 明确单路本地写入、稳定保存意图、同源互斥范围及跨应用竞争回退。"
+    },
+    {
+      "dimension": "契约",
+      "evidence": "PRD §3.3、R-07、设计 §1、§3.1 统一为逐件写入源目录同级的工具制作目录。npm run validate:manifest 退出 0。设计 §5 与任务板 Q38 继续将真实平台接入、权限和写入验证列为前置。"
+    },
+    {
+      "dimension": "安全",
+      "evidence": "原型 prototype.js:50–61、124–128 用目录选择控件的相对路径和 textContent，独立 Edge 验证合成目录结构无新增输出、无 HTTP 请求、无 JS 异常。候选设计 §3.1 要求目录授权、受信产物校验、关闭前完整性核对及既有文件保护。"
+    },
+    {
+      "dimension": "兼容性",
+      "evidence": "独立 Edge 验证从本地打开、390px、Escape 返回、键盘焦点和当前工程保留。设计 §3.1 保留不支持目录写入、授权拒绝或宿主不允许时的逐件下载回退，平台实际挂载形态仍由 Q38 验证。"
+    },
+    {
+      "dimension": "可测试性",
+      "evidence": "check-psd-batch-prototype.cjs 使用合成目录、独立 Edge 配置与可控时间断言，复核额外比较两个演示批次中相同源相对路径的已保存详情。设计 §4 单列真实逐件保存、撤权、同名、关面板和关页恢复场景。"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "result-discovery-with-panel-closed",
+      "severity": "P1",
+      "file": "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "line": 34,
+      "claim": "初稿只描述面板开启时主动查询，缺少独立保存流程发现新产物的通路。",
+      "evidence": "初稿第 10 行规定提交即关闭面板，第 28 行的流程在产物发布后只有面板按需查询，第 34 行规定关闭面板取消轮询。第 41 行虽要求独立保存，仍缺少发现新结果的机制。",
+      "repro": "提交后保持面板关闭，按初稿唯一已描述的事件链让 Worker 依次发布结果。此时没有查询者发现新的可保存产物。",
+      "suggestion": "让页面级保存流程独立发现结果，区分发现、处理已发现队列、停止和恢复的条件，面板复用同步结果。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-autosave-critic",
+      "response": "终稿第 28、34、41 行已定义独立的有界授权查询、终态游标扫完后停止发现、处理重试后恢复发现、已发现队列继续执行，以及切租户或卸载的清理。该项按设计文档复核，真实接入证据待 Q38。"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "verify-complete-stream-before-commit",
+      "severity": "P2",
+      "file": "docs/02-设计/PSD批量裁片方案-v0.1.md",
+      "line": 41,
+      "claim": "初稿未明确把收到的完整 PSD 字节与受信产物核对后才提交本地文件。",
+      "evidence": "初稿第 41 行只要求写入前核对结果标识与响应，再以写入流关闭成功作为已保存条件。一条提前终止但传输层正常关闭的短流可满足上述条件。",
+      "repro": "在受信产物元数据之后模拟网关返回成功状态及长度自洽的截短响应。按初稿写入并关闭流，客户端没有用完整产物的预期值检出差异。",
+      "suggestion": "流式累计字节数并核对完整性标识，在写入流关闭前验证，失败则中止并保留重试。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-autosave-critic",
+      "response": "终稿第 41 行要求在写入流关闭前完成字节数和约定完整性标识比对，短流或校验失败中止，成功关闭才标已保存。该项按设计文档复核。"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "unambiguous-sibling-destination",
+      "severity": "P2",
+      "file": "docs/02-设计/prototypes/psd-batch/prototype.js",
+      "line": 47,
+      "claim": "初稿真实文件夹模式用斜杠连接相对位置与工具制作，容易读成目标位于另一个同级目录下。",
+      "evidence": "独立 Edge 初次运行时，目录选择断言取得「源文件夹的同级目录/工具制作」，与直接表达同级关系的期望提示不同。设计 §3.1 的输出例明确要求工具制作本身是源目录的兄弟目录。",
+      "repro": "在原型选择任意含 PSD 的本机文件夹，观察自动保存位置。",
+      "suggestion": "显示「工具制作（与源文件夹同级）」，固定演示目录继续显示可知的示例路径。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-autosave-critic",
+      "response": "prototype.js:14、47、102 和 index.html:91 使用同一相对位置提示。独立 Edge 的真实合成目录选择断言及演示目录的路径断言通过。"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "distinct-demo-output-paths",
+      "severity": "P2",
+      "file": "docs/02-设计/prototypes/psd-batch/prototype.js",
+      "line": 121,
+      "claim": "初稿中重复载入固定演示目录时，两个已保存结果指向同一路径，无法演示保留已有结果。",
+      "evidence": "初稿的 statusAt 直接以工具制作和 file.path 生成成功详情，保存重试使用同样的拼接。固定演示每次用同一组源相对路径。设计 §3.1 要求追加序号保护已有输出。",
+      "repro": "连续提交两次固定演示，切换两个批次查看 XS.psd 的已保存详情，两行在初稿生成相同的结果路径。",
+      "suggestion": "让共享已知演示目标的重复批次生成独立结果名，并保持保存重试目标一致。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-autosave-critic",
+      "response": "prototype.js:77–84 计算演示批次序号，第 121、278 行复用同一目标。独立 Edge 读取两个批次的相同输入路径，核对已保存详情不同，并通过第二次 XS (2).psd 的界面断言。"
+    }
+  ]
+}

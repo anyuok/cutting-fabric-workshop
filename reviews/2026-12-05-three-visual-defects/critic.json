@@ -1,0 +1,106 @@
+{
+  "reviewId": "critic-2026-12-05-three-visual-defects-r1",
+  "role": "critic",
+  "identity": "critic-three-visual-defects-isolated-2026-12-05-r1",
+  "target": {
+    "scope": "新算法设计任务阶段一：三视觉缺陷只读诊断（脚本 + JSON 产物）",
+    "objects": [
+      "output/tests/artifacts/scripts/diagnose_three_visual_defects.py",
+      "output/tests/artifacts/data/newtask-visual-defects/three-defects-diagnosis.json"
+    ],
+    "isolation": "未读取提议者自评 output/tests/artifacts/documents/newtask-three-visual-defects-2026-12-05.md；判断只来自契约、源码事实源、实跑命令与客观产物",
+    "reviewedAt": "2026-12-05"
+  },
+  "findings": [
+    {
+      "id": "C-REACH-001",
+      "ruleId": "R-CONCLUSION-BOUNDARY",
+      "severity": "P1",
+      "file": "output/tests/artifacts/data/newtask-visual-defects/three-defects-diagnosis.json",
+      "line": 1632,
+      "claim": "零裁切可达性结论 'NOT_REACHABLE_BY_PATH_GEOMETRY_ALONE_UNDER_VECTOR_MASK_SETTING1' 是自相矛盾的绝对化表述，不能作为阶段二机制决策依据。证据只证明当前导出的贴合式路径集合会裁切像素（脚本 :770-777 的 observed/mechanism），并未证明 VECTOR_MASK_SETTING1 下任何几何路径都不可达；同一产物 :1641 的候选 2 恰好是 '保留 VECTOR_MASK_SETTING1 + 让路径严格包围 alpha（含亚像素采样残差）' 的纯几何变更。12-03 BLOCKED 结案 output/codex-reply-2026-12-03-roundA44-v8.md:14-17 明确要求不得扩大为绝对不可修。应限定为 '按当前贴合式路径生成规则且不允许改变切割线的条件下不可达'，并把候选 2 标为几何可达但受 12-03 不外扩约束待裁决。",
+      "evidence": "three-defects-diagnosis.json:1632 verdict；:1634 mechanism 仅说明 tag 裁剪机制；:1635 observed 仅为当前导出非零裁切；:1641 candidate 2 保留同 tag 并严格包围 alpha；:1643 status 仍为 candidates only。output/codex-reply-2026-12-03-roundA44-v8.md:14-17 要求准确限定。src/plugin-service/app/psd_export.py:89-90 写 Tag.VECTOR_MASK_SETTING1，:117/:125 调用，说明机制事实存在但不等于不可能。",
+      "repro": "cd E:/Nine_Cats/tailoring-clothes-plugin-v2 && sed -n '1632,1644p' output/tests/artifacts/data/newtask-visual-defects/three-defects-diagnosis.json && sed -n '14,17p' output/codex-reply-2026-12-03-roundA44-v8.md && sed -n '89,90p;117p;125p' src/plugin-service/app/psd_export.py  （退出码 0）",
+      "suggestion": "把 verdict 改为限定性结论并新增字段区分 '当前规则不可达' 与 '几何上可达但未裁决/违反不外扩约束'；候选 2 明确标注其是否触碰 12-03 §4 不外扩要求。",
+      "status": "fixed",
+      "verifiedBy": "critic-three-visual-defects-isolated-2026-12-05-r1"
+    },
+    {
+      "id": "C-METRIC-002",
+      "ruleId": "R-MEASUREMENT-VALIDITY",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/diagnose_three_visual_defects.py",
+      "line": 134,
+      "claim": "clip_dark_px 不是'被裁暗像素'计数：clip_metrics 传入的 white 是布尔 alpha（full_white = img[:,:,3] > 127），NumPy 中 True<80 与 False<80 均为 True，所以 clipped & (white<80) 恒等于 clipped，clip_dark_px 逐层等于 clip_px。产物把这一重复量当独立量测写入 9 层基线，容易把'所有被裁像素'误读成'黑线/暗墨被裁像素'。",
+      "evidence": "脚本 :134 ink 表达式；:597-602 传入 full_white（布尔）。three-defects-diagnosis.json:91/:107/:123/:139/:155/:171/:187/:203/:219 的 clip_dark_px 分别为 991/1002/4606/2501/1949/1723/1313/1397/35，与各层 clip_px 逐位相同。实跑 C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"import numpy as np; a=np.array([True,False]); print((a<80).tolist())\" 输出 [True, True]，退出码 0。",
+      "repro": "cd E:/Nine_Cats/tailoring-clothes-plugin-v2 && sed -n '124,137p' output/tests/artifacts/scripts/diagnose_three_visual_defects.py && C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"import numpy as np; a=np.array([True,False]); print('bool<80 =', (a<80).tolist())\" && C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"import json;d=json.load(open(r'output/tests/artifacts/data/newtask-visual-defects/three-defects-diagnosis.json',encoding='utf-8'));print([(v['clip_px'],v['clip_dark_px']) for v in d['baseline_5xl'].values()])\"  （退出码 0）",
+      "suggestion": "删除该字段，或改为用原始 RGB 亮度在 clipped 掩膜上真实统计暗像素，并把两种量测分别命名。",
+      "status": "fixed",
+      "verifiedBy": "critic-three-visual-defects-isolated-2026-12-05-r1"
+    },
+    {
+      "id": "C-ASSERT-003",
+      "ruleId": "R-TESTABILITY",
+      "severity": "P2",
+      "file": "output/tests/artifacts/scripts/diagnose_three_visual_defects.py",
+      "line": 561,
+      "claim": "'f5_pixel_sha256_same_all_comparable_layers' 断言只检查 diff_pixels 为空，未要求 same_pixels 达到预期可比值；即使所有 31 层 topil() 都不可用（same=0, diff=[]）该 check 仍 PASS。因此 20/20 中此项是空断言，无法守住 AC0 的像素同一性。",
+      "evidence": "脚本 :546-562 只累计 same/diff/unavailable，:561 check(..., not diff_pixels, ...)，没有 same_pixels>=29 或 unavailable 上限断言。three-defects-diagnosis.json:68 same=29、:69 diff=[]、:70-71 unavailable=[组1,组2]；实跑 C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"diff=[];same=0;print(not diff)\" 输出 True，退出码 0。独立复算确认 组1/组2 是 group（topil None，含 13+16 个子层），其余 29 层 SHA 全部相同，数据本身如实，但断言强度不足。",
+      "repro": "cd E:/Nine_Cats/tailoring-clothes-plugin-v2 && sed -n '546,562p' output/tests/artifacts/scripts/diagnose_three_visual_defects.py && C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe -c \"diff=[]; same=0; print('vacuous_pass=', not diff)\"  （退出码 0）",
+      "suggestion": "把该 check 改为 same_pixels==29（或动态等于可比层数）且 unavailable 仅为已声明 group 层，再计入 20/20。",
+      "status": "fixed",
+      "verifiedBy": "critic-three-visual-defects-isolated-2026-12-05-r1"
+    },
+    {
+      "id": "C-TRACE-004",
+      "ruleId": "R-EVIDENCE-TRACEABILITY",
+      "severity": "P2",
+      "file": "output/tests/artifacts/data/newtask-visual-defects/three-defects-diagnosis.json",
+      "line": 337,
+      "claim": "首裁阶段结论（first_clip_stage=mask_paths）在产物里只有阶段函数名，没有 file:line；可达性证据却带 psd_export.py:89-90，二者证据粒度不对称，复核者无法从 JSON 直接定位首裁阶段源码。脚本虽在 :683-696 复演同一调用链，且源码 psd_import.py:417-427 可核对，但 JSON 未落任何 stage→源码行号。",
+      "evidence": "three-defects-diagnosis.json:337/:403/:469 first_clip_stage='mask_paths'，:340-344 stages 仅有 stage 名；全文 grep 'psd_import.py' 只命中 :60 的文件路径，没有行号。diagnose_three_visual_defects.py:683-696 为复演代码，src/plugin-service/app/psd_import.py:417-427 为生产调用链。",
+      "repro": "cd E:/Nine_Cats/tailoring-clothes-plugin-v2 && grep -n 'first_clip_stage\\|psd_import.py' output/tests/artifacts/data/newtask-visual-defects/three-defects-diagnosis.json | head -12 && sed -n '683,696p' output/tests/artifacts/scripts/diagnose_three_visual_defects.py && sed -n '417,427p' src/plugin-service/app/psd_import.py  （退出码 0）",
+      "suggestion": "为每个 stage 增加 source 字段（file+line），与 zero_clip_reachability.evidence.mechanism 的行号口径对齐。",
+      "status": "fixed",
+      "verifiedBy": "critic-three-visual-defects-isolated-2026-12-05-r1"
+    },
+    {
+      "id": "C-PROVENANCE-005",
+      "ruleId": "R-PROVENANCE",
+      "severity": "P2",
+      "file": "output/tests/artifacts/data/newtask-visual-defects/three-defects-diagnosis.json",
+      "line": 1409,
+      "claim": "check detail 字段 'audit_script_on_same_file' 暗示仓库内 audit_8831_5xl_export.py 已在 5XL (18).psd 上执行；但该脚本 EXPORT 常量写死为 '5XL (9).psd'。诊断实际是在自己脚本 :596-602 用等价公式重算，数字经我独立复算一致，但来源标签不可复现，属于出处的过度声明。",
+      "evidence": "output/tests/artifacts/scripts/audit_8831_5xl_export.py:15 EXPORT = r'E:\\Downloads\\5XL (9).psd'。diagnose_three_visual_defects.py:49 注释称 'Recomputed with audit_8831_5xl_export.py on the latest export 5XL (18).psd'，:596-602 为自己的重算代码，:633 写 'audit_script_on_same_file'。three-defects-diagnosis.json:1409 等 9 处使用该标签。我用独立 heredoc 在 5XL (18).psd 上复算 991/2.828427、1002/2.828427、4606/4.0、2501/4.0、1949/3.0、1313/2.0、1397/1.414214、1723/1.414214、35/1.0，退出码 0，数值一致。",
+      "repro": "cd E:/Nine_Cats/tailoring-clothes-plugin-v2 && grep -n 'EXPORT =' output/tests/artifacts/scripts/audit_8831_5xl_export.py && sed -n '596,602p;633p' output/tests/artifacts/scripts/diagnose_three_visual_defects.py  （退出码 0）",
+      "suggestion": "把字段名改为 'recomputed_in_this_script_same_formula_as_audit'，并在注释中说明 audit 脚本的 EXPORT 常量指向 (9)，避免误认为已执行。",
+      "status": "fixed",
+      "verifiedBy": "critic-three-visual-defects-isolated-2026-12-05-r1"
+    }
+  ],
+  "verification": {
+    "correctness": "独立运行 diagnose_three_visual_defects.py（C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe），20 条 PASS、0 FAIL、退出码 0；3 条 DEVIATION 打印。另用独立 python heredoc 按 audit 公式在 5XL (18).psd 重算 9 层 clip/max_depth，逐位命中 991/2.83、1002/2.83、4606/4.0、2501/4.0、1949/3.0、1313/2.0、1397/1.41、1723/1.41、35/1.0。门襟外角 53.130102°/30.556244°/5.591026px 在 JSON :163 附近与脚本实跑输出一致。",
+    "stage_replay": "脚本 :683-696 的调用链与 src/plugin-service/app/psd_import.py:417-427 逐项一致（mask_paths 参数 1.、bridge_part_notches；_pull_anchors_to_white_alpha 默认 0.5/refine；_prune_redundant_anchors 默认；reinforce_corner_anchors；_offset_paths/_scale_paths 顺序），同一进程内 Python 函数直调、同一 crop 像素坐标系，未跨进程。first_clip_stage 由 crop 帧 clip_px>0 判定，产物已声明 frame；但 JSON 缺行号（见 C-TRACE-004）。",
+    "data_pollution": "独立复算 pixel_identity：31 descendants，组1/组2 为 group、topil() 返回 None、含 13+16 个子层；其余 29 层 RGBA SHA 全同、diff=[]。产物把不可用层列在 unavailable 而非冒充 same，如实。3 处 DEVIATION（右袖 1949 vs 2085、右帽 1313 vs 1375、左帽 1397 vs 1332）既打印又写入 JSON check detail，未洗成一致。cubic polygon fill 在 limits:1712 声明为诊断栅格化、Photoshop 矢量填充为权威。",
+    "contract_and_side_effects": "检查 contracts/review-findings.schema.json 与 scripts/adversarial-review.mjs 门禁语义；运行诊断前后 sha256sum -c 对诊断脚本、JSON、方向裁决、curve_fit.py、psd_export.py、psd_import.py 均 OK，__pycache__ 快照无变化、无 diagnose_three_visual_defects.pyc；git status --porcelain -- src/ 仅有本任务前已存在的 background/runtime/smart/server 等改动，诊断未新增 src 改动。诊断 stdout-only，未写盘。AC5/AC6 在 JSON :1687/:1695 为 UNDECIDED 并带 generation，AC0-AC4 数值来自 output/codex-brief-2026-12-03-sharp-corner-rounded.md:86-89/:92-99，未拍新阈值。",
+    "testability": "诊断脚本独立运行成功，退出码 0，逐条打印 PASS/FAIL，20/20 PASS 属实（但 C-ASSERT-003 指出其中一条为空断言）。",
+    "boundary": "三个候选机制变更在 JSON :1639-1643 标为 candidates only、未实现、未拍板；方向纠正裁决实测（1949/1313/1397 等）与诊断自带重算已用独立命令交叉确认一致，未混同。唯一边界问题见 C-REACH-001。",
+    "four_xl": "F4_EXP SHA 与 F4_OLD_EXP 相同；产物 files 记录 8010 源与 11.13 拼版源的路径/SHA，source_note 明确使用 8010、11.13 为不同文档。独立复算 7 个区域：coarse components 与生产 _merged_piece_alphas 的 28 个 piece 排序/包围盒逐项相同，索引 5/12/14/17/18/20/22 的 origin 一致，name→piece 映射成立；4XL 区域 12 的路径 crop bbox 与 alpha bbox 同量级，clip=1297399 为真实量测而非坐标错位。",
+    "gaps": "未逐像素复核所有 7 个 4XL 区域的 worst_span 排名（只独立复核了区域 12 与全部 coarse→prod 映射）；未执行阶段二候选算法（本阶段只读，无候选实现可测）；未打开提议者自评报告。"
+  },
+  "round2": {
+    "scope": "只复核第 1 轮 5 条未关闭项，未开新战场；未新增 finding",
+    "script_rerun": "C:/Users/EDY/AppData/Local/Programs/Python/Python312/python.exe output/tests/artifacts/scripts/diagnose_three_visual_defects.py → EXIT=0，20/20 PASS、0 FAIL，3 条 DEVIATION（1949/2085、1313/1375、1397/1332）保留",
+    "C-REACH-001": "fixed：verdict=NOT_REACHABLE_UNDER_CURRENT_CONTOUR_FITTING_RULES_WITHOUT_CHANGING_CUT_LINE，全文无 ALONE；zero_clip_reachability.verdict_scope 明确 no universal claim；three_cases case1 reachable=false、case2 reachable=true/status=UNDECIDED_USER_RULING_REQUIRED 且 constraint 写 12-03 不外扩、case3 CANDIDATE_NOT_IMPLEMENTED；candidate 2 status 为 geometrically reachable + UNDECIDED",
+    "C-METRIC-002": "fixed：baseline_5xl 各层键已无 clip_dark_px，脚本无 <80 表达式；JSON:1827 与脚本:854 仅为删除说明，不算数据残留",
+    "C-ASSERT-003": "fixed：脚本:578-582 以 expected_comparable=非 group 层数 29 与 expected_unavailable=group 名为守卫，sha_ok 要求 same==expected_comparable + diff 空 + unavailable 名集合一致；same=0 时不可能 PASS",
+    "C-TRACE-004": "fixed：三组 stage_attribution/<片>/stages[i] 均含 source{file,line,production_call,definition}；引用行 psd_import.py:417/419/423/426/427 与 :437/439/440/441/442、curve_fit.py:695/742/463/895、psd_import.py:46 均核对为真",
+    "C-PROVENANCE-005": "fixed：全文 audit_script_on_same_file 0 次；recomputed_in_this_script_same_formula_as_audit 出现 11 次；baseline_provenance 明记 executed_reference_script_on_latest_export=false 与 reference_export_constant=5XL (9).psd",
+    "side_effects": "复跑前后 sha256sum -c 对诊断脚本/JSON/psd_import.py/curve_fit.py/psd_export.py 全 OK；git status --porcelain -- src/ 无新增改动"
+  },
+  "gate": {
+    "command": "node scripts/adversarial-review.mjs --critic reviews/2026-12-05-three-visual-defects/critic.json --out reviews/2026-12-05-three-visual-defects/report.md",
+    "expectedExitCode": 0,
+    "note": "第 2 轮 5 条 finding 均已复核为 fixed，verifiedBy 与本 critic identity 一致，无未关闭 P0/P1；预期 PASS。"
+  }
+}

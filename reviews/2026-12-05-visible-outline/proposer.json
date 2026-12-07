@@ -1,0 +1,143 @@
+{
+  "reviewId": "2026-12-05-visible-outline",
+  "role": "proposer",
+  "identity": "main-session (proposer)",
+  "topic": "钢笔路径参考系：从「白 Alpha 边缘」改为「可见深色描边带内缘」，并保证每个可见角点有锚点",
+  "date": "2026-12-05",
+  "target": {
+    "scope": "output/codex-brief-2026-12-05-visible-outline-pen.md（任务书 v2）；实现范围预期为 src/plugin-service/app/psd_import.py、src/plugin-service/app/curve_fit.py、tests/ 与 output/tests/artifacts/scripts/verify_visible_outline.py",
+    "stage": "方案评审已收口（2 轮 Critic + 人工裁决）；门禁 node scripts/adversarial-review.mjs EXIT=0 PASS"
+  },
+  "adjudication": {
+    "date": "2026-12-05",
+    "by": "用户（对话裁决）",
+    "decisions": [
+      "目标边 = 可见深色带内缘（5XL 上 = 白 Alpha 外 4.1667 px）",
+      "桥接缺口 = 保持跨过（可见轮廓偏差单列、不计入外轮廓判据），范围为所有被 prepare_pattern_alpha / _bridge_small_edge_notches 桥接的位置（导出文件实测约 30 处）",
+      "接受任务书 v3；F-04 / F-14 记为 accepted_risk，由 CodeBuddy 的方案评审（任务书 §5.1）复核",
+      "图 1 确认来自 E:/Downloads/5XL (22).psd，部位为左帽-5XL 与 右帽-5XL 之间的缝（底部转角）"
+    ],
+    "gate": "node scripts/adversarial-review.mjs --critic reviews/2026-12-05-visible-outline/critic.json --proposer reviews/2026-12-05-visible-outline/proposer.json → [PASS] EXIT=0（12 fixed / 2 accepted_risk）"
+  },
+  "problem": {
+    "userReport": "三张 Photoshop 截图：图 1/图 3 转角处钢笔路径没有落点、看起来偏差；图 2（V 领缺口）路径整体浮在黑色轮廓外侧，『完成错乱』，用户要求必须修复",
+    "rootCause": "read_regions 自 bb98251/7eb0146（2026-12-01）起把路径拟合到图层白 Alpha 边缘；而用户看到的黑色轮廓是组上的描边栈。5XL 导出文件里组 1 有两条 OUTSIDE 描边：白 size=3.0（最上层）与黑 size=8.0，effects.scale=138.8888676961263%，有效尺寸 4.1667 px 与 11.1111 px，白描边画在黑描边之上，因此可见深色带是 (4.1667, 11.1111] px，路径离可见黑带内缘 4.1667 px；转角处黑带内缘是半径 4.1667 px 的圆弧，路径尖角在圆心，视觉上『角没到位』",
+    "constraint": "不得改动源 PSD 像素与图层结构（今天已确认『看得见，源图没变』）；不改导出格式与契约；不新增依赖；不 git commit；不重启 8765"
+  },
+  "change": {
+    "files": [
+      "output/codex-brief-2026-12-05-visible-outline-pen.md"
+    ],
+    "summary": [
+      "v2 路线改为：保持现有白 Alpha 拟合与四步后处理完全不动，在末端新增一个『外移到可见轮廓』阶段（inner_offset==0 时必须原样返回 paths）",
+      "新增 visible_outline_offsets(layer)：沿 layer→parent 链收集 enabled 的 Stroke，有效尺寸=size×effects.scale/100；同一节点内按文件顺序、第一个在最上层，跨节点父组样式在子层样式之上（无法确定时只在『描边全在组上、图层自身无描边』时返回偏移，否则返回 (0,0)）；OUTSIDE 覆盖 0<d<=size、CENTER 覆盖 |d|<=size/2、INSIDE 不参与外部可见带；用区间端点精确计算（禁止采样）；深色带=可见颜色亮度<128 的连续区间，返回 (inner, outer)；无深色带返回 (0,0)",
+      "末端外移阶段：参考掩膜 = 白 Alpha 四周补足 >=ceil(inner_offset)+2 零边（不得被 alpha 尺寸 clamp）后 d_out<=inner_offset 的区域，裁到文档边界，并减去兄弟图层 Alpha 并集；直段沿外法向移动 inner_offset；凸角插入圆弧锚点（弧端点+至少 1 个中间点），凹角 miter 带上限；手柄保持零长度；外移后投影到参考边界并在弦偏离 >1.0 px 处补锚点；孔洞环同向处理；白 Alpha 角点（排除裁剪框/栅格边伪影）推到可见轮廓后 1.5 px 内必须有锚点",
+      "crop pad：单层单片分支的 x0/y0/x1/y1 与合并拼版分支的 _merged_piece_alphas(..., pad=...) 两处都改为 FIT_PAD+ceil(inner_offset)+2",
+      "新增只读验收脚本 verify_visible_outline.py：逐片输出描边栈 raw size/position/颜色/scale/有效尺寸与 (inner,outer)、路径 vs 可见轮廓与 vs 白 Alpha 的双向偏差、被追踪孔洞、未追踪孔洞单列、白 Alpha 角点与栅格边伪影角统计、8831 五处小缺口单列、渲染对比图",
+      "新增回归测试：描边栈推导（含 CENTER）、inner_offset==0 逐点不变、凸角圆弧锚点、参考掩膜不被栅格边界截断/被文档边界裁剪/被兄弟并集排除"
+    ],
+    "notChanged": [
+      "不改 mask_paths 默认行为；不打开 align_outer_ink；不把膨胀参考传给 snap_outlying_anchors / _pull_anchors_to_white_alpha / _prune_redundant_anchors / reinforce_corner_anchors",
+      "不改 tolerance / max_out / max_depth / max_width / min_peak / max_peak / max_gap 等全局常量",
+      "不改 prepare_pattern_alpha 缺口语义；8831 5XL 帽/袖 5 处小缺口仍必须被跨过（§3.1 裁决：保持桥接，可见轮廓偏差单列）",
+      "不改 psd_export.py、导出格式、契约、前端、manifest.yaml；不改源 PSD 与导出 PSD",
+      "不新增依赖；不 git commit；不重启 8765"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "src/plugin-service 下：python output/tests/artifacts/scripts/diag_2026-12-05_5xl_corners.py \"E:/Downloads/5XL (22).psd\" output/tests/artifacts → 前片 L13：path→white max 3.162、white→path max 21.0、8 个白 Alpha 角点全部有锚点（<=1.41 px）",
+      "python output/tests/artifacts/scripts/diag_path_offset.py \"E:/Downloads/5XL (22).psd\" → 10 片 dist median=0.00 p90=1.00 max<=4.47",
+      "python output/tests/artifacts/scripts/diag_path_offset.py \"E:/Downloads/4XL (7).psd\" → 28 片 dist median=0.00 p90=1.00 max<=3.61",
+      "python output/tests/artifacts/scripts/diag_corners_windowed.py \"E:/Downloads/4XL (7).psd\" → 已审计片 corners_without_anchor(>3px)=0",
+      "python output/tests/artifacts/scripts/critic-probe-stack.py → 5XL：组 1 白 size=3.0 OUTSIDE / 黑 size=8.0 OUTSIDE / scale=138.8888676961263；4XL：组 1 白 size=11.0 INSIDE / 黑 size=16.0 OUTSIDE / scale=277.77777777777777；两个文件的图层自身均无 Stroke",
+      "python output/tests/artifacts/scripts/critic-probe-fit.py → A) 合成矩形 dilate=0 → _sharp_corners=4，dilate=4.167 → 0，dilate=11.111 → 0；B) align_outer_ink=True,outer_offset=0 与默认调用外轮廓锚点最大差 0.3535 px；D) 后片-5XL 外轮廓 0.32% 落在兄弟并集内",
+      "python output/tests/artifacts/scripts/critic-probe-corners.py → E) 真实 5XL 前片：白 Alpha(bridged) 16 角点，膨胀 4.167 参考 6 角点（其中 (0,429)/(2037,0)/(1173,0) 为栅格边伪影）",
+      "python output/tests/artifacts/scripts/critic-probe-8831.py → 5 处缺口：bridged_px 185~198，void_under_visible_inner 12~22，void_under_visible_outer 0"
+    ],
+    "evidence": [
+      "描边栈实测（critic-probe-stack.py）：5XL (22) 组 1 = 白 3.0 OUTSIDE + 黑 8.0 OUTSIDE，scale 138.8888676961263% → 4.1667 / 11.1111 px；4XL (7) 组 1 = 白 11.0 INSIDE + 黑 16.0 OUTSIDE，scale 277.77777777777777% → 30.5556 / 44.4444 px",
+      "现状路径 vs 白 Alpha：前片 path→white max 3.162 px、white→path max 21.0 px、8/8 角点有锚点；现状路径 vs 可见轮廓：6/6 可见角点无锚点（最近 4.0~5.1 px）、角位偏差 3.0~4.0 px",
+      "v1 方案被否决的实测：_sharp_corners 在膨胀参考上失明（4→0；真实前片 16→6）；align_outer_ink=True,outer_offset=0 与默认调用差 0.3535 px；v1 PoC 零 pad 导致 6 个可见角点中 3 个为栅格边伪影；8831 五处缺口在可见内缘下仍残留 12~22 透明像素",
+      "用户截图放大件：output/tests/artifacts/images/2026-12-05-user-u1-left.png、-u2-wide.png、-u3-corner2.png；现状观感图：2026-12-05-5xl22-L13-vneck.png"
+    ],
+    "knownGaps": [
+      "图 1 的来源文件未唯一确定（其像素结构更像 4XL 型描边栈，而 4XL (7)/(6) 角点审计干净）；任务书 §6 已列为停手条件",
+      "目标边（可见深色带内缘 / 带中心 / 带外缘）与 8831 五处小缺口口径（保持桥接 / 跟随可见轮廓）均为未决分叉，任务书 §3.1 给出推荐并要求不得自行改口径",
+      "v1 PoC 的全部数字（6/6 角点、3.0/7.0/21 px 残余）已被 F-03/F-05/F-06 污染，任务书 §5.4 要求用精确区间算法 + 正确 pad 重测基线后再实现"
+    ]
+  },
+  "findings": [],
+  "responses": [
+    {
+      "findingId": "F-01",
+      "status": "fixed",
+      "note": "§2.2 表格已改为 4XL 真实值：白 size=11.0 INSIDE / 黑 size=16.0 OUTSIDE / effects.scale=277.77777777777777%，并保留有效尺寸 30.5556 / 44.4444 的换算说明；§5.2 要求验收脚本同时打印 raw size、position、颜色与 scale，避免再次抄错。"
+    },
+    {
+      "findingId": "F-02",
+      "status": "fixed",
+      "note": "v2 路线不再传 align_outer_ink（§4.1 明确禁止打开 align_outer_ink，§4.2 再次禁止）；inner_offset==0 时末端外移阶段必须原样返回 paths，不做任何计算；§5.3 判据保留 4XL ≤0.2 px 并注明目标 0 px；§5.5 增加 inner_offset==0 逐点不变的回归测试。"
+    },
+    {
+      "findingId": "F-03",
+      "status": "fixed",
+      "note": "角点集合改为取自白 Alpha（§3 第 2 条明确『不得用 _sharp_corners(膨胀参考) 当角点集合』），并要求排除裁剪框/栅格边伪影角；§4.1 明确禁止把膨胀参考传给 snap_outlying_anchors / _pull_anchors_to_white_alpha / _prune_redundant_anchors / reinforce_corner_anchors，改为末端外移阶段自带角点自检与补点；§5.3 判据随之改为『白 Alpha 角点推到可见轮廓后 1.5 px 内无锚点数 = 0』。"
+    },
+    {
+      "findingId": "F-04",
+      "status": "fixed",
+      "note": "第 1 轮已把冲突从停手条件提到 §3.1 裁决表；第 2 轮指出豁免范围只覆盖源文件 5 处、且 §4.1(2) 强制的『投影到 reference + 弦偏离>1.0px 补锚点』会在导出文件约 30 处桥接缺口上把缺口重新打开。v3 已改：§3.1 的分叉范围改为『所有被 prepare_pattern_alpha / _bridge_small_edge_notches 桥接的位置（导出文件实测约 30 处）』；§4.1(2) 明确投影/补点/圆弧锚点必须在桥接缺口掩膜（(bridged_prepared_alpha XOR raw_opaque) 膨胀 ≥2px）之外进行，掩膜内保持外移后的锚点；§5.2/§5.3 把这些位置单列报告、不计入外轮廓判据；§5.5 增加『桥接缺口掩膜生效』回归测试。此项为 v3 文本修改，未经第 3 轮独立 Critic 复核（按两轮未收敛即升级人工裁决的规则）。"
+    },
+    {
+      "findingId": "F-05",
+      "status": "fixed",
+      "note": "§4.1(2) 改为『四周补足 >=ceil(inner_offset)+2 的零边（不得被 alpha 尺寸 clamp）』+『裁到文档边界』；§5.2 要求统计并排除落在裁剪框/图层栅格边上的伪影角；§5.4 明确 v1 PoC 的 6/6 结论被 3 个伪影角污染，必须用正确 pad 重测。"
+    },
+    {
+      "findingId": "F-06",
+      "status": "fixed",
+      "note": "§4.1(1) 要求用区间端点精确计算（候选断点 = {0} ∪ {OUTSIDE size} ∪ {CENTER size/2}）并明确 CENTER 覆盖 |d|<=size/2；§5.4 要求先用该精确算法重跑基线再实现；v1 PoC 脚本在任务书里标注为『结论已被污染，仅作历史记录』。"
+    },
+    {
+      "findingId": "F-07",
+      "status": "fixed",
+      "note": "v2 不再把 reference 传给四个后处理函数，因此该调用形状问题消失；附录 B 仍明确标注 snap_outlying_anchors 返回 (result, snapped) 二元组，防止实现者按 v1 字面写法踩坑。"
+    },
+    {
+      "findingId": "F-08",
+      "status": "fixed",
+      "note": "§2.3 现状表已补『白 Alpha 边界 → 路径 max 21.0 px』并注明这正是用户抱怨的方向；§5.2 要求对『可见轮廓』与『白 Alpha 对照』都输出双向三项。"
+    },
+    {
+      "findingId": "F-09",
+      "status": "fixed",
+      "note": "§4.1(2) 要求参考掩膜减去兄弟图层 Alpha 并集（union & ~layer_alpha），只在组边界上偏移；§5.5 增加对应回归测试。"
+    },
+    {
+      "findingId": "F-10",
+      "status": "fixed",
+      "note": "§4.1(4) 要求给出 4XL（单层 2.95e8 像素）的实测峰值内存与单片耗时并写进方案；§6 增加『4XL 峰值内存或耗时明显高于改动前基线即停手』。"
+    },
+    {
+      "findingId": "F-11",
+      "status": "fixed",
+      "note": "v2 路线让四个后处理函数继续以白 Alpha 为参考，阈值语义不变；§4.2 明确禁止改这些全局常量。参考掩膜只在新阶段内部使用。"
+    },
+    {
+      "findingId": "F-12",
+      "status": "fixed",
+      "note": "§4.1(3) 明确两个分支都要改：单层单片的 x0/y0/x1/y1 与合并拼版的 _merged_piece_alphas(..., pad=...)。"
+    },
+    {
+      "findingId": "F-13",
+      "status": "fixed",
+      "note": "§4.1(1) 把顺序规则限定为『同一节点内按文件顺序、第一个在最上层；跨节点父组样式在子层样式之上』，并规定无法确定跨节点顺序时只在『描边全在组上、图层自身无描边』时返回偏移、否则返回 (0,0)；§6 增加『图层自身带描边即停手』。"
+    },
+    {
+      "findingId": "F-14",
+      "status": "fixed",
+      "note": "第 2 轮新增 P1：任务书全文未提坐标帧/缩小，而 read_regions 会把文档缩小（5XL sx=0.593、4XL 0.158），拟合在 Alpha 帧、_scale_paths 才换算；若把 inner_offset 用在输出帧，误差为 inner_offset×(1−sx)≈1.696 输出帧 px，低于 §5.3 的 max ≤2.0 px，错误实现可判通过。v3 已补：新增 §4.1(0) 坐标帧硬约束（拟合/外移/参考掩膜/角点/验收全部在 Alpha 帧；禁止在输出帧使用 inner_offset；判据 px 均指 Alpha 帧 px）；§5.2 要求脚本打印每片 sx/sy 与所用帧并做双帧自检（输出帧偏差应 ≈ inner_offset×sx）；§5.3 新增『偏移作用帧』判据行；§5.5 新增『偏移作用在 Alpha 帧』回归测试（把偏移用在输出帧必须判失败）。此项为 v3 文本修改，未经第 3 轮独立 Critic 复核。"
+    }
+  ]
+}
