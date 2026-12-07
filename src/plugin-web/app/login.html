@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>授权登录</title>
+  <link rel="icon" href="/app/jomall-logo.png">
+  <link rel="stylesheet" href="/app/login.css">
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <div class="login-brand"><img src="/app/jomall-logo.png" alt="JOMALL"><span>JOMALL 裁片工坊</span></div>
+      <h1>授权登录</h1>
+      <p class="login-sub">使用九猫 ERP 企业账号登录；登录后自动绑定当前租户。</p>
+      <form id="loginForm">
+        <label class="fld">
+          <span>租户名称</span>
+          <input id="tenantName" type="text" placeholder="九猫 ERP 中的企业名称" autocomplete="organization" required>
+        </label>
+        <label class="fld">
+          <span>账号</span>
+          <input id="account" type="text" placeholder="企业账号 / 管理员账号" autocomplete="username" required>
+        </label>
+        <label class="fld">
+          <span>密码</span>
+          <span class="pwd">
+            <input id="password" type="password" placeholder="登录密码" autocomplete="current-password" required>
+            <button id="togglePassword" type="button" aria-label="显示密码" aria-pressed="false">
+              <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.4 10.4 0 0 1 12 6c6.5 0 10 6 10 6a18.2 18.2 0 0 1-4.1 4.6"/><path d="M6.7 6.8C3.6 8.6 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button>
+          </span>
+        </label>
+        <div id="loginError" class="login-err" role="alert" hidden>
+          <strong id="errorTitle"></strong><span id="errorMessage"></span>
+        </div>
+        <button id="submit" type="submit" class="btn-login" disabled>登录</button>
+      </form>
+    </div>
+  </div>
+  <script src="/app/login.js"></script>
+</body>
+</html>

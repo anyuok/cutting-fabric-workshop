@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "backend_build": "npm run build:backend",
+  "backend_out": "desktop/electron/backend-dist/GarmentWorkbenchBackend",
+  "electron_pack": "npx electron-builder --win dir --x64 --config.directories.output=release-q42",
+  "appOutDir": "desktop/electron/release-q42/win-unpacked",
+  "resources": {
+    "backend_exe": true,
+    "models": false,
+    "plugin_service_source": false
+  },
+  "smoke_bundled_backend": {
+    "via": "bundled-exe",
+    "ok": true,
+    "evidence": "reviews/2026-12-07-electron-desktop/smoke-bundled-backend.json"
+  },
+  "target_machine_python_required": false,
+  "notes": [
+    "release/win-unpacked was locked by another process on builder; used release-q42 fallback",
+    "Q42 closed: packaged app starts GarmentWorkbenchBackend.exe, no host Python"
+  ]
+}

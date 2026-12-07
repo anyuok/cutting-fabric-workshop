@@ -1,0 +1,105 @@
+{
+  "reviewId": "2026-12-07-electron-desktop",
+  "role": "critic",
+  "identity": "isolated-critic-composer (Electron desktop round-1; no proposer self-review)",
+  "target": {
+    "scope": "ADR-0002 / desktop/electron 第三条本机交付线（无模型）",
+    "excluded": ["reviews/2026-12-07-electron-desktop/proposer.json", "提议者自述与自评"]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "electron-nav-file-protocol",
+      "severity": "P2",
+      "file": "desktop/electron/main.js",
+      "line": 42,
+      "claim": "will-navigate 对任意 file:// URL 一律放行，未限制为启动页 loading.html；本机页面一旦被注入恶意跳转或用户打开外站后再回到 file 协议，渲染进程可加载本机任意可读文件，削弱「仅 127.0.0.1」导航隔离。",
+      "evidence": "main.js:42-47 条件为「匹配 127.0.0.1/localhost」或「url.startsWith('file://')」即不 preventDefault；loadingUrl 仅用于首屏 file://…/loading.html，未在 will-navigate 中校验路径前缀。",
+      "repro": "在已加载的 http://127.0.0.1:<port>/ 页面控制台执行 location.href='file:///C:/Windows/win.ini'（或开发者构造的链接），观察窗口是否导航到该 file URL（当前逻辑会允许）。",
+      "suggestion": "仅 allowlist 打包内 loading.html（解析为规范 file: URL 后与 loadingUrl 比较）；其余 file:// 一律 preventDefault。",
+      "status": "open"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "electron-single-instance",
+      "severity": "P2",
+      "file": "desktop/electron/main.js",
+      "line": 87,
+      "claim": "未使用 app.requestSingleInstanceLock / second-instance 处理，用户双击多次可起多个 Electron 实例，各自 spawn 本机 Flask，造成端口占用、重复后台进程与「退出后端口释放」验收口径不稳定。",
+      "evidence": "desktop/electron 全目录 grep requestSingleInstanceLock|second-instance 0 命中；main.js:56-61 每次 boot 均 startLocalBackend 且无全局互斥。",
+      "repro": "连续快速启动两份 GarmentWorkbenchDesktop.exe（或 dev 下两个 npm run start），netstat 可见多个 127.0.0.1:87xx LISTENING；关闭其中一个窗口后另一实例仍占用端口。",
+      "suggestion": "主进程首行 requestSingleInstanceLock，失败则 quit；second-instance 聚焦已有窗口而非再 boot。",
+      "status": "open"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "probe-4xx-ready",
+      "severity": "P2",
+      "file": "desktop/electron/lib/backend.js",
+      "line": 29,
+      "claim": "探活把 HTTP 4xx 视为「已就绪」，端口被其它本机服务占用且仅返回 404/401 时，Electron 可能误绑错误进程并 loadURL，主窗口展示非工坊内容或古怪错误页。",
+      "evidence": "backend.js:27-29 res.statusCode >= 200 && res.statusCode < 500 即 resolve(true)；waitUntilReady 据此决定 loadURL。",
+      "repro": "在 8765 起另一 HTTP 服务对 /api/health 与 / 均返回 404，再设 GARMENT_PORT=8765 跑 npm run smoke（或 start）；若误匹配则需收窄为 2xx 或校验 /api/health JSON ok/local。",
+      "suggestion": "probePath 仅接受 2xx；优先强制 /api/health 解析 ok===true && local===true（与 smoke.mjs:55 一致）后再 loadURL。",
+      "status": "open"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "win-taskkill-async",
+      "severity": "P2",
+      "file": "desktop/electron/lib/backend.js",
+      "line": 82,
+      "claim": "Windows 上 killProcessTree 通过 spawn taskkill 即发即弃，stop 返回后后端可能仍在监听；快速重启或连续启停可能在数百毫秒内误判端口空闲或残留进程。",
+      "evidence": "backend.js:82-85 spawn('taskkill', …) 无 await/on('exit')；Critic 复现：`node -e` 中 startLocalBackend→stop() 后立即 probeLocal(port)` → alive true；等待 300ms 后 alive false。",
+      "repro": "desktop/electron 下执行：`node -e \"const {startLocalBackend,probeLocal}=require('./lib/backend');(async()=>{const b=await startLocalBackend();b.stop();console.log('0ms',await probeLocal(b.port,300));await new Promise(r=>setTimeout(r,300));console.log('300ms',await probeLocal(b.port,300));})();\"`",
+      "suggestion": "Windows stop 等待 taskkill 退出（Promise 包装）或轮询至 probeLocal 失败再 resolve；before-quit 延迟 app.quit 直至后端已停。",
+      "status": "open"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "smoke-psd-path-hardcoded",
+      "severity": "P2",
+      "file": "desktop/electron/scripts/smoke-psd.mjs",
+      "line": 16,
+      "claim": "PSD 烟测默认样本路径写死为构建机绝对路径，CI 或其它开发者 clone 后若无 GARMENT_SMOKE_PSD 则依赖偶然存在的 local_data；有损第三条线可复现验收。",
+      "evidence": "smoke-psd.mjs:15-17 roots 首项为 `E:\\\\Nine_Cats_document\\\\11.27 生产文件画路径\\\\…`；reviews/2026-12-07-electron-desktop/smoke-psd.json 中 psd 字段指向该路径。",
+      "repro": "在无该目录且无 GARMENT_SMOKE_PSD 的机器上 npm run smoke:psd → skipped:false 不可达，输出 NO_PSD_SAMPLE 或找样失败。",
+      "suggestion": "仓库内放小型脱敏 .psd fixture（或仅文档化 env）；删除机器专属绝对路径，findPsd 只查 repo fixture + env。",
+      "status": "open"
+    },
+    {
+      "id": "F-06",
+      "ruleId": "packaged-python-dependency",
+      "severity": "P2",
+      "file": "desktop/electron/lib/paths.js",
+      "line": 42,
+      "claim": "打包产物未捆绑 Python/后端 exe，resolvePythonExecutable 在 Windows 默认 py、否则 python3；纯净 Windows 双击目录包会在 boot 阶段失败，与「安装后双击启动」产品表述存在落差（Q42 仍 open）。",
+      "evidence": "paths.js:42-46 无嵌入式解释器；package.json:33-48 extraResources 仅复制 plugin-service 源码；reviews/2026-12-07-electron-desktop/pack.json notes 含「Runtime still requires local py/python (Q42 open)」；docs/03-工程/打包与发布-v0.1.md:185 同述。",
+      "repro": "在无 Python/py launcher 的 Windows VM 解压 release/win-unpacked 并运行 exe → 本机服务未就绪错误（依赖 assertWorkshopPresent/spawn 失败或探活超时）。",
+      "suggestion": "Q42 关闭前在文档与 UI 错误页明示依赖；或后续 extraResources 捆绑嵌入式 Python / GARMENT_BACKEND_EXE 默认可执行后端。",
+      "status": "open"
+    },
+    {
+      "id": "F-07",
+      "ruleId": "pack-bloat-tests",
+      "severity": "P3",
+      "file": "desktop/electron/package.json",
+      "line": 50,
+      "claim": "plugin-web extraResources 未排除 tests/ 与 *.browser.cjs，目录包体积膨胀且夹带仅 CI 用的浏览器脚本，与「无模型最小资源」清单精神略偏离。",
+      "evidence": "package.json:50-57 filter 仅排除 node_modules 与 __pycache__，未 !**/tests/**；pack.json approx_bytes≈282093661。",
+      "suggestion": "extraResources filter 增加 !**/tests/**、!**/*.browser.cjs。",
+      "status": "advisory"
+    }
+  ],
+  "verifiedDimensions": [
+    "正确性：Critic 复跑 desktop/electron `node scripts/smoke.mjs` → ok:true、healthOk、processStopped（8766）；smoke-psd.json 在样本存在时 ok:true。packaged WEB_ROOT：server.py:30 相对 resources/plugin-service 与 paths.js:28-29 一致。",
+    "安全（本机绑定）：launch.py 默认不传 --lan → app.run(host='127.0.0.1')；Critic netstat 探针见 `TCP 127.0.0.1:<port> … LISTENING` 无 0.0.0.0。webPreferences：main.js:20-26 contextIsolation/nodeIntegration:false/sandbox:true。preload.js 仅暴露 garmentDesktop 标识。",
+    "安全（导航）：127.0.0.1/localhost 正则限制与 shell.openExternal 外链分流存在；file:// 任意放行见 F-01。",
+    "打包资源：release/win-unpacked/resources 无 models/、training_runtime/、*.onnx（PowerShell 递归检索 0 文件）；与 pack.json resources 布尔字段一致。",
+    "平台契约隔离：contracts/ 无 /api/health；仓库根 `npm run validate:manifest` exit 0；desktop/electron 未改 manifest.yaml。",
+    "启停与泄漏：smoke processStopped 在 1.5s 等待后通过；瞬时探活仍可能见残留见 F-04；无单实例见 F-02。",
+    "可测试性：smoke 无 GUI 覆盖主进程；smoke-psd 路径硬编码见 F-05。",
+    "兼容性：Q42 打包机 Python 依赖见 F-06；Windows signAndEditExecutable:false 已在 pack.json 记录。"
+  ],
+  "verdict": "NEEDS-FIX —— 无 P0/P1，但 6 条 P2 需在合并/标完成前关闭或 accepted_risk；P3 advisory 1 条。"
+}

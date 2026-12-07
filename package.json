@@ -14,7 +14,10 @@
     "validate:manifest": "node scripts/validate-manifest.mjs",
     "check:materials": "node scripts/check-release-materials.mjs --allow-todo",
     "tenant:smoke": "node scripts/tenant-boundary.mjs",
-    "progress:report": "node scripts/generate-progress-dashboard.mjs"
+    "progress:report": "node scripts/generate-progress-dashboard.mjs",
+    "desktop:start": "npm --prefix desktop/electron start",
+    "desktop:smoke": "npm --prefix desktop/electron run smoke",
+    "desktop:pack": "npm --prefix desktop/electron run pack:dir"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

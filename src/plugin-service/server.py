@@ -1,10 +1,10 @@
-import base64, io, json, re, uuid, zipfile, time
+import base64, io, json, os, re, sys, uuid, zipfile, time
 from pathlib import Path
 from xml.sax.saxutils import escape
 import numpy as np
 import cv2
 from PIL import Image,ImageDraw
-from flask import Flask, request, jsonify, send_file, send_from_directory
+from flask import Flask, request, jsonify, send_file, send_from_directory, Response
 from app.engine import segment, contours
 from app.smart import predict
 from app.background import remove_background
@@ -25,9 +25,21 @@ from app.psd_samples import import_psd_samples
 from app.semantic_selection import semantic_candidates, validate_point, validate_model, MODEL_LABELS, request_ident, candidate_status, cancel_candidate
 from app.selection_pipeline import canonical_rgb, candidate_region, restore_candidates, bounded_refinement, checked_points
 
+def resolve_web_root():
+    # Electron / PyInstaller may embed pages under ASSET_ROOT; env wins for tests.
+    env=os.environ.get('GARMENT_WEB_ROOT')
+    if env:return Path(env).expanduser().resolve()
+    bundled=ASSET_ROOT/'plugin-web'/'app'
+    if (bundled/'index.html').is_file():return bundled
+    if getattr(sys,'frozen',False):
+        exe_dir=Path(sys.executable).resolve().parent
+        for candidate in (exe_dir/'plugin-web'/'app',exe_dir.parent/'plugin-web'/'app'):
+            if (candidate/'index.html').is_file():return candidate
+    return Path(__file__).resolve().parent.parent/'plugin-web'/'app'
+
 ROOT=data_root()
 ROOT.mkdir(parents=True,exist_ok=True)
-WEB_ROOT=Path(__file__).resolve().parent.parent/'plugin-web'/'app'
+WEB_ROOT=resolve_web_root()
 app=Flask(__name__,static_folder=str(WEB_ROOT),static_url_path='/app')
 samples=SampleStore(ROOT/'local_data'/'samples')
 training=TrainingJobs(ROOT,ASSET_ROOT)
@@ -64,6 +76,33 @@ def foreground_model_ready():
             and (Path(__file__).resolve().parent/'models'/'background.onnx').is_file())
 @app.get('/')
 def index(): return send_file(WEB_ROOT/'index.html')
+@app.get('/api/health')
+def health():
+    # Local desktop / ops probe only. Not a platform contract field.
+    return jsonify(ok=True, local=True, host='127.0.0.1', foreground_model_ready=foreground_model_ready())
+
+@app.post('/auth/login')
+def auth_login():
+    # Same-origin stand-in for POST {baseUrl}/auth/login. Desktop shell can also call the host directly.
+    from app.auth_upstream import AuthUpstreamError, LoginRejected, auth_config_candidates, forward_login, resolve_auth_base
+    try:
+        raw = request.get_data(cache=False) or b''
+        if len(raw) > 8192:
+            return jsonify(code='VALIDATION_FAILED', message='登录请求无效'), 400
+        try:
+            payload = json.loads(raw.decode('utf-8'))
+        except (UnicodeError, json.JSONDecodeError):
+            return jsonify(code='VALIDATION_FAILED', message='登录请求无效'), 400
+        status, content, content_type = forward_login(
+            resolve_auth_base(candidates=auth_config_candidates(WEB_ROOT)), payload)
+        mime = content_type.split(';', 1)[0].strip() or 'application/json'
+        return Response(content, status=status, mimetype=mime)
+    except LoginRejected as rejected:
+        return jsonify(code=rejected.code, message=rejected.message), rejected.status
+    except AuthUpstreamError:
+        return jsonify(code='UPSTREAM_UNAVAILABLE', message='请稍后重试。'), 503
+    except Exception:
+        return jsonify(code='UPSTREAM_UNAVAILABLE', message='请稍后重试。'), 503
 @app.get('/guide.md')
 def download_guide():return send_file(ASSET_ROOT/'操作指南.md',as_attachment=True,download_name='裁片工坊操作指南.md')
 @app.post('/api/segment')

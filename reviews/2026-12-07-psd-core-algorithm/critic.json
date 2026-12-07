@@ -1,0 +1,27 @@
+{
+  "reviewId": "2026-12-07-psd-core-algorithm",
+  "role": "critic",
+  "identity": "independent-agent:algorithm_doc_critic",
+  "target": {
+    "scope": "PSD 一键裁片识别算法文档及 P-16/Q39-Q41 记录",
+    "files": [
+      "docs/02-设计/PSD一键裁片识别核心算法-v0.1.md",
+      "docs/07-计划/插件实现任务板-v0.1.md"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "algorithm-factual-accuracy",
+      "severity": "P2",
+      "file": "docs/02-设计/PSD一键裁片识别核心算法-v0.1.md",
+      "line": 57,
+      "claim": "初稿将 0.90–0.96 白纸比例区间描述成依赖白纸名称/二维码规则通过，但实现没有白纸名称白名单，只有二维码名称排除。",
+      "evidence": "源码 `src/plugin-service/app/psd_import.py::_is_paper_pattern`：名称含二维码时返回 False；否则 `light>=.96` 或 `light>=.90` 即返回 True。",
+      "suggestion": "准确说明阈值及唯一的二维码名称排除规则。",
+      "status": "fixed",
+      "verifiedBy": "independent-agent:algorithm_doc_critic",
+      "response": "已修复 §3.3 两段，均说明 0.96 及 0.90–0.96 比例通过，二维码名称排除，且没有白纸名称白名单。Critic 第二轮核对通过。"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "reviewId": "2026-12-07-psd-core-algorithm-plain-language",
+  "role": "critic",
+  "identity": "independent-agent:algorithm_doc_critic",
+  "target": {
+    "scope": "通俗版说明准确性和易读性",
+    "files": ["docs/02-设计/PSD一键裁片识别核心算法-v0.1.md"]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "algorithm-factual-accuracy",
+      "severity": "P2",
+      "file": "docs/02-设计/PSD一键裁片识别核心算法-v0.1.md",
+      "line": 13,
+      "claim": "初稿说图层带钢笔矢量线就会被读取，范围宽于实现实际支持的矢量蒙版路径。",
+      "evidence": "`src/plugin-service/app/reference.py::layer_paths` 只检查 `layer.vector_mask`，且 `read_regions` 在 alpha 回退前调用该函数。",
+      "suggestion": "将白话说明限定为 PSD 图层保存的可读取矢量蒙版路径，并指出其他路径不一定读取。",
+      "status": "fixed",
+      "verifiedBy": "independent-agent:algorithm_doc_critic",
+      "response": "已修为“图层本身保存了可读取的钢笔裁片线（技术上叫矢量蒙版路径）”，并说明其他路径不一定被读取；Critic 已复核。"
+    }
+  ]
+}

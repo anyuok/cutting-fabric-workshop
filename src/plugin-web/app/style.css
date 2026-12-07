@@ -31,3 +31,5 @@ select{width:100%;padding:10px;margin-top:8px;border:1px solid #d6dfd3;border-ra
 #seamChoiceGallery:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:10px}
 #seamChoiceGallery button{padding:4px;min-width:0;margin:0}#seamChoiceGallery canvas{position:static;width:76px;max-width:100%;height:90px;background:repeating-conic-gradient(#e2e5df 0% 25%,#fafbf8 0% 50%) 0/10px 10px}
 #seamChoiceGallery span{display:block;font-size:10px;line-height:1.5}#seamChoiceGallery button.active{border-color:#24784e;background:#e1eee4}
+header b.brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+header b.brand img{height:28px;width:auto;display:block}

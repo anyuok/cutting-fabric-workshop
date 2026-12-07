@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "command": "npm run pack:dir",
+  "appOutDir": "desktop/electron/release/win-unpacked",
+  "exe": "GarmentWorkbenchDesktop.exe",
+  "resources": {
+    "plugin-service": true,
+    "plugin-web": true,
+    "models": false,
+    "training_runtime": false,
+    "local_data": false
+  },
+  "notes": [
+    "win.signAndEditExecutable=false to avoid winCodeSign symlink privilege failure on this machine",
+    "CSC_IDENTITY_AUTO_DISCOVERY=false during pack",
+    "Runtime still requires local py/python (Q42 open)"
+  ],
+  "approx_bytes": 282093661
+}

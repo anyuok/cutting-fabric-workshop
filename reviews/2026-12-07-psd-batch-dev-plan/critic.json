@@ -1,0 +1,81 @@
+{
+  "reviewId": "2026-12-07-psd-batch-dev-plan",
+  "role": "critic",
+  "identity": "codex-independent-devplan-critic",
+  "target": {
+    "scope": "PSD 批量裁片五轮开发计划及 Cursor 首轮任务书，含离线单件内核验收和平台接入门禁",
+    "baselineHead": "9571195",
+    "reviewedBlobs": {
+      "docs/07-计划/PSD批量裁片开发计划-v0.1.md": "8fa44d71b08ced8202134cf5efa70c0d68d23e16",
+      "output/cursor-brief-psd-batch-r1.md": "eafce27fa7f35ed35d7701441801d8e920cf0fe3"
+    },
+    "revisionVerification": "复核最终计划第 18、47 行。Q38 在隔离夹具预检宿主授权和既有文件保护，第 4 轮再接入实际批次并验收磁盘落盘。第 49 行保留未验证并行同名保护时的手动下载回退，第 19 行继续限制自动保存开启。该修订与设计 §3.1、§5 一致，首轮任务书和四项发现的关闭证据未变。",
+    "dimensions": {
+      "正确性": "核对 read_regions、completeImportedPsd 和 annotate_psd 的工作尺寸、顺序重名、源层及合并拼版语义，复核新内核的异常与逐片比对验收。",
+      "数据与租户": "首轮仅本地隔离夹具。正式任务和取件归属在平台接缝冻结前确认，第三轮验证查询与下载越权和租户切换。",
+      "并发与一致性": "复核首轮同卷独占暂存、原子无覆盖发布及竞态用例。第三轮覆盖重复提交、租约与旧尝试，第四轮以同名保护作为自动保存上线条件。",
+      "契约": "确认 OpenAPI 缺少批量接缝，首轮禁止改平台契约，后续按 P-14、Q34、Q36 确认并冻结契约后开工。",
+      "安全": "首轮限制合成或公开最小夹具及独立工作区。正式阶段验证宿主授权、越权与目录授权，Q38 未确认前保留手动取件。",
+      "兼容性": "旧单件 HTTP 与工作台留在现有入口，共享 PSD 内核通过基线回归，正式界面需保留当前工程，下载作为自动保存兼容回退。",
+      "可测试性": "实际执行四个 PSD 基线套件共 39 项，离线原型检查、manifest 校验及 git diff --check 通过。全项目校验因现有 better-notes 副本漂移退出 1。新内核测试将在首轮实现后执行。"
+    }
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "source-psd-export-regression",
+      "severity": "P1",
+      "file": "output/cursor-brief-psd-batch-r1.md",
+      "line": 29,
+      "claim": "初稿的回归命令未执行首轮会复用和可能修改的原尺寸 PSD 导出测试。",
+      "evidence": "初稿运行 test_psd.py。该文件第 4 行导入 build_psd，第 11 行用图像和蒙版新建 PSD。原尺寸 HTTP 分支 server.py:309–318 调用 annotate_psd。test_psd_source_export.py:343–395、440–471 才覆盖路径槽用尽后以载体回读、同名源层及原尺寸缩放。",
+      "repro": "执行初稿三条现有 PSD 命令为 15 项，原尺寸源文件导出的 24 项均未被加载。",
+      "suggestion": "将 test_psd_source_export.py 列为基线和改后回归，保留 test_psd.py 保护非原尺寸分支。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-devplan-critic",
+      "verificationEvidence": "任务书现第 29 行有 test_psd_source_export.py。已从 src/plugin-service 实跑该命令，24 项通过，另外三套回归 15 项通过。计划第 69 行的 39 项与结果相符。"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "publish-atomically-without-clobbering",
+      "severity": "P1",
+      "file": "output/cursor-brief-psd-batch-r1.md",
+      "line": 15,
+      "claim": "初稿的目标存在用例可以放过发布时覆盖已有文件的竞态，也未限定暂存和目标同卷。",
+      "evidence": "初稿第 13、15–16 行要求拒绝现有目标、先暂存后校验发布，但用例仅要求目标已存在或写入失败。设计 §3 和 §4 要求旧尝试不能覆盖结果，已有文件不被覆盖。",
+      "repro": "先确认目标缺失，待候选 PSD 校验通过后由第二个执行者占用目标，再让第一个执行者运行覆盖式重命名。即使静态已有目标和写入失败用例均通过，第二个执行者的数据仍会被替换。",
+      "suggestion": "在目标父目录用单次独占暂存，并令发布操作本身具备原子与禁止覆盖语义。加入检查后、发布前占用目标的确定性用例。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-devplan-critic",
+      "verificationEvidence": "任务书现第 15–16 行与计划第 28–30 行要求同卷独占暂存、原子无覆盖操作、无法支持时清理并失败、竞争中的既有目标字节不变。此次复核的是计划要求，实际发布行为由首轮测试验证。"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "isolate-dirty-workspace-before-development",
+      "severity": "P2",
+      "file": "output/cursor-brief-psd-batch-r1.md",
+      "line": 8,
+      "claim": "初稿可复制任务书把隔离当作文件重叠时的补救，未兑现开发计划要求始终在隔离工作区实施的条件。",
+      "evidence": "计划第 15 行限定隔离工作区，任务书初稿只说有文件重叠时先做隔离验证。git status --short --branch 显示原工作区位于 feat/psd-batch-prototype，任务板已改，且存在未跟踪的计划、任务书和四份独立评审 PSD。",
+      "repro": "将初稿代码块单独派发。现有工作区没有待实现 PSD 代码变化，因而不触发初稿的文件重叠条件，Cursor 可以直接在当前原型分支写新内核。",
+      "suggestion": "将独立工作区设为首轮开工步骤，分别保留未提交的方案原文和版本基线，核对 PSD 代码一致后再实施。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-devplan-critic",
+      "verificationEvidence": "现任务书第 8 行和计划第 27 行明确先记录原工作区，再独立开发并从原工作区读取未提交材料，目标代码基线锁定一致后继续。评审未修改 Git 元数据。"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "single-and-batch-geometry-parity",
+      "severity": "P2",
+      "file": "output/cursor-brief-psd-batch-r1.md",
+      "line": 16,
+      "claim": "初稿新内核用例缺少设计点名的输入类别和逐片对照，路径存在即可被误解为几何等价。",
+      "evidence": "设计 §4 第 50 行要求透明独立图层、合并拼版、不同位深、带路径输入的单件与批量同源对照。psd_import.py:564–568 和 604–633 分别走现有路径或组蒙版、合并拼版分支，psd_export.py:328–354 按一层一片或同层多片写入。初稿新测试没有规定后三种夹具和逐片回读字段。",
+      "repro": "新内核对同层多裁片仅保留一片，或者保留锚点但丢掉手柄。基础透明片能够写出可编辑路径，旧入口的原尺寸测试仍可通过。",
+      "suggestion": "同一合成样本经旧单件链路和新内核导出，覆盖全部约定类别，逐片对照名称、源层映射、闭合路径及原尺寸锚点和手柄。",
+      "status": "fixed",
+      "verifiedBy": "codex-independent-devplan-critic",
+      "verificationEvidence": "任务书现第 16 行和计划第 28–30 行明确了夹具类别、同源旧单件流程对照以及逐片回读检查。几何等价性由首轮实现后的测试结果判定。"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "name": "garment-workbench-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "裁片工坊本机桌面壳（Electron + 内置无模型后端，目标机无需 Python）",
+  "author": "jomall",
+  "main": "main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:psd": "node scripts/smoke-psd.mjs",
+    "smoke:backend": "node scripts/smoke-bundled-backend.mjs",
+    "build:backend": "node scripts/build-backend.mjs",
+    "pack:dir": "node scripts/pack-dir.mjs",
+    "pack:nsis": "npm run build:backend && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.jomall.garment-workbench.desktop",
+    "productName": "JOMALL 裁片工坊",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "resources/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "backend-dist/GarmentWorkbenchBackend",
+        "to": "backend/GarmentWorkbenchBackend"
+      },
+      {
+        "from": "resources/update-config.json",
+        "to": "update-config.json"
+      }
+    ],
+    "publish": {
+      "provider": "generic",
+      "url": "http://127.0.0.1:9/garment-workbench-updates"
+    },
+    "win": {
+      "icon": "resources/icon.png",
+      "target": [
+        "dir"
+      ],
+      "signAndEditExecutable": false,
+      "artifactName": "JOMALL裁片工坊安装包.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "JOMALL 裁片工坊"
+    }
+  }
+}

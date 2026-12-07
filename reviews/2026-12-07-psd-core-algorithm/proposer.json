@@ -1,0 +1,15 @@
+{
+  "reviewId": "2026-12-07-psd-core-algorithm",
+  "role": "proposer",
+  "identity": "root:codex-proposer",
+  "target": {
+    "scope": "整理当前 PSD 一键裁片识别算法、性能边界、测试依据与未决验收问题"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "response": "fixed：改写 §3.3 白纸过滤规则；Critic 第二轮确认文档规则与 `_is_paper_pattern` 一致。"
+    }
+  ]
+}

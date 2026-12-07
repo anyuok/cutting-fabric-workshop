@@ -1,0 +1,117 @@
+{
+  "reviewId": "2026-12-07-electron-desktop",
+  "role": "critic",
+  "identity": "isolated-critic-round2-composer (Electron desktop round-2;复核 F-01..F-07 only)",
+  "target": {
+    "scope": "ADR-0002 / desktop/electron 第三条本机交付线 —— 第 2 轮仅复核 round1 未关闭项",
+    "excluded": ["新开战场", "proposer.json 除 responses 外自评"]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "electron-nav-file-protocol",
+      "severity": "P2",
+      "file": "desktop/electron/main.js",
+      "line": 57,
+      "claim": "will-navigate 对任意 file:// URL 一律放行，未限制为启动页 loading.html。",
+      "evidence": "round2 实读 main.js:17-19 loadingFileUrl()、25-30 isAllowedLoadingFile 仅 url===loadingFileUrl()；57-59 will-navigate 仅放行 isAllowedLocalHttp 或 isAllowedLoadingFile，任意其它 file://（如 file:///C:/Windows/win.ini）会 preventDefault。",
+      "repro": "静态：不再存在 url.startsWith('file://') 放行（round1 main.js:42-47 模式已移除）。",
+      "suggestion": "（已落实）仅 allowlist 打包内 loading.html。",
+      "status": "fixed",
+      "verifiedBy": "isolated-critic-round2-composer (Electron desktop round-2;复核 F-01..F-07 only)"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "electron-single-instance",
+      "severity": "P2",
+      "file": "desktop/electron/main.js",
+      "line": 8,
+      "claim": "未使用 app.requestSingleInstanceLock，多实例可重复 spawn Flask。",
+      "evidence": "round2 实读 main.js:8-11 requestSingleInstanceLock 失败即 app.quit()；101-107 second-instance 聚焦/还原已有 mainWindow；56-67 boot 仅在 gotLock 分支 whenReady。全目录已无「仅 startLocalBackend 无互斥」路径。",
+      "repro": "grep desktop/electron requestSingleInstanceLock → main.js:8；second-instance → main.js:102。",
+      "suggestion": "（已落实）单实例锁 + second-instance 聚焦。",
+      "status": "fixed",
+      "verifiedBy": "isolated-critic-round2-composer (Electron desktop round-2;复核 F-01..F-07 only)"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "probe-4xx-ready",
+      "severity": "P2",
+      "file": "desktop/electron/lib/backend.js",
+      "line": 46,
+      "claim": "探活把 HTTP 4xx 视为已就绪，可能误绑非工坊进程。",
+      "evidence": "round2 实读 backend.js:46-54 probeLocal 要求 status 200-299，且 JSON parse 后 ok===true && local===true；与 smoke.mjs:55 healthOk 口径一致。smoke.json healthOk:true（Critic 复跑 node scripts/smoke.mjs exit 0）。",
+      "repro": "4xx / 非 health JSON 在 probeLocal 返回 false，waitUntilReady 不会 loadURL。",
+      "suggestion": "（已落实）2xx + /api/health 契约字段。",
+      "status": "fixed",
+      "verifiedBy": "isolated-critic-round2-composer (Electron desktop round-2;复核 F-01..F-07 only)"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "win-taskkill-async",
+      "severity": "P2",
+      "file": "desktop/electron/lib/backend.js",
+      "line": 91,
+      "claim": "Windows taskkill 即发即弃，stop 后端口仍瞬时存活。",
+      "evidence": "backend.js:91-99 runTaskKill 包装 spawn taskkill 并 await exit；104-106 win32 killProcessTree await runTaskKill；174-177 stop() 先 killProcessTree 再 waitUntilStopped(port)。Critic 复现：`desktop/electron` 下 node -e startLocalBackend→stop()→probeLocal(300ms) → {\"afterStopAlive\":false}。smoke.json processStopped:true。",
+      "repro": "同上 node -e 命令；afterStopAlive false（exit 0）。",
+      "suggestion": "（已落实）await taskkill + 轮询至 probeLocal 失败。",
+      "status": "fixed",
+      "verifiedBy": "isolated-critic-round2-composer (Electron desktop round-2;复核 F-01..F-07 only)"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "smoke-psd-path-hardcoded",
+      "severity": "P2",
+      "file": "desktop/electron/scripts/smoke-psd.mjs",
+      "line": 16,
+      "claim": "PSD 烟测默认样本路径写死构建机绝对路径，clone 后不可复现。",
+      "evidence": "round2 实读 smoke-psd.mjs:12-20 findPsd 仅 GARMENT_SMOKE_PSD 或 repo fixtures/local_data；注释 L16 明示无 machine-absolute。grep desktop/electron Nine_Cats_document → 0 命中。无样本时 out.note=NO_PSD_SAMPLE 且 skipped:true、exit 0（L93-94,128）。",
+      "repro": "reviews/smoke-psd.json 中 psd 可为 env/扫描所得路径，非脚本硬编码。",
+      "suggestion": "（已落实）fixture + env only。",
+      "status": "fixed",
+      "verifiedBy": "isolated-critic-round2-composer (Electron desktop round-2;复核 F-01..F-07 only)"
+    },
+    {
+      "id": "F-06",
+      "ruleId": "packaged-python-dependency",
+      "severity": "P2",
+      "file": "desktop/electron/lib/paths.js",
+      "line": 42,
+      "claim": "打包产物未捆绑 Python/后端 exe，纯净 Windows 双击会 boot 失败，与产品表述有落差（Q42 open）。",
+      "evidence": "round2 实读 paths.js:42-46 仍解析 py/python3/GARMENT_* env，无嵌入式解释器；package.json extraResources 仍仅 plugin-service 源码。缓解：main.js:75-77 boot catch 错误页文案明示「本版桌面包需要本机已安装 Python 3…见 TODO:Q42」。",
+      "repro": "无 Python VM 仍会失败 —— 与 round1 一致，属已知版本范围。",
+      "suggestion": "Q42 关闭前 bundled Python 或 GARMENT_BACKEND_EXE；本切片 accepted_risk。",
+      "status": "accepted_risk",
+      "approvedBy": "产品/责任人（第三条无模型本机切片；提议者 responses F-06 称 User confirmed third-line no-model first slice）",
+      "approvalEvidence": "reviews/2026-12-07-electron-desktop/proposer.json responses[F-06].status=accepted_risk + note；docs/任务板 Q42 仍 open（与 F-06 设计一致，未在本轮声称关闭 Q42）",
+      "mitigation": "启动失败时 Electron 错误页与 console 明示 Python/requirements 依赖；文档与 pack.json 已登记 Q42；可用 GARMENT_PYTHON / GARMENT_BACKEND_EXE 覆盖。",
+      "rollbackPlan": "用户安装 Python 3 并按 requirements.txt 装依赖，或设置 GARMENT_BACKEND_EXE 指向独立后端可执行文件；后续版本以 Q42 关闭交付捆绑运行时。"
+    },
+    {
+      "id": "F-07",
+      "ruleId": "pack-bloat-tests",
+      "severity": "P3",
+      "file": "desktop/electron/package.json",
+      "line": 57,
+      "claim": "plugin-web extraResources 未排除 tests/ 与 *.browser.cjs，目录包膨胀。",
+      "evidence": "round2 实读 package.json:53-58 filter 含 !**/tests/**、!**/*.browser.cjs（round1 仅排除 node_modules/__pycache__）。",
+      "repro": "静态核对 filter 条目存在。",
+      "suggestion": "（已落实）排除 tests 与 browser 脚本。",
+      "status": "fixed",
+      "verifiedBy": "isolated-critic-round2-composer (Electron desktop round-2;复核 F-01..F-07 only)"
+    }
+  ],
+  "newFindingsNote": "无新增 findings（round2 禁止开新战场）。",
+  "verifiedDimensions": [
+    "正确性：Critic 复跑 desktop/electron node scripts/smoke.mjs → ok:true、healthOk、processStopped（8766）。",
+    "F-04：stop 后立即 probeLocal → afterStopAlive:false。",
+    "安全导航：F-01 file:// 仅 exact loading.html。",
+    "单实例：F-02 requestSingleInstanceLock + second-instance。",
+    "探活：F-03 2xx + /api/health ok/local。",
+    "烟测路径：F-05 无机器绝对路径默认。",
+    "打包依赖：F-06 accepted_risk，错误文案已加。",
+    "打包体积：F-07 tests/browser 已排除。"
+  ],
+  "verdict": "APPROVED —— round1 六项 P2 均已 fixed 或 accepted_risk（F-06）；P3 F-07 fixed。无未关闭 P0/P1。"
+}

@@ -1,0 +1,112 @@
+{
+  "reviewId": "2026-12-07-offset-fix",
+  "role": "critic",
+  "identity": "independent-agent:offset-fix-critic",
+  "target": {
+    "head": "9571195",
+    "scope": "scheme-B offset bridge→pad→dilate→refit",
+    "files": [
+      "src/plugin-service/app/psd_import.py",
+      "src/plugin-service/app/curve_fit.py",
+      "src/plugin-service/tests/test_psd_contour_regression.py",
+      "src/plugin-service/tests/test_corner_snap_guard.py",
+      "output/tests/artifacts/data/2026-12-07-offset-fix.json",
+      "output/tests/artifacts/data/2026-12-07-offset-fix-v10.json"
+    ]
+  },
+  "scan": {
+    "correctness": "5XL a'–f' all true in 2026-12-07-offset-fix.json (pass=true) and 2026-12-07-offset-fix-v10.json (all_pass=true); corners_restated 4/4 pass; tangles all 0. No P0/P1 main-flow failure on the 8831 5XL target.",
+    "data_tenant": "not applicable (local PSD import, no tenant keys)",
+    "concurrency": "not applicable",
+    "contract": "not applicable (geometry pipeline, no contracts/ field change)",
+    "security": "not applicable",
+    "compatibility": "4XL (7).psd stroke stack is not 8831-style; hood/sleeve bridge_part_notches is disconnected",
+    "testability": "pad-lid / re-bridge hazard has comments but no hermetic test; ink-edge XS test still calls mask_paths(align_outer_ink=True); notch_crossing 口径 conflicts with dilated rim"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "notch-crossing-vs-dilated-rim",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_notch_crossing_invariant.py",
+      "line": 173,
+      "claim": "缺口直跨不变式仍要求 chord_samples_inside>0，但方案 B 膨胀后钢笔贴在 outset 外缘，折线采样全部落在填充外（samples_inside=0）。f' 用空采样的 max_depth=0 判通过，与旧不变式互相矛盾。",
+      "evidence": "test_notch_crossing_invariant.py L173：self.assertGreater(result[\"chord_samples_inside\"], 0)。output/tests/artifacts/data/2026-12-07-offset-fix.json 51 处 chord_samples_inside 全部为 0（rg 无非零值）；各片 pass_f_prime=true。verify_offset_fix.py L161–164 的 f' 只要求 anchors_inside==0 且 chord_max_depth_px<=2.5；无样本时 max(..., default=0)=0，因此钢笔完全不进入填充也会过 f'。",
+      "repro": "对照 2026-12-07-offset-fix.json 任意 fills[].chord_samples_inside 与 python -B -m unittest tests.test_notch_crossing_invariant.NotchCrossingInvariantTest.test_notch_crossing_with_and_without_stage_c（源 5XL 在场时）。",
+      "suggestion": "先书面裁定方案 B 下缺口是「直跨填充」还是「沿膨胀外缘绕过」；再改断言或改拟合，二者只能留一种。",
+      "status": "fixed"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "sample-style-mismatch-4xl",
+      "severity": "P2",
+      "file": "src/plugin-service/app/psd_import.py",
+      "line": 154,
+      "claim": "E:\\Downloads\\4XL (7).psd 不是 8831 式「先白 OUTSIDE 再深色」描边栈，不能作为方案 B 的同口径回归样本。后片1 外向扫描得到 outset=0；图层 1 自身带描边会触发 dark_band_inner_outset 停手。",
+      "evidence": "独立打开 4XL (7).psd：size=(11654, 25861)。后片1 own=False，strokes=[(11.0,'INSIDE',(255,255,255)),(16.0,'OUTSIDE',(0,0,0))]，dark_band_inner_outset=0.0（psd_import.py L142–158 只把 OUTSIDE/CENTER 记入 breaks，首区间 (0,16) 被黑 OUTSIDE 覆盖，return lo=0）。图层 1 own=True，dark_band_inner_outset 抛 ValueError「图层自身带描边…已停手」（L135–138）。34 个可见层中 outset>0 的为 0。对照 8831 5XL：offset-fix.json stroke_stack.raw_white_outside=3.0、outset=3.0、own_stroke=false。",
+      "repro": "python -c \"from app.psd_import import open_psd, dark_band_inner_outset, _stroke_chain; psd=open_psd(r'E:\\\\Downloads\\\\4XL (7).psd'); ...\" 打印后片1 / 图层 1 的 own、strokes、outset。",
+      "suggestion": "方案 B 回归只用 8831 组描边（白 OUTSIDE 再深色）。4XL(7) 作范围外样本：记录 INSIDE 白+OUTSIDE 黑 → outset 0，以及 own-stroke 停手，不要拿它当 8831 偏移失败。",
+      "status": "advisory"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "dead-parameter-bridge-part-notches",
+      "severity": "P2",
+      "file": "src/plugin-service/app/psd_import.py",
+      "line": 282,
+      "claim": "生产仍计算并传入 bridge_part_notches，但 _postprocess_fit_paths 拟合时把它和 bridge_notches 都钉成 False，帽/袖的 forced_folds 接线已断开且无测试覆盖。",
+      "evidence": "read_regions L1020 计算 part_notches=_part_bridges_notches(l.name)，L1026/L1045 传入 _postprocess_fit_paths(..., bridge_part_notches=part_notches)。函数签名 L273 接收该参数，但 L278–284 mask_paths(..., bridge_notches=False, bridge_part_notches=False, ...)。curve_fit.py L708–711 只有 bridge_notches=True 时才计算 _protected_notch_boxes。tests/ 内无 _postprocess_fit_paths / bridge_part_notches=True 的生产路径用例。",
+      "repro": "rg -n \"bridge_part_notches\" src/plugin-service；对照 _postprocess_fit_paths 函数体是否读取该参数。",
+      "suggestion": "要么删掉死参数并停算 _part_bridges_notches，要么在 bridge→pad→dilate 之后把 forced_folds 接回 contour_path，并加帽/袖正反例。",
+      "status": "fixed"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "missing-pad-lid-regression",
+      "severity": "P2",
+      "file": "src/plugin-service/app/psd_import.py",
+      "line": 165,
+      "claim": "方案 B 的已知失效模式（先 pad 再 bridge 会把空白边距填成假盖、crop 边 ymin→-pad、band_err≈10px；对已膨胀蒙版再 bridge 同理）只有注释，没有可被 CI 复现的合成用例。snap_outlying_anchors 默认仍会再 bridge。",
+      "evidence": "_prepare_outset_mask L165–168 写明 pad-first 假盖与 band_err≈10px；_postprocess_fit_paths L276–277、snap_outlying_anchors L759–761 写明对 padded dilated solid 再 bridge 会 ymin→-pad。curve_fit.py L749 默认 bridge_notches=True；生产仅 L264/L289 显式 False。rg tests/ 无 _prepare_outset_mask、_postprocess_fit_paths；snap_outlying_anchors 测试在 test_pattern_notches.py L352+ 未传 bridge_notches=False，也未构造 padded dilated 夹具。",
+      "repro": "rg -n \"_prepare_outset_mask|_postprocess_fit_paths|bridge_notches=False\" src/plugin-service/tests；合成：对贴边矩形 pad 后再 _bridge_small_edge_notches，断言填充区不是整圈边距。",
+      "suggestion": "加两条无 PSD 合成测试：① pad-then-bridge 必失败、bridge-then-pad 通过；② snap_outlying_anchors 对已膨胀蒙版默认 True 会拉到 y=-pad，False 保持 outset 边。",
+      "status": "fixed"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "leftover-ink-edge-metrology",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_psd_contour_regression.py",
+      "line": 118,
+      "claim": "XS 外墨边用例仍走 mask_paths(..., align_outer_ink=True) 贴 1px 墨边，不经过方案 B 的 read_regions / _postprocess_fit_paths。test_front_v 与 hug_white_alpha 已改成 outset±1.5，同一文件里新旧口径并存。",
+      "evidence": "_xs_outer_edge_distances L118：paths=mask_paths(repaired,1.,align_outer_ink=True)。test_outer_pens_follow_transparent_side_of_one_pixel_ink L290–311 用该函数断言 p50<=0.25、p95<=0.48。生产 _postprocess_fit_paths L278–284 为 mask_paths(prepared, 1., bridge_notches=False, align_outer_ink=False, outer_offset=0.)。同文件 L201–245 / L247–288 已改为 dark_band_inner_outset 与 outset±1.5。",
+      "repro": "阅读 test_psd_contour_regression.py L114–150 与 L290；对照 psd_import.py L278–284。",
+      "suggestion": "该用例改为 read_regions 产物并对 outset 带取样，或标明它只锁旧 align_outer_ink 分支、不代表方案 B 生产钢笔。",
+      "status": "open"
+    },
+    {
+      "id": "F-06",
+      "ruleId": "incomplete-stage-c-disable",
+      "severity": "P2",
+      "file": "src/plugin-service/tests/test_notch_crossing_invariant.py",
+      "line": 153,
+      "claim": "「禁用 Stage C」只 patch 了 curve_fit._untangle_foldbacks，生产在 _untangle_after_eject 里随后仍跑 _drop_residual_foldbacks，without_stage_c 分支量到的不是无清理路径。",
+      "evidence": "test_notch_crossing_invariant.py L153：patch.object(curve_fit, \"_untangle_foldbacks\", ...)。psd_import.py _untangle_after_eject L258 调用 _untangle_paths（内部 L1072 再调 _untangle_foldbacks），L261 与 L269 无条件调用 _drop_residual_foldbacks（定义在 psd_import.py L853，不在 curve_fit 模块上，patch 打不到）。",
+      "repro": "对照 test_notch_crossing_invariant.py L153 与 psd_import.py L244–270；禁用 Stage C 时断点或计数 _drop_residual_foldbacks。",
+      "suggestion": "若仍要「无清理」对照，需同时停掉 _drop_residual_foldbacks（以及 outset>0 的二次 snap/untangle）。",
+      "status": "open"
+    },
+    {
+      "id": "F-07",
+      "ruleId": "anchor-density-placket-pad",
+      "severity": "P2",
+      "file": "output/tests/artifacts/data/2026-12-07-offset-fix.json",
+      "line": 82,
+      "claim": "门襟垫-5XL 锚点 17→35（+105.9%），方案 B 未把该片从 densify 门槛拦下之外的膨胀拟合锚点增长钉死；同批 贴布 4→11（+175%）。不是主流程失败，但是密度回归缺口。",
+      "evidence": "2026-12-07-offset-fix.json 门襟垫-5XL：anchors_before=17、anchors=35、anchors_delta_pct=105.88、frac1=0.998、pass_a_prime..f_prime 全 true。贴布-5XL：anchors_before=4、anchors=11、delta_pct=175。densify 仅在 frac1<0.92 时触发（psd_import.py L331），门襟垫不会走 densify。v10 JSON 门襟垫 n0=18 n=35，终值与主 JSON 一致。",
+      "repro": "读 output/tests/artifacts/data/2026-12-07-offset-fix.json 中 门襟垫-5XL / 贴布-5XL 的 anchors 与 anchors_before。",
+      "suggestion": "若业务要锁密度，给门襟垫/贴布定可测上限或几何规则（例如非拐角邻弦偏差）；不要用片名白名单。",
+      "status": "advisory"
+    }
+  ]
+}

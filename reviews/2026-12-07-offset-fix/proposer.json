@@ -1,0 +1,49 @@
+{
+  "reviewId": "2026-12-07-offset-fix",
+  "role": "proposer",
+  "identity": "composer-session:offset-fix-proposer",
+  "target": {
+    "head": "9571195",
+    "scope": "scheme-B offset bridge→pad→dilate→refit closeout",
+    "files": [
+      "src/plugin-service/app/psd_import.py",
+      "src/plugin-service/app/curve_fit.py",
+      "src/plugin-service/tests/test_psd_contour_regression.py",
+      "src/plugin-service/tests/test_corner_snap_guard.py",
+      "src/plugin-service/tests/test_notch_crossing_invariant.py",
+      "src/plugin-service/tests/test_pad_lid_order.py"
+    ]
+  },
+  "summary": "Scheme B closeout: notch_crossing restated with span evidence + reverse outset=0; pad-lid tests; bridge_part_notches dead-param documented; 4XL hung on Q40; a'–f' green on 5XL.",
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "response": "fixed: user authorized restating chord_samples_inside>=0 with B span evidence (mouth corridor cross, anchors both sides, dist<=outset+1.5, cin==0) and reverse test with outset=0."
+    },
+    {
+      "id": "F-02",
+      "response": "accepted_risk: 4XL(7).psd out of scope; registered TODO:Q40 awaiting 8831-style 4XL.psd."
+    },
+    {
+      "id": "F-03",
+      "response": "fixed: stopped computing/passing bridge_part_notches in read_regions; _postprocess_fit_paths documents intentional ignore; _part_bridges_notches retained only for mask_paths(bridge_notches=True) callers."
+    },
+    {
+      "id": "F-04",
+      "response": "fixed: tests/test_pad_lid_order.py proves pad→bridge and pad→dilate→bridge false lids fail reverse order; prepare does not."
+    },
+    {
+      "id": "F-05",
+      "response": "acknowledged: XS ink-edge legacy case remains; not in this closeout scope."
+    },
+    {
+      "id": "F-06",
+      "response": "acknowledged: Stage C disable still only patches _untangle_foldbacks; residual foldback drop is separate."
+    },
+    {
+      "id": "F-07",
+      "response": "accepted_risk: placket-pad +94% gentle-curve anchors accepted under tol=1; neigh_dev 0.35/0.5 basis recorded in offset-fix.json."
+    }
+  ]
+}

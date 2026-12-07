@@ -1,0 +1,41 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { buildLoginBody, mapLoginError } = require('../app/login.js');
+
+const appDir = path.join(__dirname, '..', 'app');
+
+test('login body keeps realm fixed and trims only the visible account fields', () => {
+  const body = buildLoginBody('  test  ', ' admin ', '123456');
+  assert.deepEqual(body, {
+    realm: 'tenant',
+    tenantName: 'test',
+    account: 'admin',
+    password: '123456',
+  });
+});
+
+test('failed login uses the same fallback copy as the portal', () => {
+  assert.deepEqual(mapLoginError({ status: 500, message: '' }), {
+    title: '操作失败',
+    message: '请稍后重试。',
+  });
+});
+
+test('workbench title drops the local-workbench label and uses the jomall logo', () => {
+  const html = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
+  assert.equal(html.includes('本地工作台'), false);
+  assert.match(html, /<title>裁片工坊<\/title>/);
+  assert.match(html, /src="\/app\/jomall-logo\.png"/);
+  assert.match(html, /sessionStorage\.getItem\("jomall_bearer_token"\)/);
+});
+
+test('login page names the workshop and posts the portal fields', () => {
+  const html = fs.readFileSync(path.join(appDir, 'login.html'), 'utf8');
+  const config = JSON.parse(fs.readFileSync(path.join(appDir, 'auth-config.json'), 'utf8'));
+  assert.match(html, /JOMALL 裁片工坊/);
+  assert.equal(html.includes('JOMALL 应用市场'), false);
+  assert.match(html, /src="\/app\/jomall-logo\.png"/);
+  assert.equal(config.baseUrl, 'http://8.148.10.32');
+});

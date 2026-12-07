@@ -1,0 +1,7 @@
+{
+  "reviewId": "2026-12-07-psd-core-algorithm",
+  "role": "judge",
+  "identity": "independent-agent:algorithm_doc_judge",
+  "verdict": "PASS",
+  "evidence": "复核 §3.3 当前两处描述与 `src/plugin-service/app/psd_import.py::_is_paper_pattern` 一致；确认其余核对项未发现未关闭 P0/P1。"
+}

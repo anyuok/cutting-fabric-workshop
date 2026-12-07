@@ -1,0 +1,58 @@
+{
+  "reviewId": "2026-12-07-electron-desktop",
+  "role": "proposer",
+  "identity": "implementer-session-electron-desktop",
+  "target": {
+    "scope": "ADR-0002 / desktop/electron third local delivery line (no-model)"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "status": "fixed",
+      "note": "will-navigate only allows local http or exact loading.html file URL via pathToFileURL."
+    },
+    {
+      "id": "F-02",
+      "status": "fixed",
+      "note": "requestSingleInstanceLock + second-instance focuses existing window."
+    },
+    {
+      "id": "F-03",
+      "status": "fixed",
+      "note": "probeLocal requires /api/health 2xx and JSON ok===true && local===true."
+    },
+    {
+      "id": "F-04",
+      "status": "fixed",
+      "note": "taskkill awaited; stop waits until probeLocal false. Repro afterStopAlive=false."
+    },
+    {
+      "id": "F-05",
+      "status": "fixed",
+      "note": "Removed machine-absolute default; only GARMENT_SMOKE_PSD or repo fixtures/local_data."
+    },
+    {
+      "id": "F-06",
+      "status": "accepted_risk",
+      "approvedBy": "用户（2026-12-07 确认第三条线+无模型首版；Q42 显式 open）",
+      "approvalEvidence": "任务板 Q42 open；ADR-0002 Consequences 写明本版依赖本机 Python；错误页明示依赖",
+      "mitigation": "启动失败错误页提示安装 Python 3 与 requirements.txt；可用 GARMENT_PYTHON / GARMENT_BACKEND_EXE",
+      "rollbackPlan": "关闭 Q42 后改为捆绑嵌入式 Python 或无模型 PyInstaller 后端",
+      "note": "Q42 remains open by design for this version."
+    },
+    {
+      "id": "F-07",
+      "status": "fixed",
+      "note": "extraResources excludes plugin-web tests and *.browser.cjs."
+    }
+  ],
+  "summary": "Electron shell hosts local Flask on 127.0.0.1 only; no-model pack; no manifest changes.",
+  "evidence": {
+    "smoke": "reviews/2026-12-07-electron-desktop/smoke.json",
+    "smoke_psd": "reviews/2026-12-07-electron-desktop/smoke-psd.json",
+    "pack": "reviews/2026-12-07-electron-desktop/pack.json",
+    "critic_round2": "reviews/2026-12-07-electron-desktop/critic-round2.json",
+    "validate_manifest": "exit 0"
+  }
+}

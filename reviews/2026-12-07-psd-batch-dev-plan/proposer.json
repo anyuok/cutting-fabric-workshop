@@ -1,0 +1,36 @@
+{
+  "reviewId": "2026-12-07-psd-batch-dev-plan",
+  "role": "proposer",
+  "identity": "psd-batch-plan-proposer",
+  "target": {
+    "scope": "PSD 批量裁片分轮计划与交给 Cursor 的首轮任务书"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "status": "fixed",
+      "response": "把覆盖原尺寸路径导出的 test_psd_source_export.py 加入首轮命令，独立执行 24 项通过，相关基线共 39 项。"
+    },
+    {
+      "id": "F-02",
+      "status": "fixed",
+      "response": "任务要求同卷独占暂存、无覆盖原子发布和临时文件清理，并增加发布前同名目标被占用的确定性验收。"
+    },
+    {
+      "id": "F-03",
+      "status": "fixed",
+      "response": "可复制任务书与计划都要求先隔离工作区，从原工作区读取未提交材料，确认目标代码基线一致后才修改。"
+    },
+    {
+      "id": "F-04",
+      "status": "fixed",
+      "response": "明确旧单件与新内核用同源样本逐片对比，增加合并拼版、不同位深、带路径输入、原尺寸锚点和手柄。"
+    }
+  ],
+  "validation": [
+    "现有 PSD 相关 unittest 39 项通过，含原尺寸导出的 test_psd_source_export.py 24 项。",
+    "Edge 原型回归、manifest 校验、Markdown 本地链接检查和 git diff --check 均通过。",
+    "全量检查已有 better-notes Agent 技能副本漂移，按首轮任务书单列。"
+  ]
+}

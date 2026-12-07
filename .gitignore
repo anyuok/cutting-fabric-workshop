@@ -6,6 +6,10 @@ dist/
 out/
 output/*.zip
 *.log
+desktop/electron/release/
+desktop/electron/release-q42/
+desktop/electron/release-ui/
+desktop/electron/backend-dist/
 
 # 本地测试、诊断与探针产物
 output/tests/

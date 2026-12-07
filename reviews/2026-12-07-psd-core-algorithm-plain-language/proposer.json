@@ -1,0 +1,15 @@
+{
+  "reviewId": "2026-12-07-psd-core-algorithm-plain-language",
+  "role": "proposer",
+  "identity": "root:codex-proposer",
+  "target": {
+    "scope": "在 PSD 识别算法文档前部增加白话说明，技术细节另设章节"
+  },
+  "findings": [],
+  "responses": [
+    {
+      "id": "F-01",
+      "response": "fixed：限定为图层中可读取的矢量蒙版路径，并说明 PSD 中其他类型路径不一定读取。Critic 和 Judge 均已复核通过。"
+    }
+  ]
+}

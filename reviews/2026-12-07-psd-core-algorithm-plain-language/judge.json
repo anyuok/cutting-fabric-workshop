@@ -1,0 +1,7 @@
+{
+  "reviewId": "2026-12-07-psd-core-algorithm-plain-language",
+  "role": "judge",
+  "identity": "independent-agent:algorithm_doc_judge",
+  "verdict": "PASS",
+  "evidence": "核对通俗版限定为图层矢量蒙版路径，和 `reference.py::layer_paths` 实现一致；未发现未关闭 P0/P1。"
+}

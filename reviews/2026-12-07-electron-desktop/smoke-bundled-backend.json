@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "via": "bundled-exe",
+  "backendExe": "E:\\Nine_Cats\\tailoring-clothes-plugin-v2\\desktop\\electron\\backend-dist\\GarmentWorkbenchBackend\\GarmentWorkbenchBackend.exe",
+  "homeOk": true,
+  "healthOk": true,
+  "processStopped": true,
+  "errors": []
+}

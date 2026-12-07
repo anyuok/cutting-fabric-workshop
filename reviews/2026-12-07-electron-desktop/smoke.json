@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "port": 8766,
+  "homeOk": true,
+  "appJsOk": true,
+  "processStopped": true,
+  "errors": [],
+  "healthOk": true,
+  "psdRoutePresent": true
+}
