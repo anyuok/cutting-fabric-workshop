@@ -14,16 +14,22 @@
 
 完整更新教程（为什么改了源码 `npm start` 仍是旧页面、怎么同步、怎么打安装包）：见 [开发更新与打包.md](./开发更新与打包.md)。
 
+从零部署演练（仿真实服务器：打包 → 本地更新站 → 安装 → 再发版）：见 [本地部署演练.md](./本地部署演练.md)。
+
 ```powershell
 cd desktop/electron
 npm install
 npm run build:backend   # PyInstaller 无模型后端 -> backend-dist/
-npm run smoke:backend   # 验证走内置 exe
-npm run pack:dir        # Windows 目录包
-npm run pack:nsis       # Windows 安装包 exe
+npm run smoke:backend   # 验证走内置后端
+npm run pack:dir        # Windows 目录包（解压即用）
+npm run pack:win        # Windows 安装包 .exe（须在 Windows 上打）
+npm run pack:mac        # macOS 安装包 .dmg/.zip（须在 macOS 上打）
 ```
 
-产物通常在 `release/win-unpacked`（若被占用则 `release-q42/win-unpacked`）。安装包文件名是 `release/JOMALL裁片工坊安装包.exe`。装好后的程序仍是 `JOMALL 裁片工坊.exe`。
+- Windows 产物：`release/JOMALL裁片工坊安装包.exe`（目录包在 `release/win-unpacked`，占用时可落到 `release-q42/`）
+- Mac 产物：`release/JOMALL裁片工坊安装包-<arch>.dmg` 与同名 `.zip`
+- 窗口/任务栏/安装包图标：`resources/icon.png`（来源 `assets/log.png`）
+- `pack:nsis` 仍可用，等同 `pack:win`
 
 开发态 `npm start`：若已有 `backend-dist` 则用内置 exe，否则回退 `py -3 launch.py`。内置 exe 读的是 `backend-dist/.../plugin-web/app`，不是直接读 `src/plugin-web/app`。
 

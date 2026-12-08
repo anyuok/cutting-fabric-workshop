@@ -13,7 +13,9 @@
     "smoke:backend": "node scripts/smoke-bundled-backend.mjs",
     "build:backend": "node scripts/build-backend.mjs",
     "pack:dir": "node scripts/pack-dir.mjs",
-    "pack:nsis": "npm run build:backend && electron-builder --win nsis --x64"
+    "pack:win": "node scripts/pack-win.mjs",
+    "pack:mac": "node scripts/pack-mac.mjs",
+    "pack:nsis": "npm run pack:win"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
@@ -52,7 +54,7 @@
     "win": {
       "icon": "resources/icon.png",
       "target": [
-        "dir"
+        "nsis"
       ],
       "signAndEditExecutable": false,
       "artifactName": "JOMALL裁片工坊安装包.${ext}"
@@ -62,6 +64,19 @@
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "shortcutName": "JOMALL 裁片工坊"
+    },
+    "mac": {
+      "icon": "resources/icon.png",
+      "category": "public.app-category.graphics-design",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "JOMALL裁片工坊安装包-${arch}.${ext}",
+      "identity": null
+    },
+    "dmg": {
+      "artifactName": "JOMALL裁片工坊安装包-${arch}.${ext}"
     }
   }
 }
