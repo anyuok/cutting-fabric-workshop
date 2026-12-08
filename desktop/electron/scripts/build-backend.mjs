@@ -36,12 +36,13 @@ async function main() {
   await run(py, [...pipPrefix, 'install', '-r', 'requirements.txt'], serviceRoot);
   await run(py, [...pipPrefix, 'install', '-r', 'requirements-build.txt'], serviceRoot);
 
-  console.log('Verifying numpy import in build Python...');
+  // Use a script file (not python -c): Windows spawn(..., shell:true) splits -c code on spaces.
+  console.log('Verifying backend deps in build Python...');
   await run(
     py,
     process.platform === 'win32' && py === 'py'
-      ? ['-3', '-c', 'import numpy, PIL, cv2, flask, psd_tools, onnxruntime, psutil; print("backend deps ok", numpy.__version__)']
-      : ['-c', 'import numpy, PIL, cv2, flask, psd_tools, onnxruntime, psutil; print("backend deps ok", numpy.__version__)'],
+      ? ['-3', 'tools/verify_backend_deps.py']
+      : ['tools/verify_backend_deps.py'],
     serviceRoot,
   );
 
