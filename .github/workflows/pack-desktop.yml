@@ -1,0 +1,110 @@
+# 在 GitHub 云端分别打 Windows + macOS 安装包（各用对应系统的 runner）。
+# 触发：Actions 页面手动 Run workflow，或推送 tag desktop-v*
+name: Pack desktop installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'desktop-v*'
+
+jobs:
+  pack-win:
+    name: Windows NSIS
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: desktop/electron
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: desktop/electron/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python build deps
+        working-directory: src/plugin-service
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-build.txt
+
+      - name: Install Electron deps
+        run: npm ci
+
+      - name: Build Windows installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run pack:win
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jomall-win-installer
+          path: |
+            desktop/electron/release/JOMALL*.exe
+            desktop/electron/release/*.yml
+            desktop/electron/release/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
+
+  pack-mac:
+    name: macOS dmg/zip
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: desktop/electron
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: desktop/electron/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python build deps
+        working-directory: src/plugin-service
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-build.txt
+
+      - name: Install Electron deps
+        run: npm ci
+
+      - name: Build macOS packages
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run pack:mac
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jomall-mac-installer
+          path: |
+            desktop/electron/release/*.dmg
+            desktop/electron/release/*.zip
+            desktop/electron/release/*.yml
+            desktop/electron/release/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
