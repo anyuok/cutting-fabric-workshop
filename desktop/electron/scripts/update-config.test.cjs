@@ -31,3 +31,16 @@ test('empty feed disables update checks', () => {
   fs.writeFileSync(file, JSON.stringify({ feedUrl: '' }));
   assert.equal(readFeedUrl(file, {}), '');
 });
+
+test('platform-specific feed urls win over shared feedUrl', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feed-'));
+  const file = path.join(dir, 'update-config.json');
+  fs.writeFileSync(file, JSON.stringify({
+    feedUrl: 'https://shared.example.com/all',
+    feedUrlWin: 'https://shared.example.com/win',
+    feedUrlMac: 'https://shared.example.com/mac',
+  }));
+  assert.equal(readFeedUrl(file, {}, 'win32'), 'https://shared.example.com/win/');
+  assert.equal(readFeedUrl(file, {}, 'darwin'), 'https://shared.example.com/mac/');
+  assert.equal(readFeedUrl(file, {}, 'linux'), 'https://shared.example.com/all/');
+});

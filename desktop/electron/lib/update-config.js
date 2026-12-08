@@ -15,7 +15,14 @@ function normalizeFeedUrl(value) {
   return url.href.replace(/\/?$/, '/');
 }
 
-function readFeedUrl(configPath, env) {
+function platformFeedKey(platform) {
+  const name = String(platform || process.platform || '');
+  if (name === 'darwin') return 'feedUrlMac';
+  if (name === 'win32') return 'feedUrlWin';
+  return '';
+}
+
+function readFeedUrl(configPath, env, platform) {
   const source = env || process.env;
   const fromEnv = source.GARMENT_UPDATE_FEED_URL && String(source.GARMENT_UPDATE_FEED_URL).trim();
   if (fromEnv) return normalizeFeedUrl(fromEnv);
@@ -27,11 +34,16 @@ function readFeedUrl(configPath, env) {
     if (error instanceof SyntaxError) return '';
     throw error;
   }
-  if (!data || !data.feedUrl) return '';
+  if (!data || typeof data !== 'object') return '';
+  const keyed = platformFeedKey(platform);
+  const platformUrl = keyed && data[keyed] != null ? String(data[keyed]).trim() : '';
+  if (platformUrl) return normalizeFeedUrl(platformUrl);
+  if (!data.feedUrl) return '';
   return normalizeFeedUrl(data.feedUrl);
 }
 
 module.exports = {
   normalizeFeedUrl,
+  platformFeedKey,
   readFeedUrl,
 };

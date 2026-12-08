@@ -1,7 +1,7 @@
 {
   "name": "garment-workbench-desktop",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.0",
   "description": "裁片工坊本机桌面壳（Electron + 内置无模型后端，目标机无需 Python）",
   "author": "jomall",
   "main": "main.js",
