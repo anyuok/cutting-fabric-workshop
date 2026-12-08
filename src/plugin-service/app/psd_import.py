@@ -535,19 +535,26 @@ def _carrier_shaped_layers(psd):
     return shaped
 
 
-def read_regions(stream):
+def read_regions(stream,include_preview=True):
+    """Identify piece paths from a PSD.
+
+    include_preview=True keeps the single-piece workbench contract (PNG data URL).
+    Batch headless callers may pass False to skip merged preview decode/encode; region
+    geometry must still match the True path (proven by app.batch_cut.compare_preview_skip).
+    """
     psd=open_psd(stream);w,h=psd.size
     scale=min(1,(MAX_WORK_PIXELS/(w*h))**.5,4096/max(w,h))
     size=(max(1,int(w*scale)),max(1,int(h*scale)))
     sx,sy=size[0]/w,size[1]/h
     source=None
-    for l in psd.descendants():
-        if l.name.lower() in ['bg','原图','底图','背景'] and not l.is_group() and l.bbox==(0,0,w,h):
-            source=l.topil();break
-    if source is None:source=_work_preview(psd,size)
-    if source is None:source=psd.topil() if psd.has_preview() else psd.composite()
-    if source is None:raise ValueError('PSD 没有可读取的图片内容')
-    if source.size!=size:source=source.resize(size,Image.Resampling.LANCZOS)
+    if include_preview:
+        for l in psd.descendants():
+            if l.name.lower() in ['bg','原图','底图','背景'] and not l.is_group() and l.bbox==(0,0,w,h):
+                source=l.topil();break
+        if source is None:source=_work_preview(psd,size)
+        if source is None:source=psd.topil() if psd.has_preview() else psd.composite()
+        if source is None:raise ValueError('PSD 没有可读取的图片内容')
+        if source.size!=size:source=source.resize(size,Image.Resampling.LANCZOS)
     regions=[];auto_count=0;skipped=[];notch_total=0;merged_splits=0
     own_stroke_layers=[]
     min_piece=max(256,int(w*h*.0008))
@@ -660,4 +667,11 @@ def read_regions(stream):
     if merged_splits:warnings.append(f'检测到合并拼版图层，已按连通域拆成 {merged_splits} 片')
     if own_stroke_layers:
         warnings.append('图层自身带描边、跨节点堆叠顺序无法确定，这些图层已退回白 Alpha 边缘：'+', '.join(own_stroke_layers))
-    return {'width':size[0],'height':size[1],'original_size':[w,h],'resized':size!=(w,h),'image':encode_png(source.convert('RGBA')),'regions':regions,'auto_count':auto_count,'notch_count':notch_total,'skipped_layers':skipped,'fit_tolerance_original_px':1.,'warnings':warnings}
+    image=''
+    if include_preview:
+        image=encode_png(source.convert('RGBA'))
+    elif not regions and source is None:
+        # Headless path still needs a readable document; empty regions with no preview is ok
+        # when the file opened and yielded zero pieces.
+        pass
+    return {'width':size[0],'height':size[1],'original_size':[w,h],'resized':size!=(w,h),'image':image,'regions':regions,'auto_count':auto_count,'notch_count':notch_total,'skipped_layers':skipped,'fit_tolerance_original_px':1.,'warnings':warnings}

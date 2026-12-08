@@ -1,0 +1,84 @@
+{
+  "reviewId": "2026-12-08-electron-psd-batch",
+  "role": "critic",
+  "identity": "critic-electron-psd-batch-r2",
+  "target": {
+    "worktree": ".worktrees/feat-electron-psd-batch",
+    "branch": "feat/electron-psd-batch-perf",
+    "base": "4268cb860e91dce8e18e0acad51c69161b2e9e91",
+    "scope": "Round 2 recheck of critic-round1 findings only. No new findings."
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "path-traversal-output",
+      "severity": "P1",
+      "file": "desktop/electron/lib/batch-cut.js",
+      "line": 387,
+      "claim": "第 1 轮的 ../<源目录名>/file.psd 写出源目录已关闭。startBatch 改存折叠后的相对路径；Python 拒绝带 .. 的 relative，并在创建目录之前要求输出落在工具制作之内。",
+      "evidence": "safeRelativeInside（batch-cut.js 第 38–44 行）用 path.relative 折叠路径并拒绝空串、绝对路径和 ..。startBatch 第 386–390 行保存 safe.relative。batch-cut.test.cjs 第 39–40 行断言 ../<源目录名>/上衣/S.psd 折叠为 上衣/S.psd；本机 node desktop/electron/scripts/batch-cut.test.cjs 输出 batch-cut.test.cjs OK。batch_cut.py 第 172–174 行对 .. 直接 ValueError；第 193–197 行 preferred.relative_to(output_root) 失败则拒绝，且该检查在第 200 行 mkdir 之前。本机 process_one(..., Path('../inbox/a.psd')) 得到 ValueError 拒绝：非法相对路径。同一探测里 /foo.psd 在 Windows 上 is_absolute 为 False，但解析结果 C:\\foo.psd 的 relative_to(output_root) 为 False，到该行会拒绝且不会先建目录。未把这一变体另立条目。",
+      "repro": "node desktop/electron/scripts/batch-cut.test.cjs；py 调用 process_one(source, output_root, Path('../inbox/a.psd'))。",
+      "suggestion": "保持折叠后的 relative，并为 Python 的 .. 与越界 relative 补一条直接断言。",
+      "status": "fixed",
+      "verifiedBy": "critic-electron-psd-batch-r2"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "lazy-mask-thumbnail-space",
+      "severity": "P2",
+      "file": "src/plugin-web/app/piece_gallery.js",
+      "line": 19,
+      "claim": "第 1 轮的「按原图像素去裁 512px overlay」已不走懒加载主路径，但缩略图仍不是该裁片。懒加载裁片有 paths、mask 为 null，探图先用 #000 铺满（alpha 为 255）再画白路径；随后只要 alpha>0 就用 alpha，不用 R。结果整张探图都被当成选区，每片缩略图都是整图，而不是裁片轮廓。",
+      "evidence": "piece_gallery.js 第 18–19 行：无 mask 且有 paths 时 fillRect #000，再 scale 后 fill #fff。第 26 行 a=d[i+3]>0?d[i+3]:d[i]，不透明黑底使 alpha 恒为 255，bbox 扩成整张探图。第 31 行同样优先 alpha。completeImportedPsd 仍把 mask 设为 null 且保留 paths，因此不会落到第 20 行的 overlay 分支。第 1 轮「大图缩略图被 destination-in 清掉」的原坐标错误不再执行。",
+      "repro": "导入宽或高大于 512 的 PSD。裁片列表每一行的 56px 缩略图都是整张原图，片与片之间没有轮廓差别。",
+      "suggestion": "路径探图用透明底（alpha 0）加不透明白填充，或在这条分支只读 R 通道。不要在 alpha 恒为 255 时优先读 alpha。",
+      "status": "open"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "batch-stdout-encoding",
+      "severity": "P2",
+      "file": "desktop/electron/lib/batch-cut.js",
+      "line": 243,
+      "claim": "子进程已强制 UTF-8。没有解析到成功 result 时，退出码 0 不再标为已保存。",
+      "evidence": "spawn env 第 241–245 行在展开 process.env 之后设置 PYTHONIOENCODING=utf-8 与 PYTHONUTF8=1。第 326–334 行若 state 仍为 processing，一律 cut_failed；code===0 的文案是「子进程未返回可解析的成功结果」。本机按同样环境变量启动 py -3：stdout 编码打印 utf-8，JSON.parse 得到 relative=上衣/S.psd、error=未发现可用裁片。",
+      "repro": "清除继承的 PYTHONIOENCODING 后，仅设置这两项再让 Python 打印含中文的 result JSON，Node 以 utf-8 解析。",
+      "suggestion": "无需再改编码。若还要避免 exit 早于最后一块 stdout，可改为监听 close；这不是本条原缺陷。",
+      "status": "fixed",
+      "verifiedBy": "critic-electron-psd-batch-r2"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "verify-ignores-path-geometry",
+      "severity": "P2",
+      "file": "src/plugin-service/app/batch_cut.py",
+      "line": 158,
+      "claim": "回读现在比对每片的 node_counts 与 anchors。锚点不一致会在发布前抛错。",
+      "evidence": "verify_output 第 155–159 行比较 node_counts 与 anchors。process_one 第 220 行在 publish_with_rename_guard 之前调用它。py -3 -m unittest discover -s output/tests/plugin-service -p test_batch_cut.py 结果 Ran 5 tests OK；若合成件回读锚点不一致，test_process_one_success_and_source_digest_unchanged 会在返回 ok 之前失败。测试文件仍没有单独的「故意平移锚点必须失败」用例。",
+      "repro": "py -3 -m unittest discover -s output/tests/plugin-service -p test_batch_cut.py",
+      "suggestion": "可补一条锚点被改写时 verify_output 抛错的测试。现有成功用例已经走过比对。",
+      "status": "fixed",
+      "verifiedBy": "critic-electron-psd-batch-r2"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "digest-check-after-publish",
+      "severity": "P3",
+      "file": "src/plugin-service/app/batch_cut.py",
+      "line": 221,
+      "claim": "源摘要复核已移到发布之前。不一致时不会调用 publish_with_rename_guard，临时文件在 finally 中删除。",
+      "evidence": "第 220–224 行顺序为 verify_output、file_sha256、不一致则 RuntimeError、然后才 publish_with_rename_guard。第 225–230 行 finally 删除 temp_path。本条第 1 轮没有证据表明导出会改写源文件，顺序问题现已消除。",
+      "repro": "阅读 process_one 第 219–230 行。摘要失败发生在 published 赋值之前。",
+      "suggestion": "无。",
+      "status": "fixed",
+      "verifiedBy": "critic-electron-psd-batch-r2"
+    }
+  ],
+  "dimensions_checked": [
+    "正确性",
+    "并发与一致性",
+    "安全",
+    "可测试性"
+  ],
+  "summary": "第 2 轮只复核第 1 轮 5 条。F-01、F-03、F-04 改为 fixed，F-05 由 advisory 改为 fixed。F-02 仍 open：懒加载缩略图不再被清成空白，但因不透明黑底被当成整张选区。未新开 P0/P1。按门禁，未关闭的 P0/P1 为 0。"
+}

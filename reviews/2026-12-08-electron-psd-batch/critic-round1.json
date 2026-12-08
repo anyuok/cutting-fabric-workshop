@@ -1,0 +1,83 @@
+{
+  "reviewId": "2026-12-08-electron-psd-batch",
+  "role": "critic",
+  "identity": "critic-electron-psd-batch-r1",
+  "target": {
+    "worktree": ".worktrees/feat-electron-psd-batch",
+    "branch": "feat/electron-psd-batch-perf",
+    "base": "4268cb860e91dce8e18e0acad51c69161b2e9e91",
+    "scope": "Electron local PSD batch cut and lazy full-size mask. Platform contracts out of scope."
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "path-traversal-output",
+      "severity": "P1",
+      "file": "desktop/electron/lib/batch-cut.js",
+      "line": 377,
+      "claim": "batch:start 只校验折叠后的源路径仍在所选目录内，却把调用方原始 relative 原样交给 Python。relative 含「先跳出再回到源目录名」时，源检查通过，输出却落到源文件自身；独占创建不会覆盖该文件，但会在源目录里新建「名字 (1).psd」，并可能清理源目录中的 .batch-cut-*.psd.tmp。正常目录扫描不会产生这种 relative，本机页面上的脚本可以直接调用 batch.start。",
+      "evidence": "startBatch 第 374 行 assertPathInside(sourceRoot, path.join(sourceRoot, f.relative)) 通过后，第 377 行仍保存 normalizeRel(f.relative)，只替换反斜杠。runWorker 第 217–223 行把该字符串作为 --relative 传入。batch_cut.py 第 183 行 preferred = output_root / relative，第 127–133 行目标已存在则改写到 preferred.parent 下的「stem (n).suffix」。第 325–330 行再用 path.join(outputRoot, path.dirname(file.relative)) 删除 .batch-cut-*.psd.tmp。本机探测：assertPathInside('C:/data/jobs/inbox', join(..., '../inbox/a.psd')) 返回 C:\\data\\jobs\\inbox\\a.psd（未抛错）；os.path.normpath(Path(r'C:\\data\\jobs\\工具制作') / '../inbox/a.psd') == C:\\data\\jobs\\inbox\\a.psd，不在工具制作之下。output/tests/plugin-service/test_batch_cut.py 与 desktop/electron/scripts/batch-cut.test.cjs 都没有这条 relative。",
+      "repro": "主窗口打开 http://127.0.0.1 插件页后调用 garmentDesktop.batch.start({root:'<所选目录>', name:'x', files:[{relative:'../<所选目录名>/已存在.psd', bytes:1}]})。源文件字节不变，同目录出现「已存在 (1).psd」。",
+      "suggestion": "校验通过后只保留 path.relative(sourceRoot, absolute)，拒绝空串、绝对路径和 ..。process_one 在发布前用 normpath 确认 preferred 位于 output_root 之内且不等于 source_path。为 ../<源目录名>/file.psd 补测试。",
+      "status": "open"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "lazy-mask-thumbnail-space",
+      "severity": "P2",
+      "file": "src/plugin-web/app/piece_gallery.js",
+      "line": 27,
+      "claim": "延迟全尺寸 mask 后，裁片列表缩略图优先使用最多 512px 的紫色 overlay，却仍按原图像素裁切，并把 R 通道当成不透明度。宽度大于 512 的 PSD（本次提速的目标尺寸）列表缩略图会被 destination-in 清成空白；小图则约 38% 透明度。画布上的缩放 overlay 和路径描边仍在。",
+      "evidence": "interaction.js 第 61、66、68 行：tiny 边长为 min(原图, 512)，填充 #6166e6（R=97），mask 为 null，overlay 来自该小图。piece_gallery.js 第 15 行优先 piece.overlay；第 24 行 sx/sy/sw/sh 乘的是 original.width/height；第 27 行 ax.drawImage(alpha, sx, sy, sw, sh, ...) 后执行 pixels.data[j+3]=pixels.data[j]。旧列表缩略图使用全尺寸 mask（R 为 0 或 255，坐标与原图一致）。",
+      "repro": "导入宽或高大于 512 的 PSD，打开裁片列表。缩略图空白。原图不超过 512 时缩略图发虚（R=97 被写入 alpha）。",
+      "suggestion": "列表缩略图继续用全尺寸 mask 的 R 通道，或把 overlay 的源矩形换算到 overlay 自身像素并用 alpha 通道做 destination-in。不要用 #6166e6 的 R 当作蒙版。",
+      "status": "open"
+    },
+    {
+      "id": "F-03",
+      "ruleId": "batch-stdout-encoding",
+      "severity": "P2",
+      "file": "desktop/electron/lib/batch-cut.js",
+      "line": 232,
+      "claim": "批量子进程没有固定 UTF-8。从资源管理器启动 Electron 时（用户级和系统级都没有 PYTHONIOENCODING），Python 管道编码是系统 ANSI（本机 ACP 936 / gbk）。Node 按 UTF-8 解析后，中文相对路径和中文错误会变成乱码。退出码 0 时，即使没有解析到 result，也会把文件记为已保存。",
+      "evidence": "[Environment] User 与 Machine 的 PYTHONIOENCODING 均为空；仅当前进程为 utf-8:surrogateescape。去掉 PYTHONIOENCODING 与 PYTHONUTF8 后，py -3 打印 stdout 编码 gbk，json.dumps({\"relative\":\"上衣/S.psd\"}, ensure_ascii=False) 的字节含 c9cfd2c2。buf.toString('utf8') 仍能 JSON.parse，但 relative/output 为替换字符。batch-cut.js 第 230–233 行 env 只展开 process.env，第 245 行按 utf-8 解码。第 313–316 行在 file.state 仍为 processing 且 code===0 时直接 state='saved'，不要求 evt.output。build_backend_no_model.py 使用 --console，因此本条不是「stdout is None 被重定向到日志」。",
+      "repro": "清除 PYTHONIOENCODING 后由 Electron 批量处理「上衣/S.psd」。磁盘上的工具制作结果正常，进度行里的相对路径和中文失败原因乱码。",
+      "suggestion": "spawn 时设置 PYTHONIOENCODING=utf-8 与 PYTHONUTF8=1。只有解析到 type=result 且 ok 为真才标已保存；退出码 0 但没有 result 时标失败。",
+      "status": "open"
+    },
+    {
+      "id": "F-04",
+      "ruleId": "verify-ignores-path-geometry",
+      "severity": "P2",
+      "file": "src/plugin-service/app/batch_cut.py",
+      "line": 150,
+      "claim": "verifying 阶段拿到的 fingerprint 含锚点，但回读只比对原尺寸、裁片数量和名称。路径被写错、锚点被平移，只要名称和数量不变，仍会独占发布并记为已保存。",
+      "evidence": "region_fingerprint 第 32–36 行写入 anchors 与 node_counts。verify_output 第 144–152 行只比较 original_size、len(regions) 和 name 列表，没有使用 anchors。test_process_one_success_and_source_digest_unchanged 第 67–69 行也只断言回读裁片数为 2。",
+      "repro": "构造一个 annotate 结果，裁片名和数量与输入相同但路径坐标不同。verify_output 不抛错，process_one 返回 ok。",
+      "suggestion": "回读后对 region_fingerprint 做相等比较，至少比较 node_counts 与 anchors。测试里断言输出路径与输入 fingerprint 一致。",
+      "status": "open"
+    },
+    {
+      "id": "F-05",
+      "ruleId": "digest-check-after-publish",
+      "severity": "P3",
+      "file": "src/plugin-service/app/batch_cut.py",
+      "line": 213,
+      "claim": "源文件 SHA256 在 publish_with_rename_guard 成功之后才复核。摘要不一致时输出文件已经留下，进程仍以错误退出，Electron 把该文件记为裁片失败。",
+      "evidence": "第 205 行 published = publish_with_rename_guard(...) 在第 213–215 行 after_digest 比较之前。batch-cut.js 第 268–271 行 type=error 时 state='cut_failed'。没有证据表明 annotate_psd 会回写源文件；test_process_one_success_and_source_digest_unchanged 对合成 PSD 断言源摘要不变。PSDImage.open 后 save 到 BytesIO。本条只描述失败顺序，不声称当前库会改源文件。",
+      "repro": "在 publish 之后、第二次 hash 之前替换源文件字节。工具制作（或重命名副本）已存在，stdout 为 error，界面为裁片失败。",
+      "suggestion": "摘要不一致时删除刚发布的文件，或在发布前完成复核并把写源文件视为硬失败。",
+      "status": "advisory"
+    }
+  ],
+  "dimensions_checked": [
+    "正确性",
+    "数据与租户",
+    "并发与一致性",
+    "契约",
+    "安全",
+    "兼容性",
+    "可测试性"
+  ],
+  "summary": "未通过。1 条未关闭 P1：非规范 relative 可把批量结果写进源目录（不覆盖已存在文件）。另有 3 条 P2（大图列表缩略图空白、子进程 stdout 未固定 UTF-8、回读不比对路径）和 1 条 P3 advisory。未发现平台契约改动、include_preview 默认值破坏单件接口，或正常扫描路径会主动覆盖源 PSD。"
+}

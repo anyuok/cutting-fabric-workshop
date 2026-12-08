@@ -1,0 +1,453 @@
+'use strict';
+
+const { spawn } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const fsp = require('fs').promises;
+const path = require('path');
+const {
+  resolveWorkshopRoots,
+  resolvePythonExecutable,
+  resolveBackendCommand,
+  assertWorkshopPresent,
+} = require('./paths');
+const { killProcessTree } = require('./backend');
+
+function electronDialog() {
+  // Soft require so Node unit tests can load scan helpers without Electron.
+  // eslint-disable-next-line global-require, import/no-extraneous-dependencies
+  return require('electron').dialog;
+}
+
+const OUTPUT_DIR_NAME = '工具制作';
+const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
+const CONCURRENCY = 1;
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function isPsdName(name) {
+  return /\.psd$/i.test(name);
+}
+
+function normalizeRel(rel) {
+  return String(rel || '').replace(/\\/g, '/');
+}
+
+function safeRelativeInside(root, candidateRel) {
+  const absolute = assertPathInside(root, path.join(root, candidateRel || ''));
+  const rel = normalizeRel(path.relative(root, absolute));
+  if (!rel || rel === '.' || path.isAbsolute(rel) || rel.split('/').includes('..')) {
+    throw new Error('拒绝：非法相对路径');
+  }
+  return { absolute, relative: rel };
+}
+
+async function walkPsdFiles(rootDir) {
+  const root = path.resolve(rootDir);
+  const files = [];
+  let ignored = 0;
+
+  async function walk(dir, relParts) {
+    let entries;
+    try {
+      entries = await fsp.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name === OUTPUT_DIR_NAME) {
+        ignored += 1;
+        continue;
+      }
+      const abs = path.join(dir, entry.name);
+      const nextRel = relParts.concat(entry.name);
+      if (entry.isDirectory()) {
+        // eslint-disable-next-line no-await-in-loop
+        await walk(abs, nextRel);
+        continue;
+      }
+      if (!entry.isFile()) {
+        ignored += 1;
+        continue;
+      }
+      if (!isPsdName(entry.name)) {
+        ignored += 1;
+        continue;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      const st = await fsp.stat(abs);
+      files.push({
+        absolute: abs,
+        relative: normalizeRel(nextRel.join('/')),
+        bytes: st.size,
+      });
+    }
+  }
+
+  await walk(root, []);
+  files.sort((a, b) => a.relative.localeCompare(b.relative, 'zh'));
+  return { root, files, ignored };
+}
+
+function assertPathInside(root, candidate) {
+  const resolvedRoot = path.resolve(root);
+  const resolved = path.resolve(candidate);
+  const rel = path.relative(resolvedRoot, resolved);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error('路径越界：拒绝访问所选目录之外的路径');
+  }
+  return resolved;
+}
+
+function buildWorkerSpawn(roots, pythonExe) {
+  const backendExe = resolveBackendCommand(roots);
+  if (backendExe) {
+    return {
+      command: backendExe,
+      argsPrefix: ['--batch-cut'],
+      cwd: path.dirname(backendExe),
+      via: 'bundled-exe',
+    };
+  }
+  if (process.platform === 'win32' && pythonExe === 'py') {
+    return {
+      command: 'py',
+      argsPrefix: ['-3', roots.launchPy, '--batch-cut'],
+      cwd: roots.serviceRoot,
+      via: 'python-source',
+    };
+  }
+  return {
+    command: pythonExe,
+    argsPrefix: [roots.launchPy, '--batch-cut'],
+    cwd: roots.serviceRoot,
+    via: 'python-source',
+  };
+}
+
+function createBatchManager({ getMainWindow } = {}) {
+  const batches = new Map();
+  let activeChild = null;
+  let stoppingAll = false;
+  let queue = Promise.resolve();
+
+  function snapshot() {
+    const list = [...batches.values()].map((batch) => ({
+      id: batch.id,
+      name: batch.name,
+      sourceRoot: batch.sourceRoot,
+      outputRoot: batch.outputRoot,
+      createdAt: batch.createdAt,
+      status: batch.status,
+      ended: batch.ended,
+      total: batch.files.length,
+      saved: batch.files.filter((f) => f.state === 'saved').length,
+      cutFailed: batch.files.filter((f) => f.state === 'cut_failed').length,
+      saveFailed: batch.files.filter((f) => f.state === 'save_failed').length,
+      remaining: batch.files.filter((f) => !['saved', 'cut_failed', 'save_failed'].includes(f.state)).length,
+      files: batch.files.map((f) => ({
+        relative: f.relative,
+        bytes: f.bytes,
+        state: f.state,
+        stage: f.stage,
+        detail: f.detail,
+        output: f.output,
+        error: f.error,
+        endedAt: f.endedAt,
+      })),
+    }));
+    list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    return {
+      batches: list,
+      activeBatchId: list.find((b) => b.status === 'running')?.id || list[0]?.id || null,
+      stoppingAll,
+      concurrency: CONCURRENCY,
+    };
+  }
+
+  function emitUpdate() {
+    const win = typeof getMainWindow === 'function' ? getMainWindow() : null;
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('batch:updated', snapshot());
+    }
+  }
+
+  async function pickDirectory(browserWindow) {
+    const parent = browserWindow && !browserWindow.isDestroyed() ? browserWindow : undefined;
+    const result = await electronDialog().showOpenDialog(parent, {
+      title: '选择含 PSD 的文件夹',
+      properties: ['openDirectory'],
+    });
+    if (result.canceled || !result.filePaths[0]) {
+      return { canceled: true };
+    }
+    const root = result.filePaths[0];
+    const base = path.basename(root);
+    if (base === OUTPUT_DIR_NAME) {
+      return {
+        canceled: false,
+        error: '请选择原件所在的文件夹。工具制作目录用于存放结果。',
+        name: base,
+        files: [],
+        ignored: 0,
+      };
+    }
+    const scanned = await walkPsdFiles(root);
+    return {
+      canceled: false,
+      name: base,
+      root: scanned.root,
+      files: scanned.files.map((f) => ({ relative: f.relative, bytes: f.bytes })),
+      ignored: scanned.ignored,
+      outputRoot: path.join(path.dirname(scanned.root), OUTPUT_DIR_NAME),
+    };
+  }
+
+  function runWorker(file, batch) {
+    return new Promise((resolve) => {
+      const roots = resolveWorkshopRoots();
+      assertWorkshopPresent(roots);
+      const pythonExe = resolvePythonExecutable();
+      const spec = buildWorkerSpawn(roots, pythonExe);
+      const sourceAbs = assertPathInside(batch.sourceRoot, file.absolute);
+      const outputRoot = path.resolve(batch.outputRoot);
+      // output root is sibling of source root — allow only under that tree
+      const relOut = path.relative(path.dirname(batch.sourceRoot), outputRoot);
+      if (relOut.startsWith('..') || path.isAbsolute(relOut)) {
+        file.state = 'save_failed';
+        file.error = '输出目录不合法';
+        file.endedAt = nowIso();
+        resolve();
+        return;
+      }
+
+      const args = spec.argsPrefix.concat([
+        '--source',
+        sourceAbs,
+        '--output-root',
+        outputRoot,
+        '--relative',
+        file.relative,
+      ]);
+      file.state = 'processing';
+      file.stage = 'reading';
+      file.detail = '读取 PSD';
+      emitUpdate();
+
+      const child = spawn(spec.command, args, {
+        cwd: spec.cwd,
+        env: {
+          ...process.env,
+          PYTHONIOENCODING: 'utf-8',
+          PYTHONUTF8: '1',
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      });
+      activeChild = child;
+      let stdout = '';
+      let stderr = '';
+      const timer = setTimeout(() => {
+        file.error = `处理超时（>${DEFAULT_TIMEOUT_MS}ms）`;
+        killProcessTree(child).catch(() => {});
+      }, DEFAULT_TIMEOUT_MS);
+
+      child.stdout.on('data', (buf) => {
+        stdout += buf.toString('utf8');
+        const lines = stdout.split(/\r?\n/);
+        stdout = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const evt = JSON.parse(line);
+            if (evt.type === 'stage') {
+              file.stage = evt.stage;
+              const labels = {
+                reading: '读取 PSD',
+                extracting: '提取裁片',
+                writing: '写入 PSD',
+                verifying: '验证输出',
+              };
+              file.detail = labels[evt.stage] || evt.stage;
+              emitUpdate();
+            } else if (evt.type === 'result' && evt.ok) {
+              file.state = 'saved';
+              file.output = evt.output;
+              file.detail = `${OUTPUT_DIR_NAME}/${normalizeRel(evt.relative)}`;
+              file.regionCount = evt.region_count;
+              file.sourceSha256 = evt.source_sha256;
+            } else if (evt.type === 'error') {
+              file.state = 'cut_failed';
+              file.error = evt.error || '裁片失败';
+              file.detail = file.error;
+            }
+          } catch {
+            /* ignore non-json */
+          }
+        }
+      });
+      child.stderr.on('data', (buf) => {
+        stderr += buf.toString('utf8');
+        if (stderr.length > 4000) stderr = stderr.slice(-4000);
+      });
+      child.on('error', (err) => {
+        clearTimeout(timer);
+        activeChild = null;
+        if (file.state === 'processing') {
+          file.state = 'cut_failed';
+          file.error = err.message;
+          file.detail = err.message;
+        }
+        emitUpdate();
+        resolve();
+      });
+      child.on('exit', async (code) => {
+        clearTimeout(timer);
+        activeChild = null;
+        // Drain leftover stdout
+        if (stdout.trim()) {
+          try {
+            const evt = JSON.parse(stdout.trim());
+            if (evt.type === 'result' && evt.ok) {
+              file.state = 'saved';
+              file.output = evt.output;
+              file.detail = `${OUTPUT_DIR_NAME}/${normalizeRel(evt.relative)}`;
+            } else if (evt.type === 'error') {
+              file.state = 'cut_failed';
+              file.error = evt.error;
+              file.detail = evt.error;
+            }
+          } catch {
+            /* ignore */
+          }
+        }
+        if (file.state === 'processing') {
+          // Exit 0 without a parsed result is not success (encoding/truncated stdout).
+          file.state = 'cut_failed';
+          file.error =
+            file.error ||
+            (code === 0
+              ? '子进程未返回可解析的成功结果'
+              : `子进程退出码 ${code}${stderr ? `：${stderr.slice(-500)}` : ''}`);
+          file.detail = file.error;
+        }
+        // Best-effort cleanup of orphan temps for this relative path
+        try {
+          const destDir = path.join(batch.outputRoot, path.dirname(file.relative));
+          const entries = await fsp.readdir(destDir).catch(() => []);
+          await Promise.all(
+            entries
+              .filter((name) => name.startsWith('.batch-cut-') && name.endsWith('.psd.tmp'))
+              .map((name) => fsp.unlink(path.join(destDir, name)).catch(() => {})),
+          );
+        } catch {
+          /* ignore */
+        }
+        file.endedAt = nowIso();
+        emitUpdate();
+        resolve();
+      });
+    });
+  }
+
+  async function processBatch(batch) {
+    batch.status = 'running';
+    emitUpdate();
+    for (const file of batch.files) {
+      if (stoppingAll || batch.cancelRequested) break;
+      if (file.state !== 'queued') continue;
+      // eslint-disable-next-line no-await-in-loop
+      await runWorker(file, batch);
+      // Ensure previous child fully cleared before next
+      // eslint-disable-next-line no-await-in-loop
+      while (activeChild) {
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    }
+    batch.ended = true;
+    batch.status = stoppingAll || batch.cancelRequested ? 'stopped' : 'finished';
+    batch.finishedAt = nowIso();
+    emitUpdate();
+  }
+
+  function startBatch({ root, name, files }) {
+    if (!root || !Array.isArray(files) || files.length === 0) {
+      throw new Error('请先选择包含 PSD 的文件夹');
+    }
+    if (path.basename(root) === OUTPUT_DIR_NAME) {
+      throw new Error('请选择原件所在的文件夹');
+    }
+    const sourceRoot = path.resolve(root);
+    const outputRoot = path.join(path.dirname(sourceRoot), OUTPUT_DIR_NAME);
+    const id = crypto.randomBytes(8).toString('hex');
+    const batchFiles = files.map((f) => {
+      const safe = safeRelativeInside(sourceRoot, f.relative);
+      return {
+        absolute: safe.absolute,
+        relative: safe.relative,
+        bytes: f.bytes || 0,
+        state: 'queued',
+        stage: null,
+        detail: '排队中',
+        output: null,
+        error: null,
+      };
+    });
+    const batch = {
+      id,
+      name: name || path.basename(sourceRoot),
+      sourceRoot,
+      outputRoot,
+      createdAt: nowIso(),
+      status: 'queued',
+      ended: false,
+      cancelRequested: false,
+      files: batchFiles,
+    };
+    batches.set(id, batch);
+    emitUpdate();
+    queue = queue.then(() => processBatch(batch)).catch((err) => {
+      batch.status = 'finished';
+      batch.ended = true;
+      batch.error = err.message;
+      emitUpdate();
+    });
+    return { id, outputRoot };
+  }
+
+  async function requestStopAll() {
+    stoppingAll = true;
+    for (const batch of batches.values()) {
+      if (!batch.ended) batch.cancelRequested = true;
+    }
+    if (activeChild) {
+      await killProcessTree(activeChild);
+      activeChild = null;
+    }
+    emitUpdate();
+  }
+
+  function hasUnfinished() {
+    return [...batches.values()].some((b) => !b.ended);
+  }
+
+  return {
+    pickDirectory,
+    startBatch,
+    getStatus: snapshot,
+    requestStopAll,
+    hasUnfinished,
+    OUTPUT_DIR_NAME,
+  };
+}
+
+module.exports = {
+  createBatchManager,
+  walkPsdFiles,
+  OUTPUT_DIR_NAME,
+  assertPathInside,
+  safeRelativeInside,
+};

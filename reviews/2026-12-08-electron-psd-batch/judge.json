@@ -1,0 +1,128 @@
+{
+  "reviewId": "2026-12-08-electron-psd-batch",
+  "role": "judge",
+  "identity": "judge-electron-psd-batch",
+  "target": {
+    "worktree": ".worktrees/feat-electron-psd-batch",
+    "branch": "feat/electron-psd-batch-perf",
+    "base": "4268cb860e91dce8e18e0acad51c69161b2e9e91",
+    "scope": "Round 2 recheck of critic-round1 findings only. No new findings.",
+    "critic": "reviews/2026-12-08-electron-psd-batch/critic-round2.json",
+    "priorCritic": "reviews/2026-12-08-electron-psd-batch/critic-round1.json"
+  },
+  "verdict": "PASS",
+  "findings": [],
+  "blockingFindings": [],
+  "closedFindings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "ruleId": "path-traversal-output",
+      "status": "fixed",
+      "priorStatus": "open",
+      "file": "desktop/electron/lib/batch-cut.js",
+      "line": 387,
+      "verifiedBy": "critic-electron-psd-batch-r2",
+      "reason": "第 1 轮的 ../<源目录名>/file.psd 写出源目录已关闭。startBatch 改存折叠后的相对路径；Python 拒绝带 .. 的 relative，并在创建目录之前要求输出落在工具制作之内。",
+      "evidence": [
+        "reviews/2026-12-08-electron-psd-batch/critic-round2.json"
+      ]
+    },
+    {
+      "id": "F-03",
+      "severity": "P2",
+      "ruleId": "batch-stdout-encoding",
+      "status": "fixed",
+      "priorStatus": "open",
+      "file": "desktop/electron/lib/batch-cut.js",
+      "line": 243,
+      "verifiedBy": "critic-electron-psd-batch-r2",
+      "reason": "子进程已强制 UTF-8。没有解析到成功 result 时，退出码 0 不再标为已保存。",
+      "evidence": [
+        "reviews/2026-12-08-electron-psd-batch/critic-round2.json"
+      ]
+    },
+    {
+      "id": "F-04",
+      "severity": "P2",
+      "ruleId": "verify-ignores-path-geometry",
+      "status": "fixed",
+      "priorStatus": "open",
+      "file": "src/plugin-service/app/batch_cut.py",
+      "line": 158,
+      "verifiedBy": "critic-electron-psd-batch-r2",
+      "reason": "回读现在比对每片的 node_counts 与 anchors。锚点不一致会在发布前抛错。",
+      "evidence": [
+        "reviews/2026-12-08-electron-psd-batch/critic-round2.json"
+      ]
+    },
+    {
+      "id": "F-05",
+      "severity": "P3",
+      "ruleId": "digest-check-after-publish",
+      "status": "fixed",
+      "priorStatus": "advisory",
+      "file": "src/plugin-service/app/batch_cut.py",
+      "line": 221,
+      "verifiedBy": "critic-electron-psd-batch-r2",
+      "reason": "源摘要复核已移到发布之前。不一致时不会调用 publish_with_rename_guard，临时文件在 finally 中删除。",
+      "evidence": [
+        "reviews/2026-12-08-electron-psd-batch/critic-round2.json"
+      ]
+    }
+  ],
+  "otherOpenFindings": [
+    {
+      "id": "F-02",
+      "severity": "P2",
+      "ruleId": "lazy-mask-thumbnail-space",
+      "status": "open",
+      "priorStatus": "open",
+      "file": "src/plugin-web/app/piece_gallery.js",
+      "line": 19,
+      "reason": "第 1 轮的「按原图像素去裁 512px overlay」已不走懒加载主路径，但缩略图仍不是该裁片。懒加载裁片有 paths、mask 为 null，探图先用 #000 铺满（alpha 为 255）再画白路径；随后只要 alpha>0 就用 alpha，不用 R。结果整张探图都被当成选区，每片缩略图都是整图，而不是裁片轮廓。",
+      "evidence": [
+        "reviews/2026-12-08-electron-psd-batch/critic-round2.json"
+      ]
+    }
+  ],
+  "commandResults": [
+    {
+      "command": "py -3 -m unittest discover -s output/tests/plugin-service -p test_batch_cut.py",
+      "cwd": ".worktrees/feat-electron-psd-batch",
+      "exitCode": 0,
+      "output": "Ran 5 tests in 0.476s\n\nOK"
+    },
+    {
+      "command": "node desktop/electron/scripts/batch-cut.test.cjs",
+      "cwd": ".worktrees/feat-electron-psd-batch",
+      "exitCode": 0,
+      "output": "batch-cut.test.cjs OK"
+    },
+    {
+      "command": "npm run validate:manifest",
+      "cwd": ".worktrees/feat-electron-psd-batch",
+      "exitCode": 0,
+      "output": "[OK] Manifest 通过：manifest.yaml\n     id=com.jomall.tailoring-clothes type=app version=0.1.0\n     services=2 permissions=pattern:read, pattern:write"
+    },
+    {
+      "command": "node scripts/adversarial-review.mjs --critic reviews/2026-12-08-electron-psd-batch/critic-round2.json",
+      "cwd": ".worktrees/feat-electron-psd-batch",
+      "exitCode": 0,
+      "output": "[PASS]"
+    }
+  ],
+  "gateEvidence": {
+    "command": "node scripts/adversarial-review.mjs --critic reviews/2026-12-08-electron-psd-batch/critic-round2.json",
+    "exitCode": 0,
+    "verdict": "PASS"
+  },
+  "counts": {
+    "P0": 0,
+    "P1": 1,
+    "P2": 3,
+    "P3": 1,
+    "openP0P1": 0
+  },
+  "summary": "PASS。critic-round2 的 P0/P1 仅 F-01，status 为 fixed，且 verifiedBy 与该文件 identity 相同。无 accepted_risk。剩余非阻断项为 F-02（P2，open）。第 2 轮 id 仍为 F-01 至 F-05，无新增条目。复跑三门与门禁退出码均为 0。"
+}

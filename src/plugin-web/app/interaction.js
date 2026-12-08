@@ -42,18 +42,30 @@ async function selectPsdRegion(region,mode='keep'){
   status((mode==='remove'?'已从选区去除':'已追加选中')+' PSD 裁片“'+region.name+'”；继续点击可组合其他部位，撤销可恢复上一步');
  }catch(e){status('部位选区已保留，边界生成失败：'+e.message)}finally{busy=false}
 }
+function rasterizePathsMaskDataURL(curves,width,height){
+ const area=document.createElement('canvas');area.width=width;area.height=height;
+ const x=area.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,width,height);x.fillStyle='#fff';x.beginPath();
+ for(const curve of curves)drawPath(x,curve);x.fill('evenodd');
+ return area.toDataURL();
+}
+async function ensurePieceMask(piece){
+ if(piece.mask)return piece.mask;
+ if(!piece.paths||!piece.paths.length||!image)throw Error('裁片缺少路径，无法生成蒙版');
+ piece.mask=rasterizePathsMaskDataURL(piece.paths,image.width,image.height);
+ return piece.mask;
+}
 async function completeImportedPsd(){
- const area=document.createElement('canvas');area.width=mask.width;area.height=mask.height;
- const x=area.getContext('2d'),tiny=document.createElement('canvas');
+ // Perf (Change B): skip N× full-size mask toDataURL during import. Workbench becomes
+ // editable with paths + tiny overlays; full masks materialize lazily on edit/PNG/save.
+ const tiny=document.createElement('canvas');
  const factor=Math.min(1,512/Math.max(image.width,image.height));tiny.width=Math.max(1,Math.round(image.width*factor));tiny.height=Math.max(1,Math.round(image.height*factor));
  const names=new Set(),done=[];
+ const tx=tiny.getContext('2d');
  for(const region of importedPsd.regions){
   status('正在完成裁片 '+(done.length+1)+' / '+importedPsd.regions.length+'…');
-  x.fillStyle='#000';x.fillRect(0,0,area.width,area.height);x.fillStyle='#fff';x.beginPath();for(const curve of region.paths)drawPath(x,curve);x.fill('evenodd');
-  const tx=tiny.getContext('2d');tx.clearRect(0,0,tiny.width,tiny.height);tx.save();tx.scale(tiny.width/image.width,tiny.height/image.height);tx.fillStyle='#6166e6';tx.beginPath();for(const curve of region.paths)drawPath(tx,curve);tx.fill('evenodd');tx.restore();
+  tx.clearRect(0,0,tiny.width,tiny.height);tx.save();tx.scale(tiny.width/image.width,tiny.height/image.height);tx.fillStyle='#6166e6';tx.beginPath();for(const curve of region.paths)drawPath(tx,curve);tx.fill('evenodd');tx.restore();
   let name=region.name||'裁片',number=2;while(names.has(name))name=(region.name||'裁片')+' '+number++;names.add(name);
-  done.push({name,code:region.id,psdRegionId:region.id,sourceLayerIndex:region.layer_index,mask:area.toDataURL(),paths:structuredClone(region.paths),visible:true,overlay:await bitmap(tiny.toDataURL())});
-  await new Promise(requestAnimationFrame);
+  done.push({name,code:region.id,psdRegionId:region.id,sourceLayerIndex:region.layer_index,mask:null,paths:structuredClone(region.paths),visible:true,overlay:await bitmap(tiny.toDataURL())});
  }
  pieces=done;selected=-1;paths=[];positive=[];negative=[];history=[];mc.clearRect(0,0,mask.width,mask.height);list();render();
 }

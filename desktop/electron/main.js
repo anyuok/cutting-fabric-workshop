@@ -6,6 +6,7 @@ const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron')
 const { startLocalBackend } = require('./lib/backend');
 const { readAuthBase, postLogin } = require('./lib/auth-login');
 const { readFeedUrl } = require('./lib/update-config');
+const { createBatchManager } = require('./lib/batch-cut');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -16,6 +17,9 @@ let mainWindow = null;
 let backend = null;
 let stopping = false;
 let quitForUpdate = false;
+let batchManager = null;
+let quitDialogOpen = false;
+let batchIpcReady = false;
 
 function loadingFileUrl() {
   return pathToFileURL(path.join(__dirname, 'resources', 'loading.html')).href;
@@ -30,6 +34,20 @@ function isAllowedLoadingFile(url) {
     return url === loadingFileUrl();
   } catch {
     return false;
+  }
+}
+
+function assertBatchIpcSender(event) {
+  const webContents = event && event.sender;
+  if (!webContents || !mainWindow || mainWindow.isDestroyed()) {
+    throw new Error('拒绝：无效的批量裁片调用方');
+  }
+  if (webContents.id !== mainWindow.webContents.id) {
+    throw new Error('拒绝：批量裁片 IPC 仅允许主窗口');
+  }
+  const url = webContents.getURL() || '';
+  if (!isAllowedLocalHttp(url) && !isAllowedLoadingFile(url)) {
+    throw new Error('拒绝：批量裁片 IPC 来源不是本机页面');
   }
 }
 
@@ -157,10 +175,31 @@ function currentAuthBase() {
   }
 }
 
+function setupBatchIpc() {
+  if (!batchManager) {
+    batchManager = createBatchManager({ getMainWindow: () => mainWindow });
+  }
+  if (batchIpcReady) return;
+  batchIpcReady = true;
+  ipcMain.handle('batch:pickDirectory', async (event) => {
+    assertBatchIpcSender(event);
+    return batchManager.pickDirectory(mainWindow);
+  });
+  ipcMain.handle('batch:start', async (event, payload) => {
+    assertBatchIpcSender(event);
+    return batchManager.startBatch(payload || {});
+  });
+  ipcMain.handle('batch:getStatus', async (event) => {
+    assertBatchIpcSender(event);
+    return batchManager.getStatus();
+  });
+}
+
 ipcMain.handle('auth:login', (_event, body) => postLogin(currentAuthBase(), body));
 
 async function boot() {
   createWindow();
+  setupBatchIpc();
   try {
     backend = await startLocalBackend({ env: { GARMENT_AUTH_BASE_URL: currentAuthBase() } });
     if (!mainWindow) return;
@@ -184,6 +223,13 @@ async function boot() {
 async function stopBackend() {
   if (stopping) return;
   stopping = true;
+  if (batchManager) {
+    try {
+      await batchManager.requestStopAll();
+    } catch (error) {
+      console.error(error);
+    }
+  }
   if (backend) {
     try {
       await backend.stop();
@@ -191,6 +237,31 @@ async function stopBackend() {
       console.error(error);
     }
     backend = null;
+  }
+}
+
+async function confirmQuitIfBatchRunning() {
+  if (!batchManager || !batchManager.hasUnfinished()) return true;
+  if (quitDialogOpen) return false;
+  quitDialogOpen = true;
+  try {
+    const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+    const options = {
+      type: 'warning',
+      buttons: ['退出并停止批量', '继续处理'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+      title: '批量裁片未结束',
+      message: '仍有批量裁片任务未完成。',
+      detail: '退出将停止未完成任务并回收子进程；已保存到「工具制作」的结果会保留。',
+    };
+    const { response } = parent
+      ? await dialog.showMessageBox(parent, options)
+      : await dialog.showMessageBox(options);
+    return response === 0;
+  } finally {
+    quitDialogOpen = false;
   }
 }
 
@@ -211,16 +282,22 @@ if (gotLock) {
 
   app.on('before-quit', (event) => {
     if (quitForUpdate) return;
-    if (backend) {
-      event.preventDefault();
-      stopBackend().finally(() => app.exit(0));
-    }
+    if (stopping) return;
+    event.preventDefault();
+    confirmQuitIfBatchRunning()
+      .then((ok) => {
+        if (!ok) return;
+        return stopBackend().finally(() => app.exit(0));
+      })
+      .catch((error) => {
+        console.error(error);
+        stopBackend().finally(() => app.exit(0));
+      });
   });
 
   app.on('window-all-closed', () => {
-    stopBackend().finally(() => {
-      if (process.platform !== 'darwin') app.quit();
-    });
+    // Quit goes through before-quit so unfinished batch gets one confirm dialog.
+    if (process.platform !== 'darwin') app.quit();
   });
 
   app.on('activate', () => {

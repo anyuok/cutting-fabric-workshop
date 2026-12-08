@@ -1,0 +1,57 @@
+{
+  "topic": "electron-psd-batch-and-single-piece-perf",
+  "date": "2026-12-08",
+  "branch": "feat/electron-psd-batch-perf",
+  "base_head": "4268cb860e91dce8e18e0acad51c69161b2e9e91",
+  "worktree": ".worktrees/feat-electron-psd-batch",
+  "scope": {
+    "in": [
+      "Electron local PSD batch cut (IPC, concurrency 1 worker, 工具制作 publish)",
+      "Single-piece page-editable speedup via lazy full-size mask encoding",
+      "read_regions(include_preview=False) for headless batch after equivalence proof"
+    ],
+    "out": [
+      "platform contracts / server batch (P-14)",
+      "login/update unrelated changes",
+      "git commit"
+    ]
+  },
+  "change_A_batch": {
+    "files": [
+      "src/plugin-service/app/batch_cut.py",
+      "src/plugin-service/launch.py",
+      "src/plugin-service/app/psd_import.py",
+      "desktop/electron/lib/batch-cut.js",
+      "desktop/electron/main.js",
+      "desktop/electron/preload.js",
+      "desktop/electron/scripts/batch-cut.test.cjs",
+      "src/plugin-web/app/batch_cut.js",
+      "src/plugin-web/app/batch_cut.css",
+      "src/plugin-web/app/index.html"
+    ],
+    "verification": [
+      "py -3 -m unittest discover -s output/tests/plugin-service -p test_batch_cut.py → 5 OK",
+      "node desktop/electron/scripts/batch-cut.test.cjs → OK",
+      "launch.py --batch-cut on batch-tree: S.psd ok, broken.psd fail, M.psd ok; reopen regions 3/2",
+      "compare_preview_skip match=true on ordinary fixture",
+      "npm run validate:manifest → OK"
+    ],
+    "pack_note": "Formal win pack must rebuild GarmentWorkbenchBackend so --batch-cut is present; source path verified with Python launch.py."
+  },
+  "change_B_speedup": {
+    "bottleneck_evidence": "Baseline large E2E ~1.24s; page-editable path previously did N× full-size canvas.toDataURL in completeImportedPsd. Simulation 10 pieces @4096×3072: full masks 0.133s → tiny overlays 0.002s.",
+    "files": [
+      "src/plugin-web/app/interaction.js",
+      "src/plugin-web/app/main.js",
+      "src/plugin-web/app/piece_gallery.js",
+      "src/plugin-web/app/learning.js"
+    ],
+    "invariants": "Recognition thresholds/algorithm unchanged; PSD export still uses paths+sourceLayerIndex; masks materialize lazily for edit/PNG/save/sample.",
+    "rollback": "Revert the four frontend files above independently of Change A."
+  },
+  "open_risks": [
+    "Windows Electron packaged verification not re-run this round (needs backend rebuild).",
+    "Interactive Electron UI smoke (panel while large batch + single import) not instrumented in CI.",
+    "Q36 still open in task board; this round used recursive+skip 工具制作 per user confirmed口径."
+  ]
+}

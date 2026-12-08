@@ -9,4 +9,21 @@ contextBridge.exposeInMainWorld('garmentDesktop', {
   login(body) {
     return ipcRenderer.invoke('auth:login', body);
   },
+  batch: {
+    pickDirectory() {
+      return ipcRenderer.invoke('batch:pickDirectory');
+    },
+    start(payload) {
+      return ipcRenderer.invoke('batch:start', payload);
+    },
+    getStatus() {
+      return ipcRenderer.invoke('batch:getStatus');
+    },
+    onUpdated(handler) {
+      if (typeof handler !== 'function') return () => {};
+      const listener = (_event, snapshot) => handler(snapshot);
+      ipcRenderer.on('batch:updated', listener);
+      return () => ipcRenderer.removeListener('batch:updated', listener);
+    },
+  },
 });

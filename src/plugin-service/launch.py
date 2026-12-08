@@ -16,6 +16,10 @@ def main():
         from tools.train_decoder import run
         run(sys.argv[2])
         return
+    if len(sys.argv)>=2 and sys.argv[1]=='--batch-cut':
+        # Electron local batch worker: GarmentWorkbenchBackend.exe --batch-cut --source ... 
+        from app.batch_cut import main as batch_main
+        raise SystemExit(batch_main(sys.argv[2:]))
     parser=argparse.ArgumentParser(description='裁片工坊：本机或可信局域网工作台')
     parser.add_argument('--lan',action='store_true',help='允许局域网电脑直接打开，不校验连接密码')
     parser.add_argument('--port',type=int,default=8765)
