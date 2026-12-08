@@ -5,11 +5,11 @@ function relocate(target,selector){const element=typeof selector==='string'?docu
 function newButton(id,text,handler){const b=document.createElement('button');b.id=id;b.textContent=text;b.onclick=handler;return b}
 function railTool(mode,text,title){const b=relocate(workbenchLeft,'[data-tool='+mode+']');b.textContent=text;b.title=title;b.classList.add('railTool');return b}
 const oldLeft=[...workbenchLeft.children];for(const e of oldLeft)relocate($('legacyControls'),e);workbenchLeft.id='toolRail';workbenchLeft.setAttribute('aria-label','裁切工具');
-for(const [mode,text,title] of [['seamPoint','保留 +','点击或沿同一衣片内部划线，按衣服裁边立刻选出整块'],['seamRemove','去除 −','点在要去掉的部位上，沿拼缝减去整片'],['seamPen','描边 P','沿衣服拼接线点击拐点，Enter闭合'],['seamGuide','补缝','在断开的接缝两端落点，Enter保存分隔线'],['polygon','多边形','逐点圈选，Enter闭合'],['node','修边 A','拖动锚点或曲线手柄，Delete删点'],['add','补回','像素笔刷补回细节'],['erase','擦除','像素笔刷擦掉细节'],['box','范围','拖动边角调整识别范围，内部拖动整体移动'],['hand','抓手 H','按住空格拖动画布']])railTool(mode,text,title);
+for(const [mode,text,title] of [['seamPoint','保留 +','点击或沿同一衣片内部划线，按衣服裁边立刻选出整块'],['seamRemove','去除 −','点在要去掉的部位上，沿拼缝减去整片'],['seamPen','描边 P','沿衣服拼接线点击拐点，Enter闭合'],['seamGuide','补缝','在断开的接缝两端落点，Enter保存分隔线'],['polygon','多边形','逐点圈选，Enter闭合'],['node','修边 A','拖动锚点或曲线手柄，Delete删点'],['add','补回','像素笔刷补回细节'],['erase','擦除','像素笔刷擦掉细节'],['box','范围','拖动边角调整识别范围，内部拖动整体移动'],['hand','抓手 H','按住空格临时抓手（同 PS）；或点此常驻抓手']])railTool(mode,text,title);
 const whole=relocate(workbenchLeft,'#wholeGarment');whole.textContent='整件';whole.title='先选中整件服饰，再去除不需要的部位';whole.classList.add('railTool');
-workbenchLeft.append(newButton('openReference','参考图',()=>$('choosePattern').click()));
-workbenchLeft.append(newButton('openSamples','样本',()=>status('当前部署未包含模型，样本库与训练入口已临时屏蔽')));
-workbenchLeft.append(newButton('moreTools','训练',()=>status('当前部署未包含模型，样本库与训练入口已临时屏蔽')));
+const openReference=newButton('openReference','参考图',()=>$('choosePattern').click());openReference.hidden=true;openReference.title='当前部署入口已临时屏蔽，二期恢复';workbenchLeft.append(openReference);
+const openSamples=newButton('openSamples','样本',()=>status('当前部署未包含模型，样本库与训练入口已临时屏蔽'));openSamples.hidden=true;openSamples.title='当前部署入口已临时屏蔽，二期恢复';workbenchLeft.append(openSamples);
+const moreTools=newButton('moreTools','训练',()=>status('当前部署未包含模型，样本库与训练入口已临时屏蔽'));moreTools.hidden=true;moreTools.title='当前部署入口已临时屏蔽，二期恢复';workbenchLeft.append(moreTools);
 const context=document.createElement('div');context.id='contextToolbar';document.querySelector('.workspace>.bar').before(context);context.innerHTML='<span id="toolCaption">保留选区</span><div id="selectionContext" class="contextGroup"></div><div id="penContext" class="contextGroup"></div><div id="brushContext" class="contextGroup"></div><div id="rangeContext" class="contextGroup"></div><div class="contextSpacer"></div><div id="commonContext" class="contextGroup"></div>';
 relocate($('selectionContext'),'#candidate');
 const only=newButton('keepOnly','仅留本块',()=>{document.querySelector('[data-tool=seamPoint]').click();seamKeepOnly=true;render();status('点击目标部位，仅留下这一块；范围外选区保留，Ctrl Z可撤销')});only.title='从当前选区中仅保留点中的一块；没有选区时按图像边线选取';$('selectionContext').append(only);relocate($('selectionContext'),'#seamCandidate');relocate($('selectionContext'),'#seamModelAssist');
@@ -29,11 +29,11 @@ for(const id of ['undoPolygonPoint','cancelPolygon','closePolygon'])relocate($('
 const rightPreview=$('previewPanel'),pieceArea=document.createElement('section');pieceArea.id='piecePanel';pieceArea.innerHTML='<div class="pieceHead"><b>当前裁片</b></div><div id="pieceFields"></div><details id="pieceCode"><summary>生产编码（可选）</summary></details>';
 relocate(pieceArea.querySelector('#pieceFields'),$('name').closest('label'));relocate(pieceArea.querySelector('#pieceCode'),$('code').closest('label'));for(const id of ['commit','count','pieces'])relocate(pieceArea,'#'+id);
 workbenchRight.replaceChildren(rightPreview,pieceArea);rightPreview.querySelector('small').textContent='裁切预览';$('commit').textContent='完成切片 → 下一片';
-const footer=document.querySelector('.workspace>footer');footer.textContent='空格拖动 · Alt + 滚轮缩放 · Ctrl/Cmd Z 撤销 · Enter完成 · Esc取消';
+const footer=document.querySelector('.workspace>footer');footer.textContent='按住空格＝临时抓手 · Alt + 滚轮缩放 · Ctrl/Cmd Z 撤销 · Enter完成 · Esc取消';
 const hint=document.createElement('span');hint.id='toolHint';document.querySelector('.workspace>.bar').append(hint);
 // Reset isolate mode only on an explicit tool choice, not when rendering a result.
 document.addEventListener('click',e=>{if(e.target.closest('[data-tool]'))seamKeepOnly=false},true);
-const workbenchRender=render;let workbenchMode='';render=function(){workbenchRender();if(!image&&!busy)status('上传图片 → 保留/去除选区 → 修边 → 完成切片');
+const workbenchRender=render;let workbenchMode='';render=function(){workbenchRender();if(!image&&!busy)status('PSD 一键裁片 → 检查轮廓 → 导出 PSD');
  const selection=['seamPoint','seamRemove','point','negative'].includes(tool),pen=['seamPen','seamGuide','polygon','node','deleteNode'].includes(tool),brush=['add','erase'].includes(tool),range=['box','rangePolygon'].includes(tool);
  $('selectionContext').hidden=!selection;$('penContext').hidden=!pen;$('brushContext').hidden=!brush;$('rangeContext').hidden=!range;
  for(const id of ['seamFinish','seamBack','seamCancel'])$(id).hidden=!['seamPen','seamGuide'].includes(tool);for(const id of ['undoPolygonPoint','cancelPolygon','closePolygon'])$(id).hidden=tool!=='polygon';

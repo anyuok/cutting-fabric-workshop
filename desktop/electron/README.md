@@ -28,7 +28,7 @@ npm run pack:mac        # macOS 安装包 .dmg/.zip（须在 macOS 上打）
 
 - Windows 产物：`release/JOMALL裁片工坊安装包.exe`（目录包在 `release/win-unpacked`，占用时可落到 `release-q42/`）
 - Mac 产物：`release/JOMALL裁片工坊安装包-<arch>.dmg` 与同名 `.zip`
-- 窗口/任务栏/安装包图标：`resources/icon.png`（来源 `assets/log.png`）
+- 窗口/任务栏/安装包图标：`resources/icon.png` → Windows 用 `resources/icon.ico`（`scripts/gen-win-icon.ps1`；`afterPack` 写入 exe）
 - `pack:nsis` 仍可用，等同 `pack:win`
 
 开发态 `npm start`：若已有 `backend-dist` 则用内置 exe，否则回退 `py -3 launch.py`。内置 exe 读的是 `backend-dist/.../plugin-web/app`，不是直接读 `src/plugin-web/app`。

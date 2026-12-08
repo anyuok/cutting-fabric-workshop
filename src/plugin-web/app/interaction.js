@@ -4,7 +4,16 @@ function cancelPolygon(){poly=[];while(history.length&&history[history.length-1]
 const pointUndo=$('undo').onclick;$('undo').onclick=async()=>{if(poly.length)return undoPolygonPoint();return pointUndo()};$('undoPolygonPoint').onclick=undoPolygonPoint;$('cancelPolygon').onclick=cancelPolygon;
 const polygonKeys=document.onkeydown;document.onkeydown=e=>{if(!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(e.key==='Escape'&&(poly.length||tool==='polygon')){e.preventDefault();cancelPolygon();return}if(poly.length&&(['Backspace','Delete'].includes(e.key)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'))){e.preventDefault();undoPolygonPoint();return}}return polygonKeys(e)};
 let brushPointer=null;
-function updateBrushCursor(){const active=image&&brushPointer&&['add','erase','point','negative'].includes(tool)&&!(['point','negative'].includes(tool)&&importedPsd&&$('psdPointMode').checked)&&!space&&!drag?.pan;const cursor=$('brushCursor');cursor.hidden=!active;canvas.style.cursor=active?'none':tool==='hand'?'grab':'crosshair';if(!active)return;const r=$('stage').getBoundingClientRect(),diameter=+$('brush').value*zoom;cursor.style.width=diameter+'px';cursor.style.height=diameter+'px';cursor.style.left=brushPointer.x-r.left+'px';cursor.style.top=brushPointer.y-r.top+'px'}
+function syncSpaceHandRail(){const shown=space?'hand':tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool===shown))}
+function updateBrushCursor(){
+ const panning=!!drag?.pan,handMode=space||tool==='hand';
+ const active=image&&brushPointer&&['add','erase','point','negative'].includes(tool)&&!(['point','negative'].includes(tool)&&importedPsd&&$('psdPointMode').checked)&&!handMode&&!panning;
+ const cursor=$('brushCursor');cursor.hidden=!active;
+ const next=active?'none':panning?'grabbing':handMode?'grab':'crosshair';
+ canvas.style.cursor=next;$('stage').style.cursor=handMode||panning?next:'';
+ syncSpaceHandRail();
+ if(!active)return;const r=$('stage').getBoundingClientRect(),diameter=+$('brush').value*zoom;cursor.style.width=diameter+'px';cursor.style.height=diameter+'px';cursor.style.left=brushPointer.x-r.left+'px';cursor.style.top=brushPointer.y-r.top+'px'
+}
 $('stage').addEventListener('pointermove',e=>{brushPointer=e.target===canvas?{x:e.clientX,y:e.clientY}:null;updateBrushCursor()});$('stage').addEventListener('pointerleave',()=>{brushPointer=null;updateBrushCursor()});$('brush').addEventListener('input',updateBrushCursor);window.addEventListener('keydown',updateBrushCursor);window.addEventListener('keyup',updateBrushCursor);const cursorRender=render;render=function(){cursorRender();updateBrushCursor()};
 
 // Known PSD boundaries are user supplied, never a preloaded style or a SAM guess.

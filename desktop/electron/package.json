@@ -1,7 +1,7 @@
 {
   "name": "garment-workbench-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "裁片工坊本机桌面壳（Electron + 内置无模型后端，目标机无需 Python）",
   "author": "jomall",
   "main": "main.js",
@@ -51,8 +51,9 @@
       "provider": "generic",
       "url": "http://127.0.0.1:9/garment-workbench-updates"
     },
+    "afterPack": "./scripts/after-pack-win-icon.cjs",
     "win": {
-      "icon": "resources/icon.png",
+      "icon": "resources/icon.ico",
       "target": [
         "nsis"
       ],
@@ -63,7 +64,10 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "JOMALL 裁片工坊"
+      "shortcutName": "JOMALL 裁片工坊",
+      "installerIcon": "resources/icon.ico",
+      "uninstallerIcon": "resources/icon.ico",
+      "installerHeaderIcon": "resources/icon.ico"
     },
     "mac": {
       "icon": "resources/icon.png",

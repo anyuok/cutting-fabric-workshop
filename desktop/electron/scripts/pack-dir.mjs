@@ -40,6 +40,20 @@ async function main() {
   if (!fs.existsSync(exe)) {
     throw new Error(`still missing backend exe: ${exe}`);
   }
+  const ico = path.join(electronRoot, 'resources', 'icon.ico');
+  if (!fs.existsSync(ico)) {
+    console.log('Generating resources/icon.ico ...');
+    await run('powershell', [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      path.join(electronRoot, 'scripts', 'gen-win-icon.ps1'),
+    ]);
+  }
+  if (!fs.existsSync(ico)) {
+    throw new Error(`missing Windows icon: ${ico}`);
+  }
   // Prefer release/; if locked by another process, fall back to release-q42/.
   try {
     await run('npx', ['electron-builder', '--win', 'dir', '--x64']);

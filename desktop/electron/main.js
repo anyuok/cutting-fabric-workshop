@@ -195,6 +195,11 @@ async function stopBackend() {
 }
 
 if (gotLock) {
+  // Windows 任务栏分组/图标：与 appId 对齐，避免落到默认 Electron 图标
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.jomall.garment-workbench.desktop');
+  }
+
   app.on('second-instance', () => {
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();

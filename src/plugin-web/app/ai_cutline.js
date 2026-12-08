@@ -1,6 +1,8 @@
 (function(){
  const button=$('aiCutline'),aiInput=$('aiCutlineAi'),psdInput=$('aiCutlinePsd');
- const psdInputLabel=$('psdRegionsFile').closest('label');psdInputLabel.after(button,aiInput,psdInput);button.hidden=false;
+ const psdInputLabel=$('psdRegionsFile').closest('label');psdInputLabel.after(button,aiInput,psdInput);
+ // 无模型首版：入口保持 hidden；二期恢复时改回 button.hidden=false
+ button.hidden=true;button.title='当前部署入口已临时屏蔽，二期恢复';
  let aiFile=null;
  button.onclick=()=>{if(busy)return status('正在处理，请稍候');aiFile=null;aiInput.value='';psdInput.value='';aiInput.click()};
  aiInput.onchange=()=>{aiFile=aiInput.files[0]||null;if(aiFile)psdInput.click()};

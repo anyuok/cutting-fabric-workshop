@@ -58,6 +58,21 @@ async function main() {
     throw new Error(`still missing backend exe: ${exe}`);
   }
 
+  const ico = path.join(electronRoot, 'resources', 'icon.ico');
+  if (!fs.existsSync(ico)) {
+    console.log('Generating resources/icon.ico ...');
+    await run('powershell', [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      path.join(electronRoot, 'scripts', 'gen-win-icon.ps1'),
+    ]);
+  }
+  if (!fs.existsSync(ico)) {
+    throw new Error(`missing Windows icon: ${ico}`);
+  }
+
   try {
     await run('npx', ['electron-builder', '--win', 'nsis', '--x64']);
     console.log('packaged -> release/JOMALL裁片工坊安装包.exe');

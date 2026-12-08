@@ -1,5 +1,5 @@
 /* Find an editable recognition scope without changing the selection mask. */
-const smartRangeTool=document.createElement('button');smartRangeTool.id='smartRangeTool';smartRangeTool.dataset.tool='smartRange';smartRangeTool.className='railTool';smartRangeTool.textContent='智能范围';smartRangeTool.title='点击衣片内部，识别并锁定接缝范围，再用保留工具选择；不直接改变当前选区';
+const smartRangeTool=document.createElement('button');smartRangeTool.id='smartRangeTool';smartRangeTool.dataset.tool='smartRange';smartRangeTool.className='railTool';smartRangeTool.textContent='智能范围';smartRangeTool.title='当前部署入口已临时屏蔽，二期恢复';smartRangeTool.hidden=true;
 document.querySelector('#toolRail [data-tool=box]').before(smartRangeTool);
 let smartRangePointer=null,smartRangeReturn='seamPoint';
 smartRangeTool.onclick=()=>{
