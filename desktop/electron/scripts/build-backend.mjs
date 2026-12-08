@@ -30,10 +30,20 @@ async function main() {
     ? ['-3', 'tools/build_backend_no_model.py']
     : ['tools/build_backend_no_model.py'];
 
-  console.log('Installing PyInstaller pin if needed...');
-  await run(py, process.platform === 'win32' && py === 'py'
-    ? ['-3', '-m', 'pip', 'install', '-r', 'requirements-build.txt']
-    : ['-m', 'pip', 'install', '-r', 'requirements-build.txt'], serviceRoot);
+  const pipPrefix = process.platform === 'win32' && py === 'py' ? ['-3', '-m', 'pip'] : ['-m', 'pip'];
+
+  console.log('Installing runtime + PyInstaller pins...');
+  await run(py, [...pipPrefix, 'install', '-r', 'requirements.txt'], serviceRoot);
+  await run(py, [...pipPrefix, 'install', '-r', 'requirements-build.txt'], serviceRoot);
+
+  console.log('Verifying numpy import in build Python...');
+  await run(
+    py,
+    process.platform === 'win32' && py === 'py'
+      ? ['-3', '-c', 'import numpy, PIL, cv2, flask, psd_tools, onnxruntime, psutil; print("backend deps ok", numpy.__version__)']
+      : ['-c', 'import numpy, PIL, cv2, flask, psd_tools, onnxruntime, psutil; print("backend deps ok", numpy.__version__)'],
+    serviceRoot,
+  );
 
   console.log('Building no-model backend...');
   await run(py, pyArgs, serviceRoot);

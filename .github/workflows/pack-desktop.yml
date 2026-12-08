@@ -46,6 +46,8 @@ jobs:
       - name: Build Windows installer
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # Use the same interpreter that installed requirements.txt (not `py -3`).
+          GARMENT_PYTHON: python
         run: npm run pack:win
 
       - name: Upload Windows artifacts
@@ -95,6 +97,7 @@ jobs:
       - name: Build macOS packages
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          GARMENT_PYTHON: python
         run: npm run pack:mac
 
       - name: Upload macOS artifacts

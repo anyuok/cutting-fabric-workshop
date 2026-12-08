@@ -43,11 +43,23 @@ def main() -> None:
         # Keep console for diagnostics; Electron hides the window via windowsHide.
         '--console',
         # Core runtime packages used by server.py / app/*
+        # collect-all for numpy/Pillow/etc is required on clean CI images;
+        # analysis-only hooks often miss them and the frozen exe then fails at
+        # startup with ModuleNotFoundError (seen on GitHub-built installers).
         '--collect-all', 'flask',
         '--collect-all', 'psd_tools',
-        '--collect-binaries', 'cv2',
+        '--collect-all', 'numpy',
+        '--collect-all', 'PIL',
+        '--collect-all', 'onnxruntime',
+        '--collect-all', 'cv2',
+        '--collect-all', 'psutil',
         '--hidden-import', 'app',
         '--hidden-import', 'server',
+        '--hidden-import', 'numpy',
+        '--hidden-import', 'PIL',
+        '--hidden-import', 'cv2',
+        '--hidden-import', 'onnxruntime',
+        '--hidden-import', 'psutil',
         '--add-data', f'{ROOT / "app"}{sep}app',
         '--add-data', f'{guide}{sep}.',
         '--add-data', f'{WEB_APP}{sep}plugin-web/app',
