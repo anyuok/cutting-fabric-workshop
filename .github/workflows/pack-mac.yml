@@ -1,5 +1,6 @@
 # 在 GitHub 托管的 macOS 机器上打 Mac 安装包。
 # 触发：手动 Run workflow，或推送 desktop/electron 相关变更且带 tag desktop-v*
+# reindex: nudge GitHub Actions workflow discovery
 name: Pack macOS installer
 
 on:
