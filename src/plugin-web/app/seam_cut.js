@@ -293,7 +293,7 @@ const seamPenKeys=document.onkeydown;document.onkeydown=e=>{
 const seamPenButton=document.querySelector('[data-tool=seamPen]');seamPenButton.textContent='⌁ 磁性钢笔 · 接缝拐点 P';seamPenButton.title='沿拼接线点击少量拐点，Enter闭合；Alt点击或Alt Enter直线连接，A切换修边';seamPanel.querySelector('h3').after(seamPenButton);
 const seamNodeButton=document.querySelector('[data-tool=node]');seamNodeButton.textContent='⌘ 调整锚点 A';seamPenButton.after(seamNodeButton);const seamQuickNote=seamPanel.querySelector('.note');seamQuickNote.textContent='沿每块拼接边点少量拐点，Enter 闭合；Alt 点击或 Alt Enter 直线连接。A 调整锚点，P 继续描片；Ctrl Z 撤销，Esc 取消。';seamNodeButton.after(seamQuickNote);
 const seamPsdRegions=showPsdRegions;showPsdRegions=function(){seamPsdRegions();document.querySelector('[data-tool=seamPoint]').click()};
-if(!image){document.querySelector('[data-tool=seamPoint]').click();status('请用 PSD 一键裁片导入')}
+if(!image){document.querySelector('[data-tool=seamPoint]').click();status('请用 PSD 单件裁片导入')}
 
 
 

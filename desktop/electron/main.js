@@ -278,6 +278,12 @@ function setupBatchIpc() {
     assertBatchIpcSender(event);
     return batchManager.getStatus();
   });
+  ipcMain.handle('batch:dismiss', async (event, payload) => {
+    assertBatchIpcSender(event);
+    const id = payload && payload.id;
+    if (!id) throw new Error('缺少批次 id');
+    return batchManager.dismissBatch(id);
+  });
 }
 
 ipcMain.handle('auth:login', async (_event, body) => {
@@ -380,9 +386,9 @@ async function confirmQuitIfBatchRunning() {
       defaultId: 1,
       cancelId: 1,
       noLink: true,
-      title: '批量裁片未结束',
-      message: '仍有批量裁片任务未完成。',
-      detail: '退出将停止未完成任务并回收子进程；已保存到「工具制作」的结果会保留。',
+      title: 'PSD 批量裁片未结束',
+      message: '仍有 PSD 批量裁片任务未完成。',
+      detail: '退出将停止未完成任务并回收子进程；已保存到「文件夹名+工具制作」的结果会保留。',
     };
     const { response } = parent
       ? await dialog.showMessageBox(parent, options)

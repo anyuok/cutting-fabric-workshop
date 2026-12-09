@@ -19,7 +19,9 @@ function electronDialog() {
   return require('electron').dialog;
 }
 
-const OUTPUT_DIR_NAME = '工具制作';
+const OUTPUT_DIR_SUFFIX = '工具制作';
+/** @deprecated use OUTPUT_DIR_SUFFIX / outputDirNameForSource */
+const OUTPUT_DIR_NAME = OUTPUT_DIR_SUFFIX;
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 const CONCURRENCY = 1;
 
@@ -33,6 +35,20 @@ function isPsdName(name) {
 
 function normalizeRel(rel) {
   return String(rel || '').replace(/\\/g, '/');
+}
+
+/** Sibling output folder: 「未制作」→「未制作工具制作」. */
+function outputDirNameForSource(sourceRootOrName) {
+  const base = path.basename(String(sourceRootOrName || ''));
+  if (!base || base === '.' || base === '..') {
+    throw new Error('拒绝：无效的源文件夹名');
+  }
+  return `${base}${OUTPUT_DIR_SUFFIX}`;
+}
+
+function isOutputDirName(name) {
+  const n = String(name || '');
+  return n === OUTPUT_DIR_SUFFIX || n.endsWith(OUTPUT_DIR_SUFFIX);
 }
 
 function safeRelativeInside(root, candidateRel) {
@@ -57,7 +73,7 @@ async function walkPsdFiles(rootDir) {
       return;
     }
     for (const entry of entries) {
-      if (entry.name === OUTPUT_DIR_NAME) {
+      if (isOutputDirName(entry.name)) {
         ignored += 1;
         continue;
       }
@@ -185,23 +201,25 @@ function createBatchManager({ getMainWindow } = {}) {
     }
     const root = result.filePaths[0];
     const base = path.basename(root);
-    if (base === OUTPUT_DIR_NAME) {
+    if (isOutputDirName(base)) {
       return {
         canceled: false,
-        error: '请选择原件所在的文件夹。工具制作目录用于存放结果。',
+        error: '请选择原件所在的文件夹。名称以「工具制作」结尾的目录用于存放结果。',
         name: base,
         files: [],
         ignored: 0,
       };
     }
     const scanned = await walkPsdFiles(root);
+    const outputName = outputDirNameForSource(scanned.root);
     return {
       canceled: false,
       name: base,
       root: scanned.root,
       files: scanned.files.map((f) => ({ relative: f.relative, bytes: f.bytes })),
       ignored: scanned.ignored,
-      outputRoot: path.join(path.dirname(scanned.root), OUTPUT_DIR_NAME),
+      outputRoot: path.join(path.dirname(scanned.root), outputName),
+      outputName,
     };
   }
 
@@ -275,7 +293,7 @@ function createBatchManager({ getMainWindow } = {}) {
             } else if (evt.type === 'result' && evt.ok) {
               file.state = 'saved';
               file.output = evt.output;
-              file.detail = `${OUTPUT_DIR_NAME}/${normalizeRel(evt.relative)}`;
+              file.detail = `${path.basename(batch.outputRoot)}/${normalizeRel(evt.relative)}`;
               file.regionCount = evt.region_count;
               file.sourceSha256 = evt.source_sha256;
             } else if (evt.type === 'error') {
@@ -313,7 +331,7 @@ function createBatchManager({ getMainWindow } = {}) {
             if (evt.type === 'result' && evt.ok) {
               file.state = 'saved';
               file.output = evt.output;
-              file.detail = `${OUTPUT_DIR_NAME}/${normalizeRel(evt.relative)}`;
+              file.detail = `${path.basename(batch.outputRoot)}/${normalizeRel(evt.relative)}`;
             } else if (evt.type === 'error') {
               file.state = 'cut_failed';
               file.error = evt.error;
@@ -377,11 +395,11 @@ function createBatchManager({ getMainWindow } = {}) {
     if (!root || !Array.isArray(files) || files.length === 0) {
       throw new Error('请先选择包含 PSD 的文件夹');
     }
-    if (path.basename(root) === OUTPUT_DIR_NAME) {
+    if (isOutputDirName(path.basename(root))) {
       throw new Error('请选择原件所在的文件夹');
     }
     const sourceRoot = path.resolve(root);
-    const outputRoot = path.join(path.dirname(sourceRoot), OUTPUT_DIR_NAME);
+    const outputRoot = path.join(path.dirname(sourceRoot), outputDirNameForSource(sourceRoot));
     const id = crypto.randomBytes(8).toString('hex');
     const batchFiles = files.map((f) => {
       const safe = safeRelativeInside(sourceRoot, f.relative);
@@ -434,13 +452,28 @@ function createBatchManager({ getMainWindow } = {}) {
     return [...batches.values()].some((b) => !b.ended);
   }
 
+  function dismissBatch(id) {
+    const batch = batches.get(id);
+    if (!batch) {
+      throw new Error('批次不存在');
+    }
+    if (!batch.ended) {
+      throw new Error('批次未结束，不能关掉');
+    }
+    batches.delete(id);
+    emitUpdate();
+    return snapshot();
+  }
+
   return {
     pickDirectory,
     startBatch,
     getStatus: snapshot,
+    dismissBatch,
     requestStopAll,
     hasUnfinished,
     OUTPUT_DIR_NAME,
+    OUTPUT_DIR_SUFFIX,
   };
 }
 
@@ -448,6 +481,9 @@ module.exports = {
   createBatchManager,
   walkPsdFiles,
   OUTPUT_DIR_NAME,
+  OUTPUT_DIR_SUFFIX,
+  outputDirNameForSource,
+  isOutputDirName,
   assertPathInside,
   safeRelativeInside,
 };

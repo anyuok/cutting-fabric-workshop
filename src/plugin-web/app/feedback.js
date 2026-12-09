@@ -70,7 +70,7 @@
  clearInterval(foregroundTimer);foregroundTimer=null;
  setForegroundLoading=function(enabled){if(enabled){if(legacy===null)legacy=begin('处理图片','legacy')}else if(legacy!==null){finish(legacy);legacy=null}};
  function requestTitle(path){
-  for(const [prefix,title] of [['/api/ai-cutline','AI 外线'],['/api/psd/import','PSD 一键裁片'],['/api/pieces/export','打包导出裁片'],['/api/psd','导出 PSD'],['/api/uploads','上传图片'],['/api/foreground','去除背景'],['/api/semantic/candidates','识别裁片候选'],['/api/refine','精修裁片'],['/api/segment','识别裁片'],['/api/stroke','识别选区'],['/api/paths','生成钢笔路径'],['/api/patterns','处理参考裁片'],['/api/training','提交训练任务'],['/api/samples','处理样本']])if(path.startsWith(prefix))return title;
+  for(const [prefix,title] of [['/api/ai-cutline','AI 外线'],['/api/psd/import','PSD 单件裁片'],['/api/pieces/export','打包导出裁片'],['/api/psd','导出 PSD'],['/api/uploads','上传图片'],['/api/foreground','去除背景'],['/api/semantic/candidates','识别裁片候选'],['/api/refine','精修裁片'],['/api/segment','识别裁片'],['/api/stroke','识别选区'],['/api/paths','生成钢笔路径'],['/api/patterns','处理参考裁片'],['/api/training','提交训练任务'],['/api/samples','处理样本']])if(path.startsWith(prefix))return title;
   return '处理请求';
  }
  window.fetch=async function(input,options={}){
@@ -113,7 +113,7 @@
    return run(title,async()=>{try{return await handler.call(this,e)}finally{if(event==='onchange'&&this.type==='file')this.value=''}});
   };
  }
- for(const [id,title] of [['file','上传图片'],['psdRegionsFile','PSD 一键裁片'],['projectFile','打开工程'],['patternFiles','上传参考裁片']])wrap(id,'onchange',title);
+ for(const [id,title] of [['file','上传图片'],['psdRegionsFile','PSD 单件裁片'],['projectFile','打开工程'],['patternFiles','上传参考裁片']])wrap(id,'onchange',title);
  for(const [id,title] of [['psd','导出 PSD'],['batchExport','打包导出裁片'],['save','保存工程'],['commit','保存裁片'],['downloadCutout','导出去背景图片'],['editBackground','修正背景'],['refineSelection','精修裁片'],['recognize','识别裁片'],['vector','生成钢笔路径']])wrap(id,'onclick',title);
  const exportPiece=downloadPiece;downloadPiece=piece=>run('导出裁片图片',()=>exportPiece(piece));
  function blockWhileWorking(event){

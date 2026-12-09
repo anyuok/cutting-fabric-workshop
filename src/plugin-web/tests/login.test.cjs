@@ -46,6 +46,9 @@ test('workbench title drops the local-workbench label and uses the jomall logo',
   assert.match(html, /garmentDesktop\.checkForUpdate/);
   assert.match(html, /startPermissionWatch/);
   assert.equal(html.includes('setInterval'), false);
+  const loginJs = fs.readFileSync(path.join(appDir, 'login.js'), 'utf8');
+  assert.equal(/addEventListener\(\s*['"]focus['"]/.test(loginJs), false);
+  assert.match(loginJs, /RESUME_COOLDOWN_MS/);
 });
 
 test('login page names the workshop and posts the portal fields', () => {

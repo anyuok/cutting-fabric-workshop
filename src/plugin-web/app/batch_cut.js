@@ -66,7 +66,9 @@
     byId('batch-directory-info').textContent = files.length
       ? files.length + ' 个 PSD · ' + bytesText(total) + (info.ignored ? ' · 忽略 ' + info.ignored + ' 个其他项' : '')
       : '文件夹中没有可处理的 PSD，请重新选择。';
-    byId('batch-output-location').textContent = info.outputRoot || '工具制作（与源文件夹同级）';
+    byId('batch-output-location').textContent =
+      info.outputRoot ||
+      (info.name ? info.name + '工具制作（与源文件夹同级）' : '「文件夹名+工具制作」（与源文件夹同级）');
     byId('batch-begin').disabled = files.length === 0;
   }
 
@@ -94,7 +96,7 @@
     selection = null;
     byId('batch-directory-name').textContent = '尚未选择文件夹';
     byId('batch-directory-info').textContent = '包含子文件夹。仅识别 .psd 文件。';
-    byId('batch-output-location').textContent = '工具制作（与源文件夹同级）';
+    byId('batch-output-location').textContent = '「文件夹名+工具制作」（与源文件夹同级）';
     byId('batch-begin').disabled = true;
     openCreate();
   };
@@ -124,6 +126,26 @@
     renderProgress();
   };
 
+  byId('batch-dismiss').onclick = async () => {
+    const batch = currentBatch();
+    if (!batch || !batch.ended) return;
+    try {
+      snapshot = await desktop.batch.dismiss(batch.id);
+      const next = (snapshot.batches || [])[0];
+      selectedBatchId = next ? next.id : null;
+      page = 0;
+      if (!next) {
+        byId('batch-new').click();
+        return;
+      }
+      renderProgress();
+    } catch (error) {
+      const notice = byId('batch-notice');
+      notice.hidden = false;
+      notice.textContent = error.message || String(error);
+    }
+  };
+
   byId('batch-state-filter').onchange = () => {
     page = 0;
     renderProgress();
@@ -139,7 +161,8 @@
   };
 
   function currentBatch() {
-    return (snapshot.batches || []).find((b) => b.id === selectedBatchId) || snapshot.batches[0];
+    const list = snapshot.batches || [];
+    return list.find((b) => b.id === selectedBatchId) || list[0];
   }
 
   function make(tag, text, className) {
@@ -159,9 +182,11 @@
       opt.textContent = '#' + item.id.slice(0, 6) + ' · ' + item.name + ' · ' + item.total + ' 文件';
       picker.append(opt);
     }
+    const dismissBtn = byId('batch-dismiss');
     if (batch) {
       picker.value = batch.id;
       selectedBatchId = batch.id;
+      dismissBtn.hidden = !batch.ended;
       const ended = batch.saved + batch.cutFailed + batch.saveFailed;
       byId('batch-phase').textContent = batch.status === 'running' ? '处理中' : batch.status === 'stopped' ? '已停止' : '已结束';
       byId('batch-count').textContent = ended + ' / ' + batch.total;
@@ -222,6 +247,7 @@
       byId('batch-next-page').disabled = page >= pages - 1;
       byId('batch-notice').hidden = true;
     } else {
+      dismissBtn.hidden = true;
       byId('batch-phase').textContent = '暂无批次';
       byId('batch-count').textContent = '0 / 0';
       byId('batch-file-progress').replaceChildren();

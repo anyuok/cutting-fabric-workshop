@@ -4,16 +4,31 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { walkPsdFiles, assertPathInside, OUTPUT_DIR_NAME } = require('../lib/batch-cut');
+const {
+  walkPsdFiles,
+  assertPathInside,
+  OUTPUT_DIR_NAME,
+  outputDirNameForSource,
+  isOutputDirName,
+} = require('../lib/batch-cut');
 
 async function main() {
+  assert.strictEqual(outputDirNameForSource('未制作'), '未制作工具制作');
+  assert.strictEqual(outputDirNameForSource(path.join('E:', '款式', '未制作')), '未制作工具制作');
+  assert.ok(isOutputDirName('工具制作'));
+  assert.ok(isOutputDirName('未制作工具制作'));
+  assert.ok(!isOutputDirName('未制作'));
+
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batch-scan-'));
   const src = path.join(root, '原始PSD');
+  const siblingOut = path.join(root, outputDirNameForSource(src));
   fs.mkdirSync(path.join(src, '上衣'), { recursive: true });
   fs.mkdirSync(path.join(src, OUTPUT_DIR_NAME), { recursive: true });
+  fs.mkdirSync(siblingOut, { recursive: true });
   fs.writeFileSync(path.join(src, '上衣', 'S.psd'), 'x');
   fs.writeFileSync(path.join(src, '上衣', 'note.txt'), 'x');
   fs.writeFileSync(path.join(src, OUTPUT_DIR_NAME, 'skip.psd'), 'x');
+  fs.writeFileSync(path.join(siblingOut, 'out.psd'), 'x');
   fs.writeFileSync(path.join(src, 'Bad.PSD'), 'x');
 
   const scanned = await walkPsdFiles(src);

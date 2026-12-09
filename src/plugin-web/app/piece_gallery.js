@@ -44,7 +44,7 @@ download=function(blob,name){
 
 $('file').onchange=async e=>{
  const file=e.target.files[0];if(!file||busy)return;
- if(/\.psd$/i.test(file.name)){status('PSD 文件请使用顶部“PSD 一键裁片”');e.target.value='';return}
+ if(/\.psd$/i.test(file.name)){status('PSD 文件请使用顶部“PSD 单件裁片”');e.target.value='';return}
  busy=true;setForegroundLoading(true);
  try{
   const begin=await(await api('/api/uploads',{size:file.size})).json();const chunkSize=4*1024*1024;

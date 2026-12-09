@@ -218,13 +218,12 @@
     }
     permissionExpiryHandling = true;
     clearExpiryTimer();
-    var notify = opts.silent
-      ? Promise.resolve()
-      : Promise.resolve().then(function () {
-        if (typeof window !== 'undefined' && typeof window.alert === 'function') {
-          window.alert('权限已过期，请重新登录或联系管理员续期。');
-        }
-      });
+    // Expiry always notifies; verify itself never drives workbench loading UI.
+    var notify = Promise.resolve().then(function () {
+      if (typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert('权限已过期，请重新登录或联系管理员续期。');
+      }
+    });
     return notify.then(function () {
       return logoutLocalAndRemote();
     }).then(function () {
@@ -295,14 +294,36 @@
   }
 
   function startPermissionWatch() {
-    enforcePermissionExpiry();
-    if (typeof window === 'undefined') return;
-    var onResume = function () {
-      enforcePermissionExpiry({ silent: false });
-    };
-    window.addEventListener('focus', onResume);
+    var startedAt = Date.now();
+    var lastVerifyAt = 0;
+    var hiddenSince = null;
+    // Ignore focus churn right after load; only re-check after a real background stay.
+    var SETTLE_MS = 3000;
+    var RESUME_HIDDEN_MS = 60 * 1000;
+    var RESUME_COOLDOWN_MS = 5 * 60 * 1000;
+
+    function runVerify() {
+      lastVerifyAt = Date.now();
+      // Background call: never toggle workbench busy/loading for verify.
+      return enforcePermissionExpiry();
+    }
+
+    runVerify();
+
+    if (typeof document === 'undefined') return;
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') onResume();
+      if (document.visibilityState === 'hidden') {
+        hiddenSince = Date.now();
+        return;
+      }
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - startedAt < SETTLE_MS) return;
+      if (hiddenSince == null) return;
+      var hiddenFor = Date.now() - hiddenSince;
+      hiddenSince = null;
+      if (hiddenFor < RESUME_HIDDEN_MS) return;
+      if (Date.now() - lastVerifyAt < RESUME_COOLDOWN_MS) return;
+      runVerify();
     });
   }
 

@@ -53,6 +53,19 @@
   gap: 10px;
 }
 #batch-panel .batch-control label { margin: 0; }
+#batch-panel .batch-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#batch-panel .batch-list-row select { flex: 1; min-width: 0; }
+#batch-panel .batch-list-row button {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
 #batch-panel .batch-body select {
   max-width: 100%;
   margin: 0;
@@ -61,6 +74,11 @@
   border: 1px solid #d4dfd6;
   border-radius: 6px;
   background: white;
+}
+#batch-panel .batch-files-head h3 {
+  margin: 0;
+  white-space: nowrap;
+  flex: none;
 }
 #batch-panel .batch-overview {
   background: #f1f7f3;

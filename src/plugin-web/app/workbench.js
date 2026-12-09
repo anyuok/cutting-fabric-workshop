@@ -33,7 +33,7 @@ const footer=document.querySelector('.workspace>footer');footer.textContent='按
 const hint=document.createElement('span');hint.id='toolHint';document.querySelector('.workspace>.bar').append(hint);
 // Reset isolate mode only on an explicit tool choice, not when rendering a result.
 document.addEventListener('click',e=>{if(e.target.closest('[data-tool]'))seamKeepOnly=false},true);
-const workbenchRender=render;let workbenchMode='';render=function(){workbenchRender();if(!image&&!busy)status('PSD 一键裁片 → 检查轮廓 → 导出 PSD');
+const workbenchRender=render;let workbenchMode='';render=function(){workbenchRender();if(!image&&!busy)status('PSD 单件裁片 → 检查轮廓 → 导出 PSD');
  const selection=['seamPoint','seamRemove','point','negative'].includes(tool),pen=['seamPen','seamGuide','polygon','node','deleteNode'].includes(tool),brush=['add','erase'].includes(tool),range=['box','rangePolygon'].includes(tool);
  $('selectionContext').hidden=!selection;$('penContext').hidden=!pen;$('brushContext').hidden=!brush;$('rangeContext').hidden=!range;
  for(const id of ['seamFinish','seamBack','seamCancel'])$(id).hidden=!['seamPen','seamGuide'].includes(tool);for(const id of ['undoPolygonPoint','cancelPolygon','closePolygon'])$(id).hidden=tool!=='polygon';
