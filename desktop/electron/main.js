@@ -5,7 +5,6 @@ const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const { startLocalBackend } = require('./lib/backend');
-const os = require('os');
 const {
   readAuthBase,
   postLogin,
@@ -14,7 +13,6 @@ const {
   fetchLatestVersion,
   isNewerVersion,
 } = require('./lib/auth-login');
-const { downloadInstaller, installerFileName, launchInstaller } = require('./lib/app-update');
 const { createBatchManager } = require('./lib/batch-cut');
 
 const gotLock = app.requestSingleInstanceLock();
@@ -65,6 +63,22 @@ function assertBatchIpcSender(event) {
   }
 }
 
+function wantDevTools() {
+  // 仅开发态（npm start / 未打包）可开控制台；正式安装包一律禁止。
+  // GARMENT_OPEN_DEVTOOLS=0 可在开发态关闭自动打开与快捷键。
+  if (app.isPackaged) return false;
+  if (process.env.GARMENT_OPEN_DEVTOOLS === '0') return false;
+  return true;
+}
+
+function toggleDevTools() {
+  if (!wantDevTools()) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const wc = mainWindow.webContents;
+  if (wc.isDevToolsOpened()) wc.closeDevTools();
+  else wc.openDevTools({ mode: 'detach' });
+}
+
 function createWindow() {
   // 图1：去掉 File/Edit/View/Window/Help 默认菜单
   Menu.setApplicationMenu(null);
@@ -95,6 +109,19 @@ function createWindow() {
     event.preventDefault();
   });
 
+  // 仅开发态：F12 / Ctrl+Shift+I 开关控制台；正式包不注册此能力。
+  if (wantDevTools()) {
+    mainWindow.webContents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown') return;
+      const key = String(input.key || '').toLowerCase();
+      const openCombo = (input.control || input.meta) && input.shift && key === 'i';
+      if (key === 'f12' || openCombo) {
+        event.preventDefault();
+        toggleDevTools();
+      }
+    });
+  }
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -107,36 +134,14 @@ function showWindow() {
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
     mainWindow.show();
   }
+  if (wantDevTools() && mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDevToolsOpened()) {
+    mainWindow.webContents.openDevTools({ mode: 'detach' });
+  }
 }
 
 function askUser(options) {
   const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
   return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
-}
-
-function clearWindowProgress() {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
-}
-
-async function installDownloadedUpdate(installerPath) {
-  quitForUpdate = true;
-  try {
-    launchInstaller(installerPath);
-  } catch (error) {
-    quitForUpdate = false;
-    throw error;
-  }
-  try {
-    await logoutClientSession();
-  } catch (error) {
-    console.error(error);
-  }
-  try {
-    await stopBackend();
-  } catch (error) {
-    console.error(error);
-  }
-  app.exit(0);
 }
 
 async function checkForDesktopUpdate() {
@@ -164,43 +169,32 @@ async function checkForDesktopUpdate() {
 
     const { response } = await askUser({
       type: 'info',
-      buttons: ['下载并安装', '稍后'],
+      buttons: ['打开下载', '稍后'],
       defaultId: 0,
       cancelId: 1,
       noLink: true,
       title: '发现新版本',
       message: `发现新版本 ${remoteVersion}`,
-      detail: `当前版本 ${localVersion}。确认后将在应用内下载安装包并启动安装程序。`,
+      detail: `当前版本 ${localVersion}。将用系统默认浏览器打开下载链接，请自行安装。`,
     });
+    updateCheckDone = true;
     if (response !== 0) {
-      updateCheckDone = true;
       return { status: 'deferred', remoteVersion };
     }
-
-    const destPath = path.join(os.tmpdir(), installerFileName(downloadUrl, remoteVersion));
     try {
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(0);
-      await downloadInstaller(downloadUrl, destPath, {
-        onProgress: (ratio) => {
-          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(ratio);
-        },
-      });
-      clearWindowProgress();
-      await installDownloadedUpdate(destPath);
-      return { status: 'installing', remoteVersion };
+      await shell.openExternal(downloadUrl);
+      return { status: 'opened', remoteVersion };
     } catch (error) {
-      clearWindowProgress();
       console.error(error);
       await askUser({
         type: 'error',
         buttons: ['知道了'],
         defaultId: 0,
         noLink: true,
-        title: '更新失败',
-        message: '下载或启动安装失败。',
-        detail: error && error.message ? String(error.message) : '请稍后重试。',
+        title: '打开下载失败',
+        message: '无法打开系统浏览器。',
+        detail: error && error.message ? String(error.message) : '请稍后重试或手动复制下载地址。',
       });
-      updateCheckDone = true;
       return { status: 'failed' };
     }
   } finally {
