@@ -398,6 +398,8 @@ function createBatchManager({ getMainWindow } = {}) {
     if (isOutputDirName(path.basename(root))) {
       throw new Error('请选择原件所在的文件夹');
     }
+    // A previous logout/quit stop must not permanently block new batches after re-login.
+    stoppingAll = false;
     const sourceRoot = path.resolve(root);
     const outputRoot = path.join(path.dirname(sourceRoot), outputDirNameForSource(sourceRoot));
     const id = crypto.randomBytes(8).toString('hex');
@@ -436,13 +438,29 @@ function createBatchManager({ getMainWindow } = {}) {
     return { id, outputRoot };
   }
 
-  async function requestStopAll() {
+  async function requestStopAll(reason) {
     stoppingAll = true;
+    const stopDetail = reason === 'logout' ? '已因退出登录停止' : reason === 'quit' ? '已因退出应用停止' : '已停止';
     for (const batch of batches.values()) {
-      if (!batch.ended) batch.cancelRequested = true;
+      if (batch.ended) continue;
+      batch.cancelRequested = true;
+      for (const file of batch.files) {
+        if (file.state === 'queued') {
+          file.detail = stopDetail;
+        } else if (file.state === 'processing') {
+          file.state = 'cut_failed';
+          file.error = stopDetail;
+          file.detail = stopDetail;
+          file.endedAt = nowIso();
+        }
+      }
     }
     if (activeChild) {
-      await killProcessTree(activeChild);
+      try {
+        await killProcessTree(activeChild);
+      } catch {
+        /* best-effort */
+      }
       activeChild = null;
     }
     emitUpdate();

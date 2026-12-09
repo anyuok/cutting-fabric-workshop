@@ -31,6 +31,9 @@ contextBridge.exposeInMainWorld('garmentDesktop', {
     dismiss(id) {
       return ipcRenderer.invoke('batch:dismiss', { id });
     },
+    stopAll() {
+      return ipcRenderer.invoke('batch:stopAll');
+    },
     onUpdated(handler) {
       if (typeof handler !== 'function') return () => {};
       const listener = (_event, snapshot) => handler(snapshot);

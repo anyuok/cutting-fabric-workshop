@@ -240,7 +240,19 @@ function rememberClientTokens(body) {
   clientRefreshToken = refreshToken;
 }
 
+async function stopBatchOnLogout() {
+  if (!batchManager) return;
+  try {
+    await batchManager.requestStopAll('logout');
+  } catch (error) {
+    console.error('stop batch on logout failed', error);
+  }
+}
+
 async function logoutClientSession() {
+  // Stop local batch workers first so expiry/logout does not leave heavy PSD jobs
+  // running under a dead session (UI freeze / cannot focus the app).
+  await stopBatchOnLogout();
   const accessToken = clientAccessToken;
   clearClientTokens();
   if (!accessToken) return;
@@ -277,6 +289,11 @@ function setupBatchIpc() {
     const id = payload && payload.id;
     if (!id) throw new Error('缺少批次 id');
     return batchManager.dismissBatch(id);
+  });
+  ipcMain.handle('batch:stopAll', async (event) => {
+    assertBatchIpcSender(event);
+    await batchManager.requestStopAll('logout');
+    return batchManager.getStatus();
   });
 }
 
@@ -351,13 +368,13 @@ async function boot() {
 async function stopBackend() {
   if (stopping) return;
   stopping = true;
-  if (batchManager) {
-    try {
-      await batchManager.requestStopAll();
-    } catch (error) {
-      console.error(error);
+    if (batchManager) {
+      try {
+        await batchManager.requestStopAll('quit');
+      } catch (error) {
+        console.error(error);
+      }
     }
-  }
   if (backend) {
     try {
       await backend.stop();

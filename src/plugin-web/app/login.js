@@ -189,6 +189,16 @@
     }));
   }
 
+  function stopDesktopBatchBestEffort() {
+    if (typeof window === 'undefined'
+      || !window.garmentDesktop
+      || !window.garmentDesktop.batch
+      || typeof window.garmentDesktop.batch.stopAll !== 'function') {
+      return Promise.resolve();
+    }
+    return Promise.resolve(window.garmentDesktop.batch.stopAll()).catch(function () { /* keep logout */ });
+  }
+
   function logoutLocalAndRemote() {
     clearExpiryTimer();
     clearLocalSession();
@@ -218,13 +228,13 @@
     }
     permissionExpiryHandling = true;
     clearExpiryTimer();
-    // Expiry always notifies; verify itself never drives workbench loading UI.
-    var notify = Promise.resolve().then(function () {
+    // Stop batch workers before the blocking alert, otherwise heavy PSD jobs keep
+    // running under an expired session and the window becomes unresponsive.
+    return stopDesktopBatchBestEffort().then(function () {
       if (typeof window !== 'undefined' && typeof window.alert === 'function') {
         window.alert('权限已过期，请重新登录或联系管理员续期。');
       }
-    });
-    return notify.then(function () {
+    }).then(function () {
       return logoutLocalAndRemote();
     }).then(function () {
       if (opts.redirect !== false && typeof location !== 'undefined') {
