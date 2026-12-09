@@ -1,11 +1,19 @@
 'use strict';
 
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const { startLocalBackend } = require('./lib/backend');
-const { readAuthBase, postLogin } = require('./lib/auth-login');
-const { readFeedUrl } = require('./lib/update-config');
+const os = require('os');
+const {
+  readAuthBase,
+  postLogin,
+  deleteSession,
+  fetchLatestVersion,
+  isNewerVersion,
+} = require('./lib/auth-login');
+const { downloadInstaller, installerFileName, launchInstaller } = require('./lib/app-update');
 const { createBatchManager } = require('./lib/batch-cut');
 
 const gotLock = app.requestSingleInstanceLock();
@@ -20,6 +28,11 @@ let quitForUpdate = false;
 let batchManager = null;
 let quitDialogOpen = false;
 let batchIpcReady = false;
+let clientAccessToken = '';
+let clientRefreshToken = '';
+let updateCheckInFlight = false;
+let updateCheckDone = false;
+let updateIpcReady = false;
 
 function loadingFileUrl() {
   return pathToFileURL(path.join(__dirname, 'resources', 'loading.html')).href;
@@ -95,72 +108,112 @@ function showWindow() {
   }
 }
 
-function updateConfigPath() {
-  if (app.isPackaged) return path.join(process.resourcesPath, 'update-config.json');
-  return path.join(__dirname, 'resources', 'update-config.json');
+function askUser(options) {
+  const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
 }
 
-function setupUpdates() {
-  let feedUrl = '';
+function clearWindowProgress() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
+}
+
+async function installDownloadedUpdate(installerPath) {
+  quitForUpdate = true;
   try {
-    feedUrl = readFeedUrl(updateConfigPath());
+    launchInstaller(installerPath);
+  } catch (error) {
+    quitForUpdate = false;
+    throw error;
+  }
+  try {
+    await logoutClientSession();
   } catch (error) {
     console.error(error);
-    return;
   }
-  if (!app.isPackaged || !feedUrl) return;
-
-  const { autoUpdater } = require('electron-updater');
-  autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = false;
-  autoUpdater.setFeedURL({ provider: 'generic', url: feedUrl });
-
-  autoUpdater.on('error', (error) => {
+  try {
+    await stopBackend();
+  } catch (error) {
     console.error(error);
-  });
+  }
+  app.exit(0);
+}
 
-  const ask = (options) => {
-    const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
-    return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
-  };
+async function checkForDesktopUpdate() {
+  if (updateCheckInFlight || updateCheckDone) {
+    return { status: 'skipped' };
+  }
+  updateCheckInFlight = true;
+  try {
+    const result = await fetchLatestVersion(currentAuthBase(), { platform: process.platform });
+    if (!result || !result.ok) {
+      if (result && result.status && result.status !== 404) {
+        console.error('latest-version check failed', result.status, result.body && result.body.code);
+      }
+      updateCheckDone = true;
+      return { status: 'no-update', httpStatus: result && result.status };
+    }
+    const body = result.body || {};
+    const remoteVersion = body.businessVersion != null ? String(body.businessVersion).trim() : '';
+    const downloadUrl = body.downloadUrl != null ? String(body.downloadUrl).trim() : '';
+    const localVersion = app.getVersion();
+    if (!remoteVersion || !downloadUrl || !isNewerVersion(remoteVersion, localVersion)) {
+      updateCheckDone = true;
+      return { status: 'no-update' };
+    }
 
-  autoUpdater.on('update-available', (info) => {
-    const version = info && info.version ? info.version : '';
-    ask({
+    const { response } = await askUser({
       type: 'info',
       buttons: ['下载并安装', '稍后'],
       defaultId: 0,
       cancelId: 1,
       noLink: true,
       title: '发现新版本',
-      message: version ? `发现新版本 ${version}` : '发现新版本',
-      detail: '下载完成后会提示重启并安装。',
-    }).then(({ response }) => {
-      if (response === 0) autoUpdater.downloadUpdate().catch((error) => console.error(error));
-    }).catch((error) => console.error(error));
-  });
+      message: `发现新版本 ${remoteVersion}`,
+      detail: `当前版本 ${localVersion}。确认后将在应用内下载安装包并启动安装程序。`,
+    });
+    if (response !== 0) {
+      updateCheckDone = true;
+      return { status: 'deferred', remoteVersion };
+    }
 
-  autoUpdater.on('update-downloaded', () => {
-    ask({
-      type: 'info',
-      buttons: ['立即重启安装', '稍后'],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true,
-      title: '更新已下载',
-      message: '更新已下载，重启后完成安装。',
-    }).then(({ response }) => {
-      if (response !== 0) return;
-      quitForUpdate = true;
-      const done = backend ? stopBackend() : Promise.resolve();
-      done.finally(() => {
-        backend = null;
-        autoUpdater.quitAndInstall(false, true);
+    const destPath = path.join(os.tmpdir(), installerFileName(downloadUrl, remoteVersion));
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(0);
+      await downloadInstaller(downloadUrl, destPath, {
+        onProgress: (ratio) => {
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(ratio);
+        },
       });
-    }).catch((error) => console.error(error));
-  });
+      clearWindowProgress();
+      await installDownloadedUpdate(destPath);
+      return { status: 'installing', remoteVersion };
+    } catch (error) {
+      clearWindowProgress();
+      console.error(error);
+      await askUser({
+        type: 'error',
+        buttons: ['知道了'],
+        defaultId: 0,
+        noLink: true,
+        title: '更新失败',
+        message: '下载或启动安装失败。',
+        detail: error && error.message ? String(error.message) : '请稍后重试。',
+      });
+      updateCheckDone = true;
+      return { status: 'failed' };
+    }
+  } finally {
+    updateCheckInFlight = false;
+  }
+}
 
-  autoUpdater.checkForUpdates().catch((error) => console.error(error));
+function setupUpdateIpc() {
+  if (updateIpcReady) return;
+  updateIpcReady = true;
+  ipcMain.handle('updates:check', async (event) => {
+    assertBatchIpcSender(event);
+    return checkForDesktopUpdate();
+  });
 }
 
 function authConfigPath() {
@@ -172,6 +225,37 @@ function currentAuthBase() {
     return readAuthBase(authConfigPath());
   } catch {
     return 'http://8.148.10.32';
+  }
+}
+
+function clearClientTokens() {
+  clientAccessToken = '';
+  clientRefreshToken = '';
+}
+
+function rememberClientTokens(body) {
+  const source = body && typeof body === 'object' ? body : {};
+  const accessToken = source.accessToken != null ? String(source.accessToken).trim() : '';
+  const refreshToken = source.refreshToken != null ? String(source.refreshToken).trim() : '';
+  if (!accessToken) {
+    clearClientTokens();
+    return;
+  }
+  clientAccessToken = accessToken;
+  clientRefreshToken = refreshToken;
+}
+
+async function logoutClientSession() {
+  const accessToken = clientAccessToken;
+  clearClientTokens();
+  if (!accessToken) return;
+  try {
+    const result = await deleteSession(currentAuthBase(), { accessToken }, 5000);
+    if (!result.ok && !result.skipped) {
+      console.error('client session logout failed', result.status, result.body && result.body.code);
+    }
+  } catch (error) {
+    console.error(error);
   }
 }
 
@@ -195,17 +279,49 @@ function setupBatchIpc() {
   });
 }
 
-ipcMain.handle('auth:login', (_event, body) => postLogin(currentAuthBase(), body));
+ipcMain.handle('auth:login', async (_event, body) => {
+  const result = await postLogin(currentAuthBase(), body);
+  if (result && result.ok) {
+    rememberClientTokens(result.body);
+  } else {
+    clearClientTokens();
+  }
+  return result;
+});
+
+ipcMain.handle('auth:logout', async () => {
+  await logoutClientSession();
+  return { ok: true };
+});
+
+function clearMacQuarantineBestEffort() {
+  // 无法在「已损坏」对话框出现之前用 sudo 清隔离（那时进程还没起来）。
+  // 应用一旦能启动，对 .app 执行 xattr -cr（通常不需要 sudo）可清掉企业微信等带来的隔离标记。
+  if (process.platform !== 'darwin' || !app.isPackaged) return;
+  try {
+    const exePath = app.getPath('exe');
+    // .../App.app/Contents/MacOS/<bin> -> App.app
+    const appBundle = path.resolve(exePath, '..', '..', '..');
+    if (!appBundle.endsWith('.app')) return;
+    execFileSync('/usr/bin/xattr', ['-cr', appBundle], {
+      stdio: 'ignore',
+      timeout: 20000,
+    });
+  } catch (error) {
+    console.error('xattr clear quarantine skipped', error && error.message ? error.message : error);
+  }
+}
 
 async function boot() {
+  clearMacQuarantineBestEffort();
   createWindow();
   setupBatchIpc();
+  setupUpdateIpc();
   try {
     backend = await startLocalBackend({ env: { GARMENT_AUTH_BASE_URL: currentAuthBase() } });
     if (!mainWindow) return;
     await mainWindow.loadURL(new URL('app/login.html', backend.baseUrl).href);
     showWindow();
-    setupUpdates();
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
     const hint = `${message}\n\n正式桌面包应使用内置后端（无需安装 Python）。若为开发态源码启动，才需要本机 Python 3。`;
@@ -287,11 +403,17 @@ if (gotLock) {
     confirmQuitIfBatchRunning()
       .then((ok) => {
         if (!ok) return;
-        return stopBackend().finally(() => app.exit(0));
+        return logoutClientSession()
+          .catch((error) => console.error(error))
+          .then(() => stopBackend())
+          .finally(() => app.exit(0));
       })
       .catch((error) => {
         console.error(error);
-        stopBackend().finally(() => app.exit(0));
+        logoutClientSession()
+          .catch((logoutError) => console.error(logoutError))
+          .then(() => stopBackend())
+          .finally(() => app.exit(0));
       });
   });
 

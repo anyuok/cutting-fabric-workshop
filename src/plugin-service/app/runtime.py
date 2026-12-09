@@ -6,12 +6,21 @@ from pathlib import Path
 ASSET_ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parents[1]))
 
 
+# Native wheels can be find_spec-visible yet fail dlopen (e.g. onnxruntime built
+# for a newer macOS than the host). Probe-import those names so startup can degrade.
+_NATIVE_IMPORT_PROBE = frozenset({'onnxruntime'})
+
+
 def module_available(name):
-    # Deployment without model runtimes: probe instead of importing, so a missing
-    # package never breaks service startup (same pattern as TrainingJobs.readiness).
+    # Deployment without model runtimes: a missing or unloadable package must not
+    # break service startup (same pattern as TrainingJobs.readiness).
     try:
-        return importlib.util.find_spec(name) is not None
-    except (ImportError,ValueError):
+        if importlib.util.find_spec(name) is None:
+            return False
+        if name in _NATIVE_IMPORT_PROBE:
+            importlib.import_module(name)
+        return True
+    except Exception:
         return False
 
 

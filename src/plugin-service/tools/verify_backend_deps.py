@@ -4,13 +4,14 @@ from __future__ import annotations
 import importlib
 import sys
 
+# Electron no-model freeze does not ship onnxruntime (see build_backend_no_model.py).
+# Still require the rest so PSD/Flask backend can start on older macOS hosts.
 REQUIRED = (
     'numpy',
     'PIL',
     'cv2',
     'flask',
     'psd_tools',
-    'onnxruntime',
     'psutil',
 )
 

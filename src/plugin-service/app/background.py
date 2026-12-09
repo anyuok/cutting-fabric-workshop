@@ -5,10 +5,12 @@ import hashlib
 import cv2
 import numpy as np
 from app.runtime import module_available
-if module_available('onnxruntime'):
-    import onnxruntime as ort
-else:
-    ort=None  # No-model deployment: remove_background() raises a clear error.
+ort=None
+try:
+    if module_available('onnxruntime'):
+        import onnxruntime as ort
+except Exception:
+    ort=None  # Missing or unloadable native wheel: degrade without killing startup.
 
 _session=None
 _key=None

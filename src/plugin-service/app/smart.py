@@ -5,10 +5,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 from app.runtime import module_available
-if module_available('onnxruntime'):
-    import onnxruntime as ort
-else:
-    ort=None  # No-model deployment: predict() raises a clear error when invoked.
+ort=None
+try:
+    if module_available('onnxruntime'):
+        import onnxruntime as ort
+except Exception:
+    ort=None  # Missing or unloadable (e.g. macOS too old for the wheel).
 from app.learning import mask_prompt,apply_corrections
 
 def resized_labels(logits,width,height):

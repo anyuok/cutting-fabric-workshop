@@ -50,7 +50,10 @@ def main() -> None:
         '--collect-all', 'psd_tools',
         '--collect-all', 'numpy',
         '--collect-all', 'PIL',
-        '--collect-all', 'onnxruntime',
+        # Do NOT collect onnxruntime into the Electron no-model bundle.
+        # GitHub macos-latest wheels target macOS 14+; older Macs then crash at
+        # import with "built for macOS 14.0 which is newer than running OS".
+        # PSD one-click cut works without it; smart/foreground degrade via ort=None.
         '--collect-all', 'cv2',
         '--collect-all', 'psutil',
         '--hidden-import', 'app',
@@ -58,7 +61,6 @@ def main() -> None:
         '--hidden-import', 'numpy',
         '--hidden-import', 'PIL',
         '--hidden-import', 'cv2',
-        '--hidden-import', 'onnxruntime',
         '--hidden-import', 'psutil',
         '--add-data', f'{ROOT / "app"}{sep}app',
         '--add-data', f'{guide}{sep}.',
