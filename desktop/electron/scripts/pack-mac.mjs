@@ -61,10 +61,65 @@ async function main() {
   if (!fs.existsSync(exe)) {
     throw new Error(`still missing backend binary: ${exe}`);
   }
+  assertMacBackendPython(
+    path.join(electronRoot, 'backend-dist', 'GarmentWorkbenchBackend'),
+  );
 
   // Current host arch (arm64 on Apple Silicon, x64 on Intel).
   await run('npx', ['electron-builder', '--mac', 'dmg', 'zip']);
+  assertPythonInsidePackedApp();
   console.log('packaged -> release/*.dmg and release/*.zip');
+}
+
+function assertMacBackendPython(backendRoot) {
+  const pythonLib = path.join(backendRoot, '_internal', 'Python');
+  if (!fs.existsSync(pythonLib)) {
+    throw new Error(
+      `打包前检查失败：缺少 ${pythonLib}。这会导致安装后 PYI-1787 / 本机服务未就绪。`,
+    );
+  }
+  const st = fs.lstatSync(pythonLib);
+  if (st.isSymbolicLink()) {
+    throw new Error(
+      `${pythonLib} 仍是符号链接。请确认 build-backend 已用 dereference 复制。`,
+    );
+  }
+}
+
+function assertPythonInsidePackedApp() {
+  const releaseRoot = path.join(electronRoot, 'release');
+  if (!fs.existsSync(releaseRoot)) {
+    throw new Error('release/ missing after electron-builder');
+  }
+  const appDirs = [];
+  for (const name of fs.readdirSync(releaseRoot)) {
+    const full = path.join(releaseRoot, name);
+    if (!fs.statSync(full).isDirectory()) continue;
+    if (!name.startsWith('mac')) continue;
+    for (const child of fs.readdirSync(full)) {
+      if (child.endsWith('.app')) appDirs.push(path.join(full, child));
+    }
+  }
+  if (!appDirs.length) {
+    throw new Error('未找到 release/mac*/**.app，无法校验内置 Python 库');
+  }
+  for (const appDir of appDirs) {
+    const pythonLib = path.join(
+      appDir,
+      'Contents',
+      'Resources',
+      'backend',
+      'GarmentWorkbenchBackend',
+      '_internal',
+      'Python',
+    );
+    if (!fs.existsSync(pythonLib)) {
+      throw new Error(
+        `打包后 .app 内缺少 Python 动态库：${pythonLib}（对应用户侧 PYI-1787）`,
+      );
+    }
+    console.log(`Verified Python inside app -> ${pythonLib}`);
+  }
 }
 
 main().catch((error) => {

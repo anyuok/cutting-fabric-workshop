@@ -72,8 +72,51 @@ async function main() {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const target = path.join(outDir, 'GarmentWorkbenchBackend');
-  fs.cpSync(source, target, { recursive: true });
+  // macOS PyInstaller often leaves `_internal/Python` as a symlink into a
+  // framework. electron-builder / zip / 企业微信传文件后符号链接易断裂，
+  // 运行时报 PYI-1787 Failed to load Python shared library (... no such file)。
+  // 复制时展开为真实文件，避免装进 .app 后丢库。
+  fs.cpSync(source, target, {
+    recursive: true,
+    dereference: process.platform === 'darwin',
+  });
+  assertBundledPythonRuntime(target);
   console.log(`Copied backend -> ${target}`);
+}
+
+function assertBundledPythonRuntime(backendRoot) {
+  if (process.platform === 'win32') {
+    const exe = path.join(backendRoot, 'GarmentWorkbenchBackend.exe');
+    if (!fs.existsSync(exe)) throw new Error(`missing Windows backend exe: ${exe}`);
+    return;
+  }
+  const internal = path.join(backendRoot, '_internal');
+  const named = path.join(internal, 'Python');
+  let hit = null;
+  if (fs.existsSync(named)) {
+    const st = fs.lstatSync(named);
+    if (st.isSymbolicLink()) {
+      const dest = fs.realpathSync(named);
+      if (!fs.existsSync(dest)) {
+        throw new Error(`backend _internal/Python is a broken symlink -> ${dest}`);
+      }
+    }
+    hit = named;
+  } else if (fs.existsSync(internal)) {
+    for (const name of fs.readdirSync(internal)) {
+      if (/^libpython.+\.dylib$/i.test(name) || /^libpython.+\.so(\.|$)/i.test(name)) {
+        hit = path.join(internal, name);
+        break;
+      }
+    }
+  }
+  if (!hit) {
+    throw new Error(
+      `mac/linux backend missing Python shared library under ${internal} `
+      + '(expected _internal/Python or libpython*.dylib). Re-run PyInstaller on this OS.',
+    );
+  }
+  console.log(`Verified bundled Python runtime -> ${hit}`);
 }
 
 main().catch((error) => {
