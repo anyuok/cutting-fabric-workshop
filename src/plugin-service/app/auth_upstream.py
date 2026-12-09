@@ -9,7 +9,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DEFAULT_AUTH_BASE = 'http://8.148.10.32'
+PLUGIN_ID = 8800008003
+LOGIN_PATH = '/api/v1/auth/client/login'
 MAX_FIELD = 200
+ALLOWED_DEVICE_TYPES = frozenset({'macos', 'windows'})
 
 
 class AuthUpstreamError(Exception):
@@ -62,6 +65,13 @@ def auth_config_candidates(web_root):
     return paths
 
 
+def resolve_device_type(value):
+    text = str(value or '').strip().lower()
+    if text in ALLOWED_DEVICE_TYPES:
+        return text
+    return 'windows'
+
+
 def login_payload(data):
     if not isinstance(data, dict):
         raise LoginRejected(400, 'VALIDATION_FAILED', '登录请求无效')
@@ -72,7 +82,13 @@ def login_payload(data):
         raise LoginRejected(400, 'VALIDATION_FAILED', '请填写租户名称、账号和密码')
     if max(len(tenant), len(account), len(password)) > MAX_FIELD:
         raise LoginRejected(400, 'VALIDATION_FAILED', '登录请求无效')
-    return {'realm': 'tenant', 'tenantName': tenant, 'account': account, 'password': password}
+    return {
+        'pluginId': PLUGIN_ID,
+        'tenantName': tenant,
+        'account': account,
+        'password': password,
+        'deviceType': resolve_device_type(data.get('deviceType')),
+    }
 
 
 def forward_login(base, data, timeout=20):
@@ -84,7 +100,7 @@ def forward_login(base, data, timeout=20):
     port = parts.port or (443 if parts.scheme == 'https' else 80)
     connection = connection_cls(parts.hostname, port, timeout=timeout)
     try:
-        connection.request('POST', '/auth/login', body=body, headers={
+        connection.request('POST', LOGIN_PATH, body=body, headers={
             'Content-Type': 'application/json',
             'Accept': 'application/json',
             'Content-Length': str(len(body)),

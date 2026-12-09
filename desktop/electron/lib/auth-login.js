@@ -1,12 +1,23 @@
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const https = require('https');
 const { URL } = require('url');
 
 const DEFAULT_AUTH_BASE = 'http://8.148.10.32';
+const PLUGIN_ID = 8800008003;
 const MAX_FIELD = 200;
+const LOGIN_PATH = '/api/v1/auth/client/login';
+const SESSION_PATH = '/api/v1/auth/client/session';
+const VERIFY_PATH = '/api/v1/auth/client/verify';
+
+function latestVersionPath(pluginId, deviceType) {
+  const id = encodeURIComponent(String(pluginId));
+  const device = encodeURIComponent(String(deviceType));
+  return `/api/v1/market/plugins/${id}/latest-version?deviceType=${device}`;
+}
 
 function normalizeAuthBase(value) {
   const url = new URL(String(value || '').trim());
@@ -36,7 +47,16 @@ function readAuthBase(configPath, env) {
   return DEFAULT_AUTH_BASE;
 }
 
-function buildLoginPayload(data) {
+function resolveDeviceType(platform) {
+  const value = platform == null ? process.platform : String(platform);
+  return value === 'darwin' ? 'macos' : 'windows';
+}
+
+function newIdempotencyKey() {
+  return crypto.randomUUID();
+}
+
+function buildLoginPayload(data, platform) {
   const source = data && typeof data === 'object' ? data : {};
   const tenantName = String(source.tenantName || '').trim();
   const account = String(source.account || '').trim();
@@ -47,32 +67,42 @@ function buildLoginPayload(data) {
   if (Math.max(tenantName.length, account.length, password.length) > MAX_FIELD) {
     return { error: { status: 400, body: { code: 'VALIDATION_FAILED', message: '登录请求无效' } } };
   }
-  return { body: { realm: 'tenant', tenantName, account, password } };
+  return {
+    body: {
+      pluginId: PLUGIN_ID,
+      tenantName,
+      account,
+      password,
+      deviceType: resolveDeviceType(platform),
+    },
+  };
 }
 
-function postLogin(baseUrl, data, timeoutMs = 20000) {
-  const built = buildLoginPayload(data);
-  if (built.error) return Promise.resolve({ ok: false, status: built.error.status, body: built.error.body });
-  let target;
-  try {
-    target = new URL(`${normalizeAuthBase(baseUrl)}/auth/login`);
-  } catch {
-    return Promise.resolve({ ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } });
-  }
-  const payload = Buffer.from(JSON.stringify(built.body), 'utf8');
+function requestJson(method, target, options = {}) {
+  const {
+    bodyObject = null,
+    headers = {},
+    timeoutMs = 20000,
+    allowEmptyBody = false,
+  } = options;
+  const payload = bodyObject == null ? null : Buffer.from(JSON.stringify(bodyObject), 'utf8');
   const lib = target.protocol === 'https:' ? https : http;
+  const reqHeaders = {
+    Accept: 'application/json',
+    ...headers,
+  };
+  if (payload) {
+    reqHeaders['Content-Type'] = 'application/json';
+    reqHeaders['Content-Length'] = payload.length;
+  }
   return new Promise((resolve) => {
     const req = lib.request({
       protocol: target.protocol,
       hostname: target.hostname,
       port: target.port || (target.protocol === 'https:' ? 443 : 80),
-      path: target.pathname,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'Content-Length': payload.length,
-      },
+      path: target.pathname + (target.search || ''),
+      method,
+      headers: reqHeaders,
       timeout: timeoutMs,
     }, (res) => {
       const chunks = [];
@@ -89,10 +119,12 @@ function postLogin(baseUrl, data, timeoutMs = 20000) {
       res.on('end', () => {
         const text = Buffer.concat(chunks).toString('utf8');
         let body = {};
-        try {
-          body = text ? JSON.parse(text) : {};
-        } catch {
-          body = { message: '请稍后重试。' };
+        if (text) {
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = allowEmptyBody ? {} : { message: '请稍后重试。' };
+          }
         }
         const status = res.statusCode || 0;
         resolve({ ok: status >= 200 && status < 300, status, body });
@@ -105,15 +137,122 @@ function postLogin(baseUrl, data, timeoutMs = 20000) {
     req.on('error', () => {
       resolve({ ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } });
     });
-    req.write(payload);
+    if (payload) req.write(payload);
     req.end();
   });
 }
 
+function postLogin(baseUrl, data, timeoutMs = 20000, platform) {
+  const built = buildLoginPayload(data, platform);
+  if (built.error) return Promise.resolve({ ok: false, status: built.error.status, body: built.error.body });
+  let target;
+  try {
+    target = new URL(`${normalizeAuthBase(baseUrl)}${LOGIN_PATH}`);
+  } catch {
+    return Promise.resolve({ ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } });
+  }
+  return requestJson('POST', target, { bodyObject: built.body, timeoutMs });
+}
+
+function deleteSession(baseUrl, data, timeoutMs = 5000) {
+  const accessToken = data && data.accessToken != null ? String(data.accessToken).trim() : '';
+  if (!accessToken) {
+    return Promise.resolve({ ok: true, status: 0, body: {}, skipped: true });
+  }
+  let target;
+  try {
+    target = new URL(`${normalizeAuthBase(baseUrl)}${SESSION_PATH}`);
+  } catch {
+    return Promise.resolve({ ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } });
+  }
+  return requestJson('DELETE', target, {
+    bodyObject: { pluginId: PLUGIN_ID },
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Idempotency-Key': newIdempotencyKey(),
+    },
+    timeoutMs,
+    allowEmptyBody: true,
+  });
+}
+
+function postVerify(baseUrl, data, timeoutMs = 15000) {
+  const accessToken = data && data.accessToken != null ? String(data.accessToken).trim() : '';
+  if (!accessToken) {
+    return Promise.resolve({
+      ok: false,
+      status: 401,
+      body: { code: 'SESSION_EXPIRED', message: '平台会话已失效，请重新登录。' },
+    });
+  }
+  let target;
+  try {
+    target = new URL(`${normalizeAuthBase(baseUrl)}${VERIFY_PATH}`);
+  } catch {
+    return Promise.resolve({ ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } });
+  }
+  return requestJson('POST', target, {
+    bodyObject: { pluginId: PLUGIN_ID },
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    timeoutMs,
+  });
+}
+
+function parseVersionParts(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^v/i, '')
+    .split(/[.+-]/)
+    .filter((part) => part.length > 0)
+    .map((part) => {
+      const n = Number.parseInt(part, 10);
+      return Number.isFinite(n) ? n : 0;
+    });
+}
+
+function isNewerVersion(remoteVersion, localVersion) {
+  const remote = parseVersionParts(remoteVersion);
+  const local = parseVersionParts(localVersion);
+  const length = Math.max(remote.length, local.length);
+  for (let i = 0; i < length; i += 1) {
+    const left = remote[i] || 0;
+    const right = local[i] || 0;
+    if (left > right) return true;
+    if (left < right) return false;
+  }
+  return false;
+}
+
+function fetchLatestVersion(baseUrl, options = {}, timeoutMs = 15000) {
+  const deviceType = resolveDeviceType(options.platform);
+  const pluginId = options.pluginId == null ? PLUGIN_ID : options.pluginId;
+  let target;
+  try {
+    target = new URL(`${normalizeAuthBase(baseUrl)}${latestVersionPath(pluginId, deviceType)}`);
+  } catch {
+    return Promise.resolve({ ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } });
+  }
+  return requestJson('GET', target, { timeoutMs });
+}
+
 module.exports = {
   DEFAULT_AUTH_BASE,
+  PLUGIN_ID,
+  LOGIN_PATH,
+  SESSION_PATH,
+  VERIFY_PATH,
   normalizeAuthBase,
   readAuthBase,
+  resolveDeviceType,
+  newIdempotencyKey,
   buildLoginPayload,
   postLogin,
+  deleteSession,
+  postVerify,
+  latestVersionPath,
+  parseVersionParts,
+  isNewerVersion,
+  fetchLatestVersion,
 };

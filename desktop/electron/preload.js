@@ -9,6 +9,15 @@ contextBridge.exposeInMainWorld('garmentDesktop', {
   login(body) {
     return ipcRenderer.invoke('auth:login', body);
   },
+  logout() {
+    return ipcRenderer.invoke('auth:logout');
+  },
+  verify() {
+    return ipcRenderer.invoke('auth:verify');
+  },
+  checkForUpdate() {
+    return ipcRenderer.invoke('updates:check');
+  },
   batch: {
     pickDirectory() {
       return ipcRenderer.invoke('batch:pickDirectory');

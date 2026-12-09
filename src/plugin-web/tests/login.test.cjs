@@ -2,18 +2,24 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { buildLoginBody, mapLoginError } = require('../app/login.js');
+const {
+  buildLoginBody,
+  mapLoginError,
+  PLUGIN_ID,
+  pickPermissionExpiresAt,
+  isPermissionExpired,
+} = require('../app/login.js');
 
 const appDir = path.join(__dirname, '..', 'app');
 
-test('login body keeps realm fixed and trims only the visible account fields', () => {
+test('login body keeps pluginId fixed and trims only the visible account fields', () => {
   const body = buildLoginBody('  test  ', ' admin ', '123456');
-  assert.deepEqual(body, {
-    realm: 'tenant',
-    tenantName: 'test',
-    account: 'admin',
-    password: '123456',
-  });
+  assert.equal(body.pluginId, PLUGIN_ID);
+  assert.equal(body.tenantName, 'test');
+  assert.equal(body.account, 'admin');
+  assert.equal(body.password, '123456');
+  assert.equal(['macos', 'windows'].includes(body.deviceType), true);
+  assert.equal(body.realm, undefined);
 });
 
 test('failed login uses the same fallback copy as the portal', () => {
@@ -23,12 +29,23 @@ test('failed login uses the same fallback copy as the portal', () => {
   });
 });
 
+test('permission expiry uses expiresAt from verify/login', () => {
+  assert.equal(pickPermissionExpiresAt({ expiresAt: '2026-12-09T03:00:00Z' }), '2026-12-09T03:00:00Z');
+  assert.equal(pickPermissionExpiresAt({ sessionExpiresAt: '2026-12-10T03:00:00Z' }), '');
+  assert.equal(isPermissionExpired('2026-12-09T03:00:00Z', Date.parse('2026-12-09T03:00:01Z')), true);
+  assert.equal(isPermissionExpired('2026-12-09T03:00:00Z', Date.parse('2026-12-09T02:59:59Z')), false);
+  assert.equal(isPermissionExpired('', Date.now()), false);
+});
+
 test('workbench title drops the local-workbench label and uses the jomall logo', () => {
   const html = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
   assert.equal(html.includes('本地工作台'), false);
   assert.match(html, /<title>裁片工坊<\/title>/);
   assert.match(html, /src="\/app\/jomall-logo\.png"/);
   assert.match(html, /sessionStorage\.getItem\("jomall_bearer_token"\)/);
+  assert.match(html, /garmentDesktop\.checkForUpdate/);
+  assert.match(html, /startPermissionWatch/);
+  assert.equal(html.includes('setInterval'), false);
 });
 
 test('login page names the workshop and posts the portal fields', () => {

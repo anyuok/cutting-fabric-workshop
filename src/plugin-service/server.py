@@ -81,28 +81,6 @@ def health():
     # Local desktop / ops probe only. Not a platform contract field.
     return jsonify(ok=True, local=True, host='127.0.0.1', foreground_model_ready=foreground_model_ready())
 
-@app.post('/auth/login')
-def auth_login():
-    # Same-origin stand-in for POST {baseUrl}/auth/login. Desktop shell can also call the host directly.
-    from app.auth_upstream import AuthUpstreamError, LoginRejected, auth_config_candidates, forward_login, resolve_auth_base
-    try:
-        raw = request.get_data(cache=False) or b''
-        if len(raw) > 8192:
-            return jsonify(code='VALIDATION_FAILED', message='登录请求无效'), 400
-        try:
-            payload = json.loads(raw.decode('utf-8'))
-        except (UnicodeError, json.JSONDecodeError):
-            return jsonify(code='VALIDATION_FAILED', message='登录请求无效'), 400
-        status, content, content_type = forward_login(
-            resolve_auth_base(candidates=auth_config_candidates(WEB_ROOT)), payload)
-        mime = content_type.split(';', 1)[0].strip() or 'application/json'
-        return Response(content, status=status, mimetype=mime)
-    except LoginRejected as rejected:
-        return jsonify(code=rejected.code, message=rejected.message), rejected.status
-    except AuthUpstreamError:
-        return jsonify(code='UPSTREAM_UNAVAILABLE', message='请稍后重试。'), 503
-    except Exception:
-        return jsonify(code='UPSTREAM_UNAVAILABLE', message='请稍后重试。'), 503
 @app.get('/guide.md')
 def download_guide():return send_file(ASSET_ROOT/'操作指南.md',as_attachment=True,download_name='裁片工坊操作指南.md')
 @app.post('/api/segment')

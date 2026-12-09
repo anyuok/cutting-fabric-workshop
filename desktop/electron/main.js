@@ -10,6 +10,7 @@ const {
   readAuthBase,
   postLogin,
   deleteSession,
+  postVerify,
   fetchLatestVersion,
   isNewerVersion,
 } = require('./lib/auth-login');
@@ -292,6 +293,17 @@ ipcMain.handle('auth:login', async (_event, body) => {
 ipcMain.handle('auth:logout', async () => {
   await logoutClientSession();
   return { ok: true };
+});
+
+ipcMain.handle('auth:verify', async () => {
+  if (!clientAccessToken) {
+    return {
+      ok: false,
+      status: 401,
+      body: { code: 'SESSION_EXPIRED', message: '平台会话已失效，请重新登录。' },
+    };
+  }
+  return postVerify(currentAuthBase(), { accessToken: clientAccessToken });
 });
 
 function clearMacQuarantineBestEffort() {
