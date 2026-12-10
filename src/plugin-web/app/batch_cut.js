@@ -188,7 +188,13 @@
       selectedBatchId = batch.id;
       dismissBtn.hidden = !batch.ended;
       const ended = batch.saved + batch.cutFailed + batch.saveFailed;
-      byId('batch-phase').textContent = batch.status === 'running' ? '处理中' : batch.status === 'stopped' ? '已停止' : '已结束';
+      byId('batch-phase').textContent = batch.status === 'running'
+        ? '处理中'
+        : batch.status === 'paused'
+          ? '已暂停'
+          : batch.status === 'stopped'
+            ? '已停止'
+            : '已结束';
       byId('batch-count').textContent = ended + ' / ' + batch.total;
       const meter = byId('batch-meter');
       meter.max = Math.max(1, batch.total);

@@ -32,7 +32,6 @@ let backend = null;
 let stopping = false;
 let quitForUpdate = false;
 let batchManager = null;
-let quitDialogOpen = false;
 let batchIpcReady = false;
 let clientAccessToken = '';
 let clientRefreshToken = '';
@@ -46,6 +45,7 @@ let clientSessionExpiresAt = '';
 let refreshTimer = null;
 let refreshInFlight = null;
 let loginAtMs = 0;
+let sessionIdentity = null;
 
 function loadingFileUrl() {
   return pathToFileURL(path.join(__dirname, 'resources', 'loading.html')).href;
@@ -355,25 +355,60 @@ async function refreshClientSession() {
   return refreshInFlight;
 }
 
-async function stopBatchOnLogout() {
+function identityFromLogin(body, form) {
+  const source = body && typeof body === 'object' ? body : {};
+  const input = form && typeof form === 'object' ? form : {};
+  return {
+    tenantId: source.tenantId != null ? String(source.tenantId) : '',
+    userId: source.userId != null ? String(source.userId) : '',
+    tenantName: input.tenantName != null ? String(input.tenantName).trim() : '',
+    account: input.account != null ? String(input.account).trim() : '',
+  };
+}
+
+async function pauseBatchOnAuthLoss() {
   if (!batchManager) return;
   try {
-    await batchManager.requestStopAll('logout');
+    // Kill the in-flight worker so the window stays responsive, but keep queued
+    // files so the same account can resume after re-login.
+    await batchManager.requestPauseAll();
   } catch (error) {
-    console.error('stop batch on logout failed', error);
+    console.error('pause batch on auth loss failed', error);
   }
 }
 
-async function logoutClientSession() {
-  // Stop local batch workers first so expiry/logout does not leave heavy PSD jobs
-  // running under a dead session (UI freeze / cannot focus the app).
-  await stopBatchOnLogout();
+async function destroyBatchesForQuit() {
+  if (!batchManager) return;
+  try {
+    await batchManager.clearAll();
+  } catch (error) {
+    console.error('clear batch on quit failed', error);
+  }
+  sessionIdentity = null;
+}
+
+/**
+ * @param {{ batchMode?: 'pause' | 'stop' | 'none' }} [options]
+ * pause: session expiry / logout — keep unfinished work for same-account resume
+ * stop: closing the app — destroy batch state (no resume after relaunch)
+ * none: tokens only (batch already handled)
+ */
+async function logoutClientSession(options = {}) {
+  const batchMode = options.batchMode || 'pause';
+  if (batchMode === 'pause') {
+    await pauseBatchOnAuthLoss();
+  } else if (batchMode === 'stop') {
+    await destroyBatchesForQuit();
+  }
   clearUpdateDayTimer();
   updateLoginChecked = false;
   updateDayChecked = false;
   loginAtMs = 0;
   const accessToken = clientAccessToken;
   clearClientTokens();
+  if (batchMode === 'stop') {
+    sessionIdentity = null;
+  }
   if (!accessToken) return;
   try {
     const result = await deleteSession(currentAuthBase(), { accessToken }, 5000);
@@ -397,7 +432,11 @@ function setupBatchIpc() {
   });
   ipcMain.handle('batch:start', async (event, payload) => {
     assertBatchIpcSender(event);
-    return batchManager.startBatch(payload || {});
+    const data = payload && typeof payload === 'object' ? { ...payload } : {};
+    if (sessionIdentity) {
+      data.owner = sessionIdentity;
+    }
+    return batchManager.startBatch(data);
   });
   ipcMain.handle('batch:getStatus', async (event) => {
     assertBatchIpcSender(event);
@@ -414,12 +453,34 @@ function setupBatchIpc() {
     await batchManager.requestStopAll('logout');
     return batchManager.getStatus();
   });
+  ipcMain.handle('batch:pauseAll', async (event) => {
+    assertBatchIpcSender(event);
+    await batchManager.requestPauseAll();
+    return batchManager.getStatus();
+  });
+  ipcMain.handle('batch:resumeAll', async (event) => {
+    assertBatchIpcSender(event);
+    return batchManager.resumeAll();
+  });
+  ipcMain.handle('batch:discardUnfinished', async (event) => {
+    assertBatchIpcSender(event);
+    return batchManager.discardUnfinished();
+  });
+  ipcMain.handle('batch:resolveAfterLogin', async (event, payload) => {
+    assertBatchIpcSender(event);
+    const identity = payload && typeof payload === 'object' ? payload : {};
+    sessionIdentity = identityFromLogin(identity, identity);
+    return batchManager.resolveOwnerAfterLogin(sessionIdentity);
+  });
 }
 
 ipcMain.handle('auth:login', async (_event, body) => {
   const result = await postLogin(currentAuthBase(), body);
   if (result && result.ok) {
     rememberClientTokens(result.body);
+    // Owner compare/clear happens in batch:resolveAfterLogin so we do not
+    // overwrite the paused-batch owner before same/different-account checks.
+    sessionIdentity = identityFromLogin(result.body, body);
     loginAtMs = Date.now();
     updateLoginChecked = false;
     updateDayChecked = false;
@@ -439,7 +500,7 @@ ipcMain.handle('auth:login', async (_event, body) => {
 });
 
 ipcMain.handle('auth:logout', async () => {
-  await logoutClientSession();
+  await logoutClientSession({ batchMode: 'pause' });
   return { ok: true };
 });
 
@@ -510,13 +571,14 @@ async function boot() {
 async function stopBackend() {
   if (stopping) return;
   stopping = true;
-    if (batchManager) {
-      try {
-        await batchManager.requestStopAll('quit');
-      } catch (error) {
-        console.error(error);
-      }
+  if (batchManager) {
+    try {
+      await batchManager.clearAll();
+    } catch (error) {
+      console.error(error);
     }
+  }
+  sessionIdentity = null;
   if (backend) {
     try {
       await backend.stop();
@@ -524,31 +586,6 @@ async function stopBackend() {
       console.error(error);
     }
     backend = null;
-  }
-}
-
-async function confirmQuitIfBatchRunning() {
-  if (!batchManager || !batchManager.hasUnfinished()) return true;
-  if (quitDialogOpen) return false;
-  quitDialogOpen = true;
-  try {
-    const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
-    const options = {
-      type: 'warning',
-      buttons: ['退出并停止批量', '继续处理'],
-      defaultId: 1,
-      cancelId: 1,
-      noLink: true,
-      title: 'PSD 批量裁片未结束',
-      message: '仍有 PSD 批量裁片任务未完成。',
-      detail: '退出将停止未完成任务并回收子进程；已保存到「文件夹名+工具制作」的结果会保留。',
-    };
-    const { response } = parent
-      ? await dialog.showMessageBox(parent, options)
-      : await dialog.showMessageBox(options);
-    return response === 0;
-  } finally {
-    quitDialogOpen = false;
   }
 }
 
@@ -571,25 +608,15 @@ if (gotLock) {
     if (quitForUpdate) return;
     if (stopping) return;
     event.preventDefault();
-    confirmQuitIfBatchRunning()
-      .then((ok) => {
-        if (!ok) return;
-        return logoutClientSession()
-          .catch((error) => console.error(error))
-          .then(() => stopBackend())
-          .finally(() => app.exit(0));
-      })
-      .catch((error) => {
-        console.error(error);
-        logoutClientSession()
-          .catch((logoutError) => console.error(logoutError))
-          .then(() => stopBackend())
-          .finally(() => app.exit(0));
-      });
+    // Close window / quit: kill all batch work immediately, no confirm dialog.
+    logoutClientSession({ batchMode: 'stop' })
+      .catch((error) => console.error(error))
+      .then(() => stopBackend())
+      .catch((error) => console.error(error))
+      .finally(() => app.exit(0));
   });
 
   app.on('window-all-closed', () => {
-    // Quit goes through before-quit so unfinished batch gets one confirm dialog.
     if (process.platform !== 'darwin') app.quit();
   });
 

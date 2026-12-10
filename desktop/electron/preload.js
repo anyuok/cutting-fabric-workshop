@@ -43,6 +43,18 @@ contextBridge.exposeInMainWorld('garmentDesktop', {
     stopAll() {
       return ipcRenderer.invoke('batch:stopAll');
     },
+    pauseAll() {
+      return ipcRenderer.invoke('batch:pauseAll');
+    },
+    resumeAll() {
+      return ipcRenderer.invoke('batch:resumeAll');
+    },
+    discardUnfinished() {
+      return ipcRenderer.invoke('batch:discardUnfinished');
+    },
+    resolveAfterLogin(identity) {
+      return ipcRenderer.invoke('batch:resolveAfterLogin', identity || {});
+    },
     onUpdated(handler) {
       if (typeof handler !== 'function') return () => {};
       const listener = (_event, snapshot) => handler(snapshot);

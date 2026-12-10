@@ -286,14 +286,49 @@
     }));
   }
 
-  function stopDesktopBatchBestEffort() {
+  function pauseDesktopBatchBestEffort() {
     if (typeof window === 'undefined'
       || !window.garmentDesktop
       || !window.garmentDesktop.batch
-      || typeof window.garmentDesktop.batch.stopAll !== 'function') {
+      || typeof window.garmentDesktop.batch.pauseAll !== 'function') {
       return Promise.resolve();
     }
-    return Promise.resolve(window.garmentDesktop.batch.stopAll()).catch(function () { /* keep logout */ });
+    return Promise.resolve(window.garmentDesktop.batch.pauseAll()).catch(function () { /* keep logout */ });
+  }
+
+  function resolveBatchAfterLogin(payload, account, tenantName) {
+    if (typeof window === 'undefined'
+      || !window.garmentDesktop
+      || !window.garmentDesktop.batch
+      || typeof window.garmentDesktop.batch.resolveAfterLogin !== 'function') {
+      return Promise.resolve({ resumeAvailable: false, cleared: false });
+    }
+    var identity = {
+      tenantId: payload && payload.tenantId != null ? payload.tenantId : '',
+      userId: payload && payload.userId != null ? payload.userId : '',
+      account: account,
+      tenantName: tenantName,
+    };
+    return Promise.resolve(window.garmentDesktop.batch.resolveAfterLogin(identity)).then(function (decision) {
+      var result = decision && typeof decision === 'object' ? decision : { resumeAvailable: false, cleared: false };
+      if (!result.resumeAvailable) return result;
+      var cont = typeof window.confirm === 'function'
+        ? window.confirm('检测到未完成的 PSD 批量裁片任务（登录失效时已暂停）。是否继续处理？\n\n选「取消」将清除未完成任务。')
+        : true;
+      if (cont && typeof window.garmentDesktop.batch.resumeAll === 'function') {
+        return Promise.resolve(window.garmentDesktop.batch.resumeAll()).then(function () {
+          return { resumeAvailable: true, cleared: false, resumed: true };
+        });
+      }
+      if (typeof window.garmentDesktop.batch.discardUnfinished === 'function') {
+        return Promise.resolve(window.garmentDesktop.batch.discardUnfinished()).then(function () {
+          return { resumeAvailable: true, cleared: true, resumed: false };
+        });
+      }
+      return result;
+    }).catch(function () {
+      return { resumeAvailable: false, cleared: false, failed: true };
+    });
   }
 
   function logoutLocalAndRemote() {
@@ -335,9 +370,9 @@
     }
     permissionExpiryHandling = true;
     clearExpiryTimer();
-    // Stop batch workers before the blocking alert, otherwise heavy PSD jobs keep
-    // running under an expired session and the window becomes unresponsive.
-    return stopDesktopBatchBestEffort().then(function () {
+    // Pause (kill in-flight worker) before the blocking alert so the window stays
+    // responsive; unfinished files stay queued for same-account resume.
+    return pauseDesktopBatchBestEffort().then(function () {
       if (typeof window !== 'undefined' && typeof window.alert === 'function') {
         window.alert('权限已过期，请重新登录或联系管理员续期。');
       }
@@ -625,7 +660,9 @@
         && pickAccessExpiresAt(payload)) {
         scheduleRefreshTimer(pickAccessExpiresAt(payload));
       }
-      location.assign('/');
+      return resolveBatchAfterLogin(payload, body.account, body.tenantName).then(function () {
+        location.assign('/');
+      });
     }).catch(function () {
       showError({ title: '操作失败', message: '请稍后重试。' });
     }).then(function () {

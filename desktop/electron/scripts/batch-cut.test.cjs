@@ -10,9 +10,28 @@ const {
   OUTPUT_DIR_NAME,
   outputDirNameForSource,
   isOutputDirName,
+  identitiesMatch,
+  normalizeIdentity,
 } = require('../lib/batch-cut');
 
 async function main() {
+  assert.ok(identitiesMatch(
+    { tenantId: 10, userId: 'u1', tenantName: 'A', account: 'x' },
+    { tenantId: '10', userId: 'u1', tenantName: 'B', account: 'y' },
+  ));
+  assert.ok(!identitiesMatch(
+    { tenantId: 10, userId: 'u1' },
+    { tenantId: 10, userId: 'u2' },
+  ));
+  assert.ok(identitiesMatch(
+    normalizeIdentity({ tenantName: 'Acme', account: 'Bob' }),
+    { tenantName: 'acme', account: 'bob' },
+  ));
+  assert.ok(!identitiesMatch(
+    { tenantName: 'Acme', account: 'bob' },
+    { tenantName: 'Acme', account: 'alice' },
+  ));
+
   assert.strictEqual(outputDirNameForSource('未制作'), '未制作工具制作');
   assert.strictEqual(outputDirNameForSource(path.join('E:', '款式', '未制作')), '未制作工具制作');
   assert.ok(isOutputDirName('工具制作'));

@@ -143,10 +143,35 @@ function buildWorkerSpawn(roots, pythonExe) {
   };
 }
 
+function normalizeIdentity(source) {
+  const src = source && typeof source === 'object' ? source : {};
+  return {
+    tenantId: src.tenantId != null && String(src.tenantId).trim() !== '' ? String(src.tenantId).trim() : '',
+    userId: src.userId != null ? String(src.userId).trim() : '',
+    tenantName: src.tenantName != null ? String(src.tenantName).trim() : '',
+    account: src.account != null ? String(src.account).trim() : '',
+  };
+}
+
+function identitiesMatch(left, right) {
+  const a = normalizeIdentity(left);
+  const b = normalizeIdentity(right);
+  if (a.tenantId && a.userId && b.tenantId && b.userId) {
+    return a.tenantId === b.tenantId && a.userId === b.userId;
+  }
+  if (a.tenantName && a.account && b.tenantName && b.account) {
+    return a.tenantName.toLowerCase() === b.tenantName.toLowerCase()
+      && a.account.toLowerCase() === b.account.toLowerCase();
+  }
+  return false;
+}
+
 function createBatchManager({ getMainWindow } = {}) {
   const batches = new Map();
   let activeChild = null;
   let stoppingAll = false;
+  let pausingAll = false;
+  let ownerIdentity = null;
   let queue = Promise.resolve();
 
   function snapshot() {
@@ -177,10 +202,43 @@ function createBatchManager({ getMainWindow } = {}) {
     list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     return {
       batches: list,
-      activeBatchId: list.find((b) => b.status === 'running')?.id || list[0]?.id || null,
+      activeBatchId: list.find((b) => b.status === 'running')?.id
+        || list.find((b) => b.status === 'paused')?.id
+        || list[0]?.id
+        || null,
       stoppingAll,
+      pausingAll,
+      hasPaused: list.some((b) => b.status === 'paused' && !b.ended),
       concurrency: CONCURRENCY,
     };
+  }
+
+  function requeueInterrupted(batch, detail) {
+    const message = detail || '登录失效已暂停';
+    for (const file of batch.files) {
+      if (file.state === 'processing') {
+        file.state = 'queued';
+        file.stage = null;
+        file.detail = message;
+        file.error = null;
+        delete file.endedAt;
+      } else if (file.state === 'queued') {
+        file.detail = message;
+      }
+    }
+  }
+
+  function markBatchPaused(batch) {
+    requeueInterrupted(batch, '登录失效已暂停');
+    batch.pauseRequested = true;
+    batch.cancelRequested = false;
+    batch.ended = false;
+    batch.status = 'paused';
+    batch.finishedAt = null;
+  }
+
+  function shouldPause(batch) {
+    return pausingAll || (batch && batch.pauseRequested);
   }
 
   function emitUpdate() {
@@ -313,7 +371,15 @@ function createBatchManager({ getMainWindow } = {}) {
       child.on('error', (err) => {
         clearTimeout(timer);
         activeChild = null;
-        if (file.state === 'processing') {
+        if (shouldPause(batch)) {
+          if (file.state !== 'saved') {
+            file.state = 'queued';
+            file.stage = null;
+            file.detail = '登录失效已暂停';
+            file.error = null;
+            delete file.endedAt;
+          }
+        } else if (file.state === 'processing') {
           file.state = 'cut_failed';
           file.error = err.message;
           file.detail = err.message;
@@ -341,7 +407,14 @@ function createBatchManager({ getMainWindow } = {}) {
             /* ignore */
           }
         }
-        if (file.state === 'processing') {
+        if (shouldPause(batch) && file.state !== 'saved') {
+          // Auth-loss pause: do not fail the in-flight file; keep it retryable.
+          file.state = 'queued';
+          file.stage = null;
+          file.detail = '登录失效已暂停';
+          file.error = null;
+          delete file.endedAt;
+        } else if (file.state === 'processing') {
           // Exit 0 without a parsed result is not success (encoding/truncated stdout).
           file.state = 'cut_failed';
           file.error =
@@ -371,10 +444,23 @@ function createBatchManager({ getMainWindow } = {}) {
   }
 
   async function processBatch(batch) {
+    if (stoppingAll || batch.cancelRequested) {
+      batch.ended = true;
+      batch.status = 'stopped';
+      batch.finishedAt = nowIso();
+      emitUpdate();
+      return;
+    }
+    if (shouldPause(batch)) {
+      markBatchPaused(batch);
+      emitUpdate();
+      return;
+    }
     batch.status = 'running';
+    batch.pauseRequested = false;
     emitUpdate();
     for (const file of batch.files) {
-      if (stoppingAll || batch.cancelRequested) break;
+      if (stoppingAll || batch.cancelRequested || shouldPause(batch)) break;
       if (file.state !== 'queued') continue;
       // eslint-disable-next-line no-await-in-loop
       await runWorker(file, batch);
@@ -385,13 +471,17 @@ function createBatchManager({ getMainWindow } = {}) {
         await new Promise((r) => setTimeout(r, 50));
       }
     }
-    batch.ended = true;
-    batch.status = stoppingAll || batch.cancelRequested ? 'stopped' : 'finished';
-    batch.finishedAt = nowIso();
+    if (shouldPause(batch) && !stoppingAll && !batch.cancelRequested) {
+      markBatchPaused(batch);
+    } else {
+      batch.ended = true;
+      batch.status = stoppingAll || batch.cancelRequested ? 'stopped' : 'finished';
+      batch.finishedAt = nowIso();
+    }
     emitUpdate();
   }
 
-  function startBatch({ root, name, files }) {
+  function startBatch({ root, name, files, owner } = {}) {
     if (!root || !Array.isArray(files) || files.length === 0) {
       throw new Error('请先选择包含 PSD 的文件夹');
     }
@@ -400,6 +490,10 @@ function createBatchManager({ getMainWindow } = {}) {
     }
     // A previous logout/quit stop must not permanently block new batches after re-login.
     stoppingAll = false;
+    pausingAll = false;
+    if (owner) {
+      ownerIdentity = normalizeIdentity(owner);
+    }
     const sourceRoot = path.resolve(root);
     const outputRoot = path.join(path.dirname(sourceRoot), outputDirNameForSource(sourceRoot));
     const id = crypto.randomBytes(8).toString('hex');
@@ -425,6 +519,7 @@ function createBatchManager({ getMainWindow } = {}) {
       status: 'queued',
       ended: false,
       cancelRequested: false,
+      pauseRequested: false,
       files: batchFiles,
     };
     batches.set(id, batch);
@@ -438,12 +533,68 @@ function createBatchManager({ getMainWindow } = {}) {
     return { id, outputRoot };
   }
 
+  async function requestPauseAll() {
+    if (![...batches.values()].some((b) => !b.ended)) {
+      return snapshot();
+    }
+    pausingAll = true;
+    stoppingAll = false;
+    for (const batch of batches.values()) {
+      if (batch.ended) continue;
+      batch.pauseRequested = true;
+      batch.cancelRequested = false;
+    }
+    if (activeChild) {
+      try {
+        await killProcessTree(activeChild);
+      } catch {
+        /* best-effort */
+      }
+    }
+    try {
+      await queue;
+    } catch {
+      /* ignore prior batch errors */
+    }
+    for (const batch of batches.values()) {
+      if (batch.ended) continue;
+      markBatchPaused(batch);
+    }
+    emitUpdate();
+    return snapshot();
+  }
+
+  function resumeAll() {
+    pausingAll = false;
+    stoppingAll = false;
+    const paused = [...batches.values()].filter((b) => !b.ended && b.status === 'paused');
+    for (const batch of paused) {
+      batch.pauseRequested = false;
+      batch.cancelRequested = false;
+      for (const file of batch.files) {
+        if (file.state === 'queued') {
+          file.detail = '排队中';
+        }
+      }
+      queue = queue.then(() => processBatch(batch)).catch((err) => {
+        batch.status = 'finished';
+        batch.ended = true;
+        batch.error = err.message;
+        emitUpdate();
+      });
+    }
+    emitUpdate();
+    return snapshot();
+  }
+
   async function requestStopAll(reason) {
+    pausingAll = false;
     stoppingAll = true;
     const stopDetail = reason === 'logout' ? '已因退出登录停止' : reason === 'quit' ? '已因退出应用停止' : '已停止';
     for (const batch of batches.values()) {
       if (batch.ended) continue;
       batch.cancelRequested = true;
+      batch.pauseRequested = false;
       for (const file of batch.files) {
         if (file.state === 'queued') {
           file.detail = stopDetail;
@@ -463,11 +614,70 @@ function createBatchManager({ getMainWindow } = {}) {
       }
       activeChild = null;
     }
+    try {
+      await queue;
+    } catch {
+      /* ignore */
+    }
+    for (const batch of batches.values()) {
+      if (batch.ended) continue;
+      batch.ended = true;
+      batch.status = 'stopped';
+      batch.finishedAt = nowIso();
+    }
     emitUpdate();
+  }
+
+  async function clearAll() {
+    await requestStopAll('quit');
+    batches.clear();
+    ownerIdentity = null;
+    pausingAll = false;
+    stoppingAll = false;
+    emitUpdate();
+    return snapshot();
+  }
+
+  async function discardUnfinished() {
+    await requestStopAll('logout');
+    for (const [id, batch] of [...batches.entries()]) {
+      if (batch.status !== 'finished') {
+        batches.delete(id);
+      }
+    }
+    emitUpdate();
+    return snapshot();
+  }
+
+  async function resolveOwnerAfterLogin(identity) {
+    const next = normalizeIdentity(identity);
+    const paused = [...batches.values()].filter((b) => !b.ended && b.status === 'paused');
+    const unfinished = [...batches.values()].filter((b) => !b.ended);
+    if (unfinished.length === 0) {
+      ownerIdentity = next;
+      return { resumeAvailable: false, cleared: false, pausedCount: 0 };
+    }
+    // No owner stamped yet: keep unfinished and let the same-session user resume.
+    const sameAccount = !ownerIdentity || identitiesMatch(ownerIdentity, next);
+    if (sameAccount) {
+      ownerIdentity = next;
+      return {
+        resumeAvailable: paused.length > 0 || unfinished.length > 0,
+        cleared: false,
+        pausedCount: paused.length,
+      };
+    }
+    await discardUnfinished();
+    ownerIdentity = next;
+    return { resumeAvailable: false, cleared: true, pausedCount: 0 };
   }
 
   function hasUnfinished() {
     return [...batches.values()].some((b) => !b.ended);
+  }
+
+  function hasPaused() {
+    return [...batches.values()].some((b) => !b.ended && b.status === 'paused');
   }
 
   function dismissBatch(id) {
@@ -483,13 +693,29 @@ function createBatchManager({ getMainWindow } = {}) {
     return snapshot();
   }
 
+  function setOwner(identity) {
+    ownerIdentity = normalizeIdentity(identity);
+  }
+
+  function getOwner() {
+    return ownerIdentity ? { ...ownerIdentity } : null;
+  }
+
   return {
     pickDirectory,
     startBatch,
     getStatus: snapshot,
     dismissBatch,
     requestStopAll,
+    requestPauseAll,
+    resumeAll,
+    clearAll,
+    discardUnfinished,
+    resolveOwnerAfterLogin,
     hasUnfinished,
+    hasPaused,
+    setOwner,
+    getOwner,
     OUTPUT_DIR_NAME,
     OUTPUT_DIR_SUFFIX,
   };
@@ -504,4 +730,6 @@ module.exports = {
   isOutputDirName,
   assertPathInside,
   safeRelativeInside,
+  normalizeIdentity,
+  identitiesMatch,
 };
