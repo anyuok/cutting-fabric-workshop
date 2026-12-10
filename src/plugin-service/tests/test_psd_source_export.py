@@ -49,9 +49,9 @@ class SourceExportTests(unittest.TestCase):
         sources=[l for l in layers if not parse_carrier_name(l.name)]
         self.assertEqual([l.name for l in sources],['left','right'])
         self.assertEqual(len(carriers),2)
-        # Paths live on blank carriers only; no source raster is clipped.
+        # Paths live on carrier groups (组加蒙版); no source raster is clipped.
         self.assertFalse(any(l.has_vector_mask() for l in sources))
-        self.assertTrue(all(l.has_vector_mask() for l in carriers))
+        self.assertTrue(all(l.is_group() and l.has_vector_mask() for l in carriers))
         # Source pixels must stay bit-identical to the untouched source document.
         before=PSDImage.open(io.BytesIO(data))
         original={l.name:np.array(l.topil()) for l in before.descendants()}
@@ -105,11 +105,11 @@ class SourceExportTests(unittest.TestCase):
         named={l.name:l for l in out.descendants()}
         self.assertTrue(named['panel'].is_visible())
         self.assertIn('裁片路径',named)
-        # Source layer keeps no mask; carriers under 裁片路径 hold the paths.
+        # Source layer keeps no mask; carrier groups under 裁片路径 hold the paths.
         self.assertFalse(named['panel'].has_vector_mask())
         carriers=[l for l in out.descendants() if parse_carrier_name(l.name)]
         self.assertEqual(len(carriers),2)
-        self.assertTrue(all(l.has_vector_mask() for l in carriers))
+        self.assertTrue(all(l.is_group() and l.has_vector_mask() for l in carriers))
         paths=path_resources(out)
         self.assertEqual([p[0] for p in paths],[2000,2001])
         self.assertEqual([len(p[2][0]) for p in paths],[4,4])
@@ -139,7 +139,7 @@ class SourceExportTests(unittest.TestCase):
             self.assertLessEqual(float(np.linalg.norm(actual-expected,axis=1).max(initial=0.)),1.)
 
     def test_carrier_vector_mask_holds_path_without_touching_source(self):
-        """Photoshop-visible path lives on a blank carrier; the source raster is untouched."""
+        """Photoshop-visible path lives on a carrier group; the source raster is untouched."""
         data=_square_source()
         piece={'name':'panel','sourceLayerIndex':0,'paths':[[[20,20],[60,20],[60,60],[20,60]]]}
         with TemporaryDirectory() as directory:
@@ -147,14 +147,15 @@ class SourceExportTests(unittest.TestCase):
             result=annotate_psd(p,[piece],(200,120),[0])
         out=PSDImage.open(io.BytesIO(result))
         carrier=next(l for l in out.descendants() if (parse_carrier_name(l.name) or (None,))[0]=='panel')
+        self.assertTrue(carrier.is_group())
         self.assertTrue(carrier.has_vector_mask())
         read=layer_paths(carrier,out.size)
         self.assertEqual(len(read),1)
         actual=np.asarray(read[0],float)[:,:2]
         expected=np.asarray(piece['paths'][0],float)[:,:2]
         self.assertLessEqual(float(np.linalg.norm(actual-expected,axis=1).max(initial=0.)),1.)
-        # The carrier is fully transparent, so it can never hide the source layer.
-        self.assertEqual(int(np.array(carrier.topil())[...,3].max()),0)
+        # Empty group carriers have no pixels that could hide the source layer.
+        self.assertEqual(list(carrier),[])
         source=next(l for l in out.descendants() if l.name=='panel')
         self.assertFalse(source.has_vector_mask())
         before=PSDImage.open(io.BytesIO(data))
@@ -434,8 +435,8 @@ class SourceExportTests(unittest.TestCase):
                 after=np.array(out.composite(force=True))
                 self.assertEqual(int((before!=after).any(axis=-1).sum()),0)
                 carrier=next(l for l in out.descendants() if (parse_carrier_name(l.name) or (None,))[0]=='panel')
-                self.assertTrue(carrier.has_vector_mask())
-                self.assertEqual(float(carrier.numpy()[...,-1].max()),0.)
+                self.assertTrue(carrier.is_group() and carrier.has_vector_mask())
+                self.assertEqual(list(carrier),[])
 
     def test_same_named_source_layers_read_back_by_index(self):
         """A correct layer index must never lose to a same-named other layer."""
@@ -453,21 +454,23 @@ class SourceExportTests(unittest.TestCase):
         self.assertAlmostEqual(second[0][0][0],100,places=3)
         self.assertAlmostEqual(second[0][0][1],10,places=3)
 
-    def test_carrier_pixel_box_covers_path_without_full_canvas(self):
-        """Carrier pixels stay inside the path box, scaled to document pixels."""
+    def test_carrier_is_group_with_vector_mask_not_full_canvas_pixels(self):
+        """Carrier is an empty group with a vector mask (组加蒙版), not a full-canvas layer."""
+        from app.psd_export import _carrier_bounds
         d=PSDImage.new('RGB',(600,800))
         d.create_pixel_layer(Image.new('RGBA',(100,150),'white'),name='left',left=20,top=30)
         raw=io.BytesIO();d.save(raw)
-        piece={'name':'left','sourceLayerIndex':0,'paths':[[[10,15],[60,15],[60,90],[10,90]]]}
+        paths=[[[10,15],[60,15],[60,90],[10,90]]]
+        piece={'name':'left','sourceLayerIndex':0,'paths':paths}
         with TemporaryDirectory() as directory:
             p=Path(directory)/'source.psd';p.write_bytes(raw.getvalue())
             out=PSDImage.open(io.BytesIO(annotate_psd(p,[piece],(300,400),[0])))
         carrier=next(l for l in out.descendants() if (parse_carrier_name(l.name) or (None,))[0]=='left')
-        left,top,right,bottom=carrier.bbox
-        # Work size 300x400 maps onto document 600x800, so the box doubles.
-        self.assertGreaterEqual(left,0);self.assertGreaterEqual(top,0)
-        self.assertLessEqual(right,600);self.assertLessEqual(bottom,800)
-        self.assertLess((right-left)*(bottom-top),600*800)
+        self.assertTrue(carrier.is_group() and carrier.has_vector_mask())
+        self.assertEqual(list(carrier),[])
+        # Bounds helper still scales path box to document pixels for callers.
+        left,top,right,bottom=_carrier_bounds(paths,(300,400),(600,800))
         self.assertGreaterEqual(left,20-2);self.assertGreaterEqual(top,30-2)
+        self.assertLess((right-left)*(bottom-top),600*800)
 
 if __name__=='__main__':unittest.main()

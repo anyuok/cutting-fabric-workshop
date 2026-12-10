@@ -10,7 +10,7 @@ from app.engine import contours
 # Never allocate a slot outside this enum set (Resource(2010) raises ValueError).
 PATH_SLOTS=tuple(range(2000,2010))+tuple(range(2990,2998))
 _PATH_NAME_RE=re.compile(r'^Cut (\d{3}) \| ([A-Za-z0-9._-]+) \| layer (\d+)$')
-# Blank carrier layers written by annotate_psd carry this suffix; psd_import
+# Path carrier groups written by annotate_psd carry this suffix; psd_import
 # reads the same constant to recognise them when an export is re-imported.
 CARRIER_SUFFIX=' · 路径'
 
@@ -34,9 +34,9 @@ def build_psd(image,foreground,pieces):
                 x,y=node[:2];ix,iy,ox,oy=node[2:6] if len(node)>=6 else (x,y,x,y)
                 knots.append(ClosedKnotUnlinked(preceding=(iy/h,ix/w),anchor=(y/h,x/w),leaving=(oy/h,ox/w)))
             curves.append(ClosedPath(items=knots,operation=0,index=len(curves)))
-        if curves:
-            layer._record.tagged_blocks.set_data(Tag.VECTOR_MASK_SETTING1,version=3,flags=0,path=Path(items=[PathFillRule(),InitialFillRule(0),*curves]))
-        else:layer.create_mask(Image.fromarray(piece['mask_array']))
+        # Mask on the piece group (组加蒙版), not on the inner pixel layer.
+        if curves:_set_vector_mask(group,curves)
+        else:group.create_mask(Image.fromarray(piece['mask_array']))
     for layer in psd.descendants():layer.name=layer.name
     psd.mark_updated()
     result=io.BytesIO();psd.save(result)
@@ -103,7 +103,7 @@ _CARRIER_INDEX_RE=re.compile(r'^(?P<base>.*) · L(?P<index>\d+)$')
 
 
 def _carrier_name(name,index):
-    """Carrier layer name: '<piece> · L<source index> · 路径'.
+    """Carrier group name: '<piece> · L<source index> · 路径'.
 
     The source index travels in the name, so a re-import can locate the source
     layer even when every path-resource slot is already taken.
@@ -177,24 +177,17 @@ def _carrier_bounds(paths,work_size,doc_size,pad=1):
 
 
 def _add_path_carrier(psd,curves,name,bounds,parent=None):
-    """Add a blank carrier layer whose vector mask holds one piece path.
+    """Add a path carrier group whose vector mask holds one piece path.
 
-    The carrier is fully transparent, so no source raster is clipped or hidden,
-    and Photoshop shows the path as a pen-editable layer vector mask, which
-    document-level path resources alone do not provide. The channel count
-    follows the document colour mode: ``create_pixel_layer`` drops alpha on an
-    RGB document, and a fixed 4-channel array is read as CMYK colour planes
-    (opaque white) or rejected outright on grayscale.
+    Carriers are empty groups (组加蒙版), not blank pixel layers. The vector
+    mask is pen-editable in Photoshop and does not clip source rasters.
+    Document-level path resources alone do not give that UI. ``bounds`` is kept
+    for call-site compatibility; group geometry does not need a pixel box.
     """
-    import numpy as np
-    from psd_tools.api.numpy_io import get_color_channels
-    left,top,right,bottom=bounds
-    planes=get_color_channels(psd)
-    blank=np.zeros((bottom-top,right-left,planes+1),np.uint8)
     target=parent if parent is not None else psd
-    layer=target.create_pixel_layer_from_array(blank,name=name,top=top,left=left)
-    _set_vector_mask(layer,curves)
-    return layer
+    group=target.create_group(name=name)
+    _set_vector_mask(group,curves)
+    return group
 
 
 def _ascii_slug(name,limit=80):
@@ -303,8 +296,9 @@ def annotate_psd(source_path,pieces,work_size,allowed_indices):
 
     Each piece path is written twice, and neither copy clips a source raster:
     a document-level path resource (machine-readable, carries piece name and
-    source layer index) and a blank carrier layer whose vector mask Photoshop
-    shows as a pen-editable path. Source pixels and hierarchy stay untouched.
+    source layer index) and an empty carrier *group* whose vector mask
+    Photoshop shows as a pen-editable path (组加蒙版). Source pixels and
+    hierarchy stay untouched.
     """
     if not pieces:raise ValueError('没有可导出的裁片')
     w,h=work_size

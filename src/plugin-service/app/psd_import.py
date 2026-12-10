@@ -515,21 +515,26 @@ def _carrier_is_transparent(layer):
 
 
 def _carrier_shaped_layers(psd):
-    """Descendant indexes of layers that look like exported path carriers.
+    """Descendant indexes of layers/groups that look like exported path carriers.
 
-    annotate_psd writes each piece path on a fully transparent carrier layer
-    named '<piece> · L<source index> · 路径'. A re-imported export skips them,
-    so the document reports the same pieces as before the export and the source
-    layers are traced exactly as they would be in an unexported document.
+    annotate_psd writes each piece path on a carrier *group* (组加蒙版) named
+    '<piece> · L<source index> · 路径'. Legacy exports used blank pixel layers
+    with the same naming. A re-imported export skips them, so the document
+    reports the same pieces as before the export and the source layers are
+    traced exactly as they would be in an unexported document.
     """
     from app.psd_export import parse_carrier_name
     shaped=set()
     for index,l in enumerate(psd.descendants()):
         parsed=parse_carrier_name(getattr(l,'name',''))
-        if parsed is None or l.is_group():continue
+        if parsed is None:continue
         try:
             if not l.has_vector_mask():continue
         except Exception:continue
+        # Group carriers have no pixel body; legacy pixel carriers must stay
+        # fully transparent so we never suppress a real content layer.
+        if l.is_group():
+            shaped.add(index);continue
         if _carrier_is_transparent(l) is False:continue
         shaped.add(index)
     return shaped
