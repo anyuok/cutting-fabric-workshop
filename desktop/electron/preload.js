@@ -15,8 +15,17 @@ contextBridge.exposeInMainWorld('garmentDesktop', {
   verify() {
     return ipcRenderer.invoke('auth:verify');
   },
+  refresh() {
+    return ipcRenderer.invoke('auth:refresh');
+  },
   checkForUpdate() {
     return ipcRenderer.invoke('updates:check');
+  },
+  onTokensUpdated(handler) {
+    if (typeof handler !== 'function') return () => {};
+    const listener = (_event, payload) => handler(payload);
+    ipcRenderer.on('auth:tokens-updated', listener);
+    return () => ipcRenderer.removeListener('auth:tokens-updated', listener);
   },
   batch: {
     pickDirectory() {

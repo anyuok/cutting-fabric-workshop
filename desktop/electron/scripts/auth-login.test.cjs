@@ -7,8 +7,11 @@ const {
   postLogin,
   deleteSession,
   postVerify,
+  postRefresh,
   fetchLatestVersion,
   isNewerVersion,
+  toBeijingIso,
+  refreshDelayMs,
   readAuthBase,
   resolveDeviceType,
 } = require('../lib/auth-login.js');
@@ -115,6 +118,57 @@ test('isNewerVersion compares dotted business versions', () => {
   assert.equal(isNewerVersion('1.0.0', '1.0.0'), false);
   assert.equal(isNewerVersion('1.0.0', '1.0.1'), false);
   assert.equal(isNewerVersion('v2.0.0', '1.9.9'), true);
+});
+
+test('toBeijingIso converts UTC Z to +08:00', () => {
+  assert.equal(toBeijingIso('2026-12-10T03:00:34.192Z'), '2026-12-10T11:00:34.192+08:00');
+});
+
+test('refreshDelayMs is 30 seconds before expiresAt', () => {
+  const expiresAt = '2026-12-10T11:00:34.192+08:00';
+  const now = Date.parse('2026-12-10T10:59:34.192+08:00');
+  assert.equal(refreshDelayMs(expiresAt, now), 30 * 1000);
+});
+
+test('postRefresh sends pluginId refreshToken and Idempotency-Key', async () => {
+  let seen = null;
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => {
+      seen = {
+        method: req.method,
+        path: req.url,
+        idempotencyKey: req.headers['idempotency-key'],
+        body: JSON.parse(Buffer.concat(chunks).toString('utf8')),
+      };
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        pluginId: PLUGIN_ID,
+        accessToken: 'new-access',
+        refreshToken: 'new-refresh',
+        expiresAt: '2026-12-10T04:00:00Z',
+      }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = server.address();
+    const result = await postRefresh(
+      `http://127.0.0.1:${port}`,
+      { refreshToken: 'old-refresh' },
+      20000,
+      'fixed-idem-key',
+    );
+    assert.equal(result.ok, true);
+    assert.equal(result.body.accessToken, 'new-access');
+    assert.equal(seen.method, 'POST');
+    assert.equal(seen.path, '/api/v1/auth/client/refresh');
+    assert.equal(seen.idempotencyKey, 'fixed-idem-key');
+    assert.deepEqual(seen.body, { pluginId: PLUGIN_ID, refreshToken: 'old-refresh' });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test('postVerify sends bearer auth and fixed pluginId', async () => {

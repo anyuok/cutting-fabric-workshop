@@ -12,6 +12,8 @@ const MAX_FIELD = 200;
 const LOGIN_PATH = '/api/v1/auth/client/login';
 const SESSION_PATH = '/api/v1/auth/client/session';
 const VERIFY_PATH = '/api/v1/auth/client/verify';
+const REFRESH_PATH = '/api/v1/auth/client/refresh';
+const REFRESH_BEFORE_MS = 30 * 1000;
 
 function latestVersionPath(pluginId, deviceType) {
   const id = encodeURIComponent(String(pluginId));
@@ -200,6 +202,61 @@ function postVerify(baseUrl, data, timeoutMs = 15000) {
   });
 }
 
+function postRefresh(baseUrl, data, timeoutMs = 20000, idempotencyKey) {
+  const refreshToken = data && data.refreshToken != null ? String(data.refreshToken).trim() : '';
+  if (!refreshToken) {
+    return Promise.resolve({
+      ok: false,
+      status: 401,
+      body: { code: 'SESSION_EXPIRED', message: '平台会话已失效，请重新登录。' },
+    });
+  }
+  let target;
+  try {
+    target = new URL(`${normalizeAuthBase(baseUrl)}${REFRESH_PATH}`);
+  } catch {
+    return Promise.resolve({ ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } });
+  }
+  const key = idempotencyKey || newIdempotencyKey();
+  return requestJson('POST', target, {
+    bodyObject: { pluginId: PLUGIN_ID, refreshToken },
+    headers: {
+      'Idempotency-Key': key,
+    },
+    timeoutMs,
+  }).then((result) => {
+    result.idempotencyKey = key;
+    return result;
+  });
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+/** Convert an API UTC/offset timestamp to explicit Beijing time (+08:00). */
+function toBeijingIso(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const ms = Date.parse(raw);
+  if (!Number.isFinite(ms)) return '';
+  const bj = new Date(ms + 8 * 60 * 60 * 1000);
+  const yyyy = bj.getUTCFullYear();
+  const mm = pad2(bj.getUTCMonth() + 1);
+  const dd = pad2(bj.getUTCDate());
+  const hh = pad2(bj.getUTCHours());
+  const mi = pad2(bj.getUTCMinutes());
+  const ss = pad2(bj.getUTCSeconds());
+  const mss = String(bj.getUTCMilliseconds()).padStart(3, '0');
+  return `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss}.${mss}+08:00`;
+}
+
+function refreshDelayMs(expiresAt, nowMs = Date.now()) {
+  const end = Date.parse(String(expiresAt || '').trim());
+  if (!Number.isFinite(end)) return null;
+  return end - nowMs - REFRESH_BEFORE_MS;
+}
+
 function parseVersionParts(value) {
   return String(value || '')
     .trim()
@@ -243,6 +300,8 @@ module.exports = {
   LOGIN_PATH,
   SESSION_PATH,
   VERIFY_PATH,
+  REFRESH_PATH,
+  REFRESH_BEFORE_MS,
   normalizeAuthBase,
   readAuthBase,
   resolveDeviceType,
@@ -251,6 +310,9 @@ module.exports = {
   postLogin,
   deleteSession,
   postVerify,
+  postRefresh,
+  toBeijingIso,
+  refreshDelayMs,
   latestVersionPath,
   parseVersionParts,
   isNewerVersion,

@@ -7,7 +7,9 @@ const {
   mapLoginError,
   PLUGIN_ID,
   pickPermissionExpiresAt,
+  pickAccessExpiresAt,
   isPermissionExpired,
+  toBeijingIso,
 } = require('../app/login.js');
 
 const appDir = path.join(__dirname, '..', 'app');
@@ -29,9 +31,13 @@ test('failed login uses the same fallback copy as the portal', () => {
   });
 });
 
-test('permission expiry uses expiresAt from verify/login', () => {
-  assert.equal(pickPermissionExpiresAt({ expiresAt: '2026-12-09T03:00:00Z' }), '2026-12-09T03:00:00Z');
-  assert.equal(pickPermissionExpiresAt({ sessionExpiresAt: '2026-12-10T03:00:00Z' }), '');
+test('permission expiry prefers sessionExpiresAt and converts UTC to Beijing', () => {
+  assert.equal(toBeijingIso('2026-12-10T03:00:34.192Z'), '2026-12-10T11:00:34.192+08:00');
+  assert.equal(
+    pickPermissionExpiresAt({ sessionExpiresAt: '2026-12-17T02:43:22.469Z', expiresAt: '2026-12-10T03:00:34.192Z' }),
+    '2026-12-17T10:43:22.469+08:00',
+  );
+  assert.equal(pickAccessExpiresAt({ expiresAt: '2026-12-10T03:00:34.192Z' }), '2026-12-10T11:00:34.192+08:00');
   assert.equal(isPermissionExpired('2026-12-09T03:00:00Z', Date.parse('2026-12-09T03:00:01Z')), true);
   assert.equal(isPermissionExpired('2026-12-09T03:00:00Z', Date.parse('2026-12-09T02:59:59Z')), false);
   assert.equal(isPermissionExpired('', Date.now()), false);

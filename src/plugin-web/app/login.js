@@ -5,7 +5,32 @@
   var PLUGIN_ID = 8800008003;
   var LOGIN_PATH = '/api/v1/auth/client/login';
   var VERIFY_PATH = '/api/v1/auth/client/verify';
+  var REFRESH_PATH = '/api/v1/auth/client/refresh';
+  var REFRESH_BEFORE_MS = 30 * 1000;
   var MAX_TIMER_MS = 2147483647;
+
+  function newIdempotencyKey() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return 'idem-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  /** API returns UTC (Z); store/display as Beijing (+08:00). */
+  function toBeijingIso(value) {
+    var raw = String(value || '').trim();
+    if (!raw) return '';
+    var ms = Date.parse(raw);
+    if (!Number.isFinite(ms)) return '';
+    var bj = new Date(ms + 8 * 60 * 60 * 1000);
+    return bj.getUTCFullYear() + '-' + pad2(bj.getUTCMonth() + 1) + '-' + pad2(bj.getUTCDate())
+      + 'T' + pad2(bj.getUTCHours()) + ':' + pad2(bj.getUTCMinutes()) + ':' + pad2(bj.getUTCSeconds())
+      + '.' + String(bj.getUTCMilliseconds()).padStart(3, '0') + '+08:00';
+  }
 
   function resolveDeviceType() {
     try {
@@ -122,6 +147,44 @@
     });
   }
 
+  function readRefreshToken() {
+    var session = readStoredSession();
+    return session && session.refreshToken ? String(session.refreshToken).trim() : '';
+  }
+
+  function requestRefresh() {
+    if (typeof window !== 'undefined' && window.garmentDesktop && typeof window.garmentDesktop.refresh === 'function') {
+      return window.garmentDesktop.refresh();
+    }
+    var refreshToken = readRefreshToken();
+    if (!refreshToken) {
+      return Promise.resolve({
+        ok: false,
+        status: 401,
+        body: { code: 'SESSION_EXPIRED', message: '平台会话已失效，请重新登录。' },
+      });
+    }
+    var payload = JSON.stringify({ pluginId: PLUGIN_ID, refreshToken: refreshToken });
+    var idempotencyKey = newIdempotencyKey();
+    return resolveBaseUrl().then(function (base) {
+      return fetch(base + REFRESH_PATH, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: payload,
+      }).then(function (response) {
+        return readJson(response).then(function (parsed) {
+          return { ok: response.ok, status: response.status, body: parsed };
+        });
+      });
+    }).catch(function () {
+      return { ok: false, status: 0, body: { code: 'UPSTREAM_UNAVAILABLE', message: '请稍后重试。' } };
+    });
+  }
+
   function pickAccessToken(body) {
     if (!body || typeof body !== 'object') return '';
     if (body.accessToken != null && String(body.accessToken).trim()) return String(body.accessToken).trim();
@@ -129,12 +192,25 @@
     return '';
   }
 
-  function pickPermissionExpiresAt(body) {
+  function pickAccessExpiresAt(body) {
     if (!body || typeof body !== 'object') return '';
     if (body.expiresAt != null && String(body.expiresAt).trim()) {
-      return String(body.expiresAt).trim();
+      return toBeijingIso(body.expiresAt) || String(body.expiresAt).trim();
     }
     return '';
+  }
+
+  function pickSessionExpiresAt(body) {
+    if (!body || typeof body !== 'object') return '';
+    if (body.sessionExpiresAt != null && String(body.sessionExpiresAt).trim()) {
+      return toBeijingIso(body.sessionExpiresAt) || String(body.sessionExpiresAt).trim();
+    }
+    return '';
+  }
+
+  // Absolute permission/session deadline: prefer sessionExpiresAt, else expiresAt.
+  function pickPermissionExpiresAt(body) {
+    return pickSessionExpiresAt(body) || pickAccessExpiresAt(body);
   }
 
   function isPermissionExpired(expiresAt, nowMs) {
@@ -164,18 +240,36 @@
     } catch (ignore) { /* ignore */ }
   }
 
-  function updateStoredExpiresAt(expiresAt) {
+  function updateStoredTokens(body) {
     var session = readStoredSession() || {};
-    session.expiresAt = expiresAt || '';
-    session.permissionExpiresAt = expiresAt || '';
+    var accessToken = pickAccessToken(body);
+    var expiresAt = pickAccessExpiresAt(body);
+    var sessionExpiresAt = pickSessionExpiresAt(body) || session.sessionExpiresAt || '';
+    if (accessToken) {
+      try { sessionStorage.setItem(TOKEN_KEY, accessToken); } catch (ignore) { /* ignore */ }
+    }
+    if (body && body.refreshToken != null && String(body.refreshToken).trim()) {
+      session.refreshToken = String(body.refreshToken).trim();
+    }
+    if (expiresAt) session.expiresAt = expiresAt;
+    if (sessionExpiresAt) {
+      session.sessionExpiresAt = sessionExpiresAt;
+      session.permissionExpiresAt = sessionExpiresAt;
+    } else if (expiresAt && !session.permissionExpiresAt) {
+      session.permissionExpiresAt = expiresAt;
+    }
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     } catch (ignore) { /* ignore */ }
+    return { expiresAt: expiresAt, sessionExpiresAt: sessionExpiresAt || session.permissionExpiresAt || '' };
   }
 
   function saveSession(body, account, tenantName) {
     var accessToken = pickAccessToken(body);
-    var permissionExpiresAt = pickPermissionExpiresAt(body);
+    var expiresAt = pickAccessExpiresAt(body);
+    var sessionExpiresAt = pickSessionExpiresAt(body);
+    var permissionExpiresAt = sessionExpiresAt || expiresAt;
+    var refreshToken = body.refreshToken != null ? String(body.refreshToken).trim() : '';
     sessionStorage.setItem(TOKEN_KEY, accessToken);
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
       userName: body.userId || '',
@@ -184,8 +278,11 @@
       tenantName: tenantName,
       userId: body.userId || '',
       installId: body.installId != null ? body.installId : '',
-      expiresAt: permissionExpiresAt,
+      refreshToken: refreshToken,
+      expiresAt: expiresAt,
+      sessionExpiresAt: sessionExpiresAt,
       permissionExpiresAt: permissionExpiresAt,
+      loggedInAt: Date.now(),
     }));
   }
 
@@ -201,6 +298,7 @@
 
   function logoutLocalAndRemote() {
     clearExpiryTimer();
+    clearRefreshTimer();
     clearLocalSession();
     var desktopLogout = typeof window !== 'undefined'
       && window.garmentDesktop
@@ -212,12 +310,21 @@
 
   var permissionExpiryHandling = false;
   var expiryTimerId = null;
+  var refreshTimerId = null;
   var verifyInFlight = null;
+  var refreshInFlight = null;
 
   function clearExpiryTimer() {
     if (expiryTimerId != null) {
       clearTimeout(expiryTimerId);
       expiryTimerId = null;
+    }
+  }
+
+  function clearRefreshTimer() {
+    if (refreshTimerId != null) {
+      clearTimeout(refreshTimerId);
+      refreshTimerId = null;
     }
   }
 
@@ -247,9 +354,9 @@
     });
   }
 
-  function scheduleExpiryTimer(expiresAt) {
+  function scheduleExpiryTimer(sessionExpiresAt) {
     clearExpiryTimer();
-    var raw = String(expiresAt || '').trim();
+    var raw = String(sessionExpiresAt || '').trim();
     if (!raw) return;
     var end = Date.parse(raw);
     if (!Number.isFinite(end)) return;
@@ -262,11 +369,61 @@
     expiryTimerId = setTimeout(function () {
       expiryTimerId = null;
       if (delay > MAX_TIMER_MS) {
-        scheduleExpiryTimer(expiresAt);
+        scheduleExpiryTimer(sessionExpiresAt);
         return;
       }
       forcePermissionExpiredLogout();
     }, wait);
+  }
+
+  function scheduleRefreshTimer(expiresAt) {
+    // Desktop main process owns refresh timing; renderer only schedules for browser path.
+    if (typeof window !== 'undefined' && window.garmentDesktop && typeof window.garmentDesktop.refresh === 'function') {
+      return;
+    }
+    clearRefreshTimer();
+    var raw = String(expiresAt || '').trim();
+    if (!raw) return;
+    var end = Date.parse(raw);
+    if (!Number.isFinite(end)) return;
+    var delay = end - Date.now() - REFRESH_BEFORE_MS;
+    if (delay <= 0) {
+      runTokenRefresh();
+      return;
+    }
+    var wait = delay > MAX_TIMER_MS ? MAX_TIMER_MS : delay;
+    refreshTimerId = setTimeout(function () {
+      refreshTimerId = null;
+      if (delay > MAX_TIMER_MS) {
+        scheduleRefreshTimer(expiresAt);
+        return;
+      }
+      runTokenRefresh();
+    }, wait);
+  }
+
+  function runTokenRefresh() {
+    if (refreshInFlight) return refreshInFlight;
+    refreshInFlight = requestRefresh().then(function (result) {
+      var body = result && result.body || {};
+      if (!result || !result.ok) {
+        var status = result && result.status;
+        if (status === 401 || status === 403) {
+          return forcePermissionExpiredLogout();
+        }
+        return { ok: false, status: status || 0 };
+      }
+      var stored = updateStoredTokens(body);
+      scheduleRefreshTimer(stored.expiresAt);
+      if (stored.sessionExpiresAt) scheduleExpiryTimer(stored.sessionExpiresAt);
+      return { ok: true, expiresAt: stored.expiresAt };
+    }).catch(function () {
+      return { ok: false };
+    }).then(function (outcome) {
+      refreshInFlight = null;
+      return outcome;
+    });
+    return refreshInFlight;
   }
 
   function enforcePermissionExpiry(options) {
@@ -286,13 +443,27 @@
         // Network / upstream blip: keep session, rely on focus retry.
         return { expired: false, verifyFailed: true, status: status || 0 };
       }
-      var expiresAt = pickPermissionExpiresAt(body);
-      updateStoredExpiresAt(expiresAt);
-      if (isPermissionExpired(expiresAt, opts.nowMs)) {
+      var accessExpiresAt = pickAccessExpiresAt(body);
+      var session = readStoredSession() || {};
+      var sessionExpiresAt = session.sessionExpiresAt || session.permissionExpiresAt || '';
+      updateStoredTokens({
+        expiresAt: accessExpiresAt,
+        sessionExpiresAt: sessionExpiresAt,
+        accessToken: readAccessToken(),
+        refreshToken: session.refreshToken,
+      });
+      if (sessionExpiresAt && isPermissionExpired(sessionExpiresAt, opts.nowMs)) {
         return forcePermissionExpiredLogout(opts);
       }
-      scheduleExpiryTimer(expiresAt);
-      return { expired: false, expiresAt: expiresAt };
+      if (accessExpiresAt && isPermissionExpired(accessExpiresAt, opts.nowMs)) {
+        return runTokenRefresh().then(function (refreshed) {
+          if (refreshed && refreshed.ok) return { expired: false, refreshed: true };
+          return forcePermissionExpiredLogout(opts);
+        });
+      }
+      scheduleRefreshTimer(accessExpiresAt);
+      if (sessionExpiresAt) scheduleExpiryTimer(sessionExpiresAt);
+      return { expired: false, expiresAt: accessExpiresAt, sessionExpiresAt: sessionExpiresAt };
     }).catch(function () {
       return { expired: false, verifyFailed: true };
     }).then(function (outcome) {
@@ -316,6 +487,21 @@
       lastVerifyAt = Date.now();
       // Background call: never toggle workbench busy/loading for verify.
       return enforcePermissionExpiry();
+    }
+
+    if (typeof window !== 'undefined'
+      && window.garmentDesktop
+      && typeof window.garmentDesktop.onTokensUpdated === 'function') {
+      window.garmentDesktop.onTokensUpdated(function (payload) {
+        var stored = updateStoredTokens(payload || {});
+        if (stored.sessionExpiresAt) scheduleExpiryTimer(stored.sessionExpiresAt);
+      });
+    }
+
+    var session = readStoredSession();
+    if (session && session.expiresAt) scheduleRefreshTimer(session.expiresAt);
+    if (session && (session.sessionExpiresAt || session.permissionExpiresAt)) {
+      scheduleExpiryTimer(session.sessionExpiresAt || session.permissionExpiresAt);
     }
 
     runVerify();
@@ -345,12 +531,16 @@
     mapLoginError: mapLoginError,
     requestLogin: requestLogin,
     requestVerify: requestVerify,
+    requestRefresh: requestRefresh,
+    toBeijingIso: toBeijingIso,
     pickPermissionExpiresAt: pickPermissionExpiresAt,
+    pickAccessExpiresAt: pickAccessExpiresAt,
     isPermissionExpired: isPermissionExpired,
     clearLocalSession: clearLocalSession,
     enforcePermissionExpiry: enforcePermissionExpiry,
     startPermissionWatch: startPermissionWatch,
     scheduleExpiryTimer: scheduleExpiryTimer,
+    scheduleRefreshTimer: scheduleRefreshTimer,
   };
 
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -429,6 +619,12 @@
         return;
       }
       saveSession(payload, body.account, body.tenantName);
+      if (typeof window !== 'undefined'
+        && window.garmentDesktop
+        && typeof window.garmentDesktop.refresh !== 'function'
+        && pickAccessExpiresAt(payload)) {
+        scheduleRefreshTimer(pickAccessExpiresAt(payload));
+      }
       location.assign('/');
     }).catch(function () {
       showError({ title: '操作失败', message: '请稍后重试。' });

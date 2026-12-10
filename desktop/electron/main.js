@@ -10,10 +10,17 @@ const {
   postLogin,
   deleteSession,
   postVerify,
+  postRefresh,
   fetchLatestVersion,
   isNewerVersion,
+  toBeijingIso,
+  refreshDelayMs,
+  newIdempotencyKey,
 } = require('./lib/auth-login');
 const { createBatchManager } = require('./lib/batch-cut');
+
+const MAX_TIMER_MS = 2147483647;
+const UPDATE_RECHECK_MS = 24 * 60 * 60 * 1000;
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -30,8 +37,15 @@ let batchIpcReady = false;
 let clientAccessToken = '';
 let clientRefreshToken = '';
 let updateCheckInFlight = false;
-let updateCheckDone = false;
+let updateLoginChecked = false;
+let updateDayChecked = false;
+let updateDayTimer = null;
 let updateIpcReady = false;
+let clientExpiresAt = '';
+let clientSessionExpiresAt = '';
+let refreshTimer = null;
+let refreshInFlight = null;
+let loginAtMs = 0;
 
 function loadingFileUrl() {
   return pathToFileURL(path.join(__dirname, 'resources', 'loading.html')).href;
@@ -144,27 +158,55 @@ function askUser(options) {
   return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
 }
 
-async function checkForDesktopUpdate() {
-  if (updateCheckInFlight || updateCheckDone) {
-    return { status: 'skipped' };
+function clearUpdateDayTimer() {
+  if (updateDayTimer != null) {
+    clearTimeout(updateDayTimer);
+    updateDayTimer = null;
   }
+}
+
+function scheduleUpdateDayCheck() {
+  clearUpdateDayTimer();
+  if (!loginAtMs) return;
+  const delay = Math.max(0, loginAtMs + UPDATE_RECHECK_MS - Date.now());
+  const wait = delay > MAX_TIMER_MS ? MAX_TIMER_MS : delay;
+  updateDayTimer = setTimeout(() => {
+    updateDayTimer = null;
+    if (delay > MAX_TIMER_MS) {
+      scheduleUpdateDayCheck();
+      return;
+    }
+    checkForDesktopUpdate('day').catch((error) => console.error(error));
+  }, wait);
+}
+
+async function checkForDesktopUpdate(phase = 'login') {
+  const kind = phase === 'day' ? 'day' : 'login';
+  if (updateCheckInFlight) return { status: 'skipped' };
+  if (kind === 'login' && updateLoginChecked) return { status: 'skipped' };
+  if (kind === 'day' && updateDayChecked) return { status: 'skipped' };
+
   updateCheckInFlight = true;
   try {
     const result = await fetchLatestVersion(currentAuthBase(), { platform: process.platform });
+    if (kind === 'login') {
+      updateLoginChecked = true;
+      scheduleUpdateDayCheck();
+    } else {
+      updateDayChecked = true;
+    }
     if (!result || !result.ok) {
       if (result && result.status && result.status !== 404) {
         console.error('latest-version check failed', result.status, result.body && result.body.code);
       }
-      updateCheckDone = true;
-      return { status: 'no-update', httpStatus: result && result.status };
+      return { status: 'no-update', httpStatus: result && result.status, phase: kind };
     }
     const body = result.body || {};
     const remoteVersion = body.businessVersion != null ? String(body.businessVersion).trim() : '';
     const downloadUrl = body.downloadUrl != null ? String(body.downloadUrl).trim() : '';
     const localVersion = app.getVersion();
     if (!remoteVersion || !downloadUrl || !isNewerVersion(remoteVersion, localVersion)) {
-      updateCheckDone = true;
-      return { status: 'no-update' };
+      return { status: 'no-update', phase: kind };
     }
 
     const { response } = await askUser({
@@ -177,13 +219,12 @@ async function checkForDesktopUpdate() {
       message: `发现新版本 ${remoteVersion}`,
       detail: `当前版本 ${localVersion}。将用系统默认浏览器打开下载链接，请自行安装。`,
     });
-    updateCheckDone = true;
     if (response !== 0) {
-      return { status: 'deferred', remoteVersion };
+      return { status: 'deferred', remoteVersion, phase: kind };
     }
     try {
       await shell.openExternal(downloadUrl);
-      return { status: 'opened', remoteVersion };
+      return { status: 'opened', remoteVersion, phase: kind };
     } catch (error) {
       console.error(error);
       await askUser({
@@ -195,7 +236,7 @@ async function checkForDesktopUpdate() {
         message: '无法打开系统浏览器。',
         detail: error && error.message ? String(error.message) : '请稍后重试或手动复制下载地址。',
       });
-      return { status: 'failed' };
+      return { status: 'failed', phase: kind };
     }
   } finally {
     updateCheckInFlight = false;
@@ -207,7 +248,7 @@ function setupUpdateIpc() {
   updateIpcReady = true;
   ipcMain.handle('updates:check', async (event) => {
     assertBatchIpcSender(event);
-    return checkForDesktopUpdate();
+    return checkForDesktopUpdate('login');
   });
 }
 
@@ -223,9 +264,31 @@ function currentAuthBase() {
   }
 }
 
+function clearRefreshTimer() {
+  if (refreshTimer != null) {
+    clearTimeout(refreshTimer);
+    refreshTimer = null;
+  }
+}
+
 function clearClientTokens() {
+  clearRefreshTimer();
   clientAccessToken = '';
   clientRefreshToken = '';
+  clientExpiresAt = '';
+  clientSessionExpiresAt = '';
+}
+
+function notifyRendererTokensUpdated(body) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const source = body && typeof body === 'object' ? body : {};
+  mainWindow.webContents.send('auth:tokens-updated', {
+    accessToken: source.accessToken != null ? String(source.accessToken) : '',
+    refreshToken: source.refreshToken != null ? String(source.refreshToken) : '',
+    // Callers pass already-normalized Beijing (+08:00) timestamps.
+    expiresAt: source.expiresAt != null ? String(source.expiresAt) : '',
+    sessionExpiresAt: source.sessionExpiresAt != null ? String(source.sessionExpiresAt) : '',
+  });
 }
 
 function rememberClientTokens(body) {
@@ -238,6 +301,58 @@ function rememberClientTokens(body) {
   }
   clientAccessToken = accessToken;
   clientRefreshToken = refreshToken;
+  clientExpiresAt = toBeijingIso(source.expiresAt) || String(source.expiresAt || '').trim();
+  clientSessionExpiresAt = toBeijingIso(source.sessionExpiresAt) || String(source.sessionExpiresAt || '').trim();
+  scheduleTokenRefresh(clientExpiresAt);
+}
+
+function scheduleTokenRefresh(expiresAt) {
+  clearRefreshTimer();
+  const delay = refreshDelayMs(expiresAt);
+  if (delay == null) return;
+  if (delay <= 0) {
+    refreshClientSession().catch((error) => console.error(error));
+    return;
+  }
+  const wait = delay > MAX_TIMER_MS ? MAX_TIMER_MS : delay;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    if (delay > MAX_TIMER_MS) {
+      scheduleTokenRefresh(expiresAt);
+      return;
+    }
+    refreshClientSession().catch((error) => console.error(error));
+  }, wait);
+}
+
+async function refreshClientSession() {
+  if (refreshInFlight) return refreshInFlight;
+  if (!clientRefreshToken) {
+    return { ok: false, status: 401, body: { code: 'SESSION_EXPIRED', message: '平台会话已失效，请重新登录。' } };
+  }
+  const idempotencyKey = newIdempotencyKey();
+  refreshInFlight = postRefresh(
+    currentAuthBase(),
+    { refreshToken: clientRefreshToken },
+    20000,
+    idempotencyKey,
+  ).then((result) => {
+    if (result && result.ok && result.body) {
+      rememberClientTokens(result.body);
+      notifyRendererTokensUpdated({
+        accessToken: clientAccessToken,
+        refreshToken: clientRefreshToken,
+        expiresAt: clientExpiresAt,
+        sessionExpiresAt: clientSessionExpiresAt,
+      });
+      return result;
+    }
+    console.error('client token refresh failed', result && result.status, result && result.body && result.body.code);
+    return result;
+  }).finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
 }
 
 async function stopBatchOnLogout() {
@@ -253,6 +368,10 @@ async function logoutClientSession() {
   // Stop local batch workers first so expiry/logout does not leave heavy PSD jobs
   // running under a dead session (UI freeze / cannot focus the app).
   await stopBatchOnLogout();
+  clearUpdateDayTimer();
+  updateLoginChecked = false;
+  updateDayChecked = false;
+  loginAtMs = 0;
   const accessToken = clientAccessToken;
   clearClientTokens();
   if (!accessToken) return;
@@ -301,8 +420,20 @@ ipcMain.handle('auth:login', async (_event, body) => {
   const result = await postLogin(currentAuthBase(), body);
   if (result && result.ok) {
     rememberClientTokens(result.body);
+    loginAtMs = Date.now();
+    updateLoginChecked = false;
+    updateDayChecked = false;
+    clearUpdateDayTimer();
+    if (result.body && typeof result.body === 'object') {
+      result.body = {
+        ...result.body,
+        expiresAt: toBeijingIso(result.body.expiresAt) || result.body.expiresAt,
+        sessionExpiresAt: toBeijingIso(result.body.sessionExpiresAt) || result.body.sessionExpiresAt,
+      };
+    }
   } else {
     clearClientTokens();
+    loginAtMs = 0;
   }
   return result;
 });
@@ -320,8 +451,19 @@ ipcMain.handle('auth:verify', async () => {
       body: { code: 'SESSION_EXPIRED', message: '平台会话已失效，请重新登录。' },
     };
   }
-  return postVerify(currentAuthBase(), { accessToken: clientAccessToken });
+  const result = await postVerify(currentAuthBase(), { accessToken: clientAccessToken });
+  if (result && result.ok && result.body) {
+    const expiresAt = toBeijingIso(result.body.expiresAt) || result.body.expiresAt;
+    result.body = { ...result.body, expiresAt };
+    if (expiresAt) {
+      clientExpiresAt = String(expiresAt).trim();
+      scheduleTokenRefresh(clientExpiresAt);
+    }
+  }
+  return result;
 });
+
+ipcMain.handle('auth:refresh', async () => refreshClientSession());
 
 function clearMacQuarantineBestEffort() {
   // 无法在「已损坏」对话框出现之前用 sudo 清隔离（那时进程还没起来）。
