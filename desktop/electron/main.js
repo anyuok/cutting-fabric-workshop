@@ -21,6 +21,18 @@ const { createBatchManager } = require('./lib/batch-cut');
 
 const MAX_TIMER_MS = 2147483647;
 const UPDATE_RECHECK_MS = 24 * 60 * 60 * 1000;
+const APP_BRAND_NAME = (() => {
+  try {
+    const pkg = require('./package.json');
+    const name = pkg && pkg.build && pkg.build.productName;
+    return String(name || pkg.description || 'JOMALL 裁片工坊').trim() || 'JOMALL 裁片工坊';
+  } catch {
+    return 'JOMALL 裁片工坊';
+  }
+})();
+
+// Unify process/app display name (Task Manager still follows exe FileDescription on packaged builds).
+app.setName(APP_BRAND_NAME);
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {

@@ -1,16 +1,22 @@
 'use strict';
 
 /**
- * electron-builder afterPack: embed resources/icon.ico into the Windows exe.
+ * electron-builder afterPack (Windows):
+ * - Embed resources/icon.ico into the packaged exe
+ * - Stamp ProductName / FileDescription so Task Manager shows the brand
+ *   (not "Electron")
+ *
  * Needed because win.signAndEditExecutable is false (avoids winCodeSign symlink
  * privilege failures on this machine), which also skips builder's built-in rcedit.
  *
  * Prefer rcedit-x64.exe bundled with the npm `rcedit` package so GitHub Actions
- * does not depend on the winCodeSign cache. Fail the build if the icon cannot be set.
+ * does not depend on the winCodeSign cache. Fail the build if branding cannot be set.
  */
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+
+const DEFAULT_BRAND = 'JOMALL 裁片工坊';
 
 function findRceditCandidates() {
   const found = [];
@@ -38,8 +44,8 @@ function findRceditCandidates() {
   return found;
 }
 
-function setIcon(exePath, iconPath, rceditPath) {
-  const result = spawnSync(rceditPath, [exePath, '--set-icon', iconPath], {
+function runRcedit(rceditPath, exePath, args) {
+  const result = spawnSync(rceditPath, [exePath, ...args], {
     encoding: 'utf8',
     windowsHide: true,
   });
@@ -57,8 +63,10 @@ exports.default = async function afterPack(context) {
     throw new Error(`[after-pack-win-icon] missing ${iconPath}; run scripts/gen-win-icon.ps1`);
   }
 
-  const productName = context.packager.appInfo.productFilename;
-  const exePath = path.join(context.appOutDir, `${productName}.exe`);
+  const appInfo = context.packager.appInfo;
+  const productFilename = appInfo.productFilename;
+  const brandName = String(appInfo.productName || DEFAULT_BRAND).trim() || DEFAULT_BRAND;
+  const exePath = path.join(context.appOutDir, `${productFilename}.exe`);
   if (!fs.existsSync(exePath)) {
     throw new Error(`[after-pack-win-icon] missing exe: ${exePath}`);
   }
@@ -70,6 +78,26 @@ exports.default = async function afterPack(context) {
     );
   }
 
-  setIcon(exePath, iconPath, candidates[0]);
-  console.log(`[after-pack-win-icon] set icon via ${candidates[0]} -> ${exePath}`);
+  const rceditPath = candidates[0];
+  const exeBase = path.basename(exePath);
+  runRcedit(rceditPath, exePath, [
+    '--set-icon',
+    iconPath,
+    '--set-version-string',
+    'ProductName',
+    brandName,
+    '--set-version-string',
+    'FileDescription',
+    brandName,
+    '--set-version-string',
+    'CompanyName',
+    'jomall',
+    '--set-version-string',
+    'InternalName',
+    productFilename,
+    '--set-version-string',
+    'OriginalFilename',
+    exeBase,
+  ]);
+  console.log(`[after-pack-win-icon] branded "${brandName}" + icon via ${rceditPath} -> ${exePath}`);
 };
