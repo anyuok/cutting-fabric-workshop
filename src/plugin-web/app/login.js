@@ -1,7 +1,7 @@
 (function () {
   var TOKEN_KEY = 'jomall_bearer_token';
   var SESSION_KEY = 'jomall_session';
-  var DEFAULT_BASE = 'http://8.148.10.32';
+  var DEFAULT_BASE = 'https://app.jomalls.com';
   var PLUGIN_ID = 8800008003;
   var LOGIN_PATH = '/api/v1/auth/client/login';
   var VERIFY_PATH = '/api/v1/auth/client/verify';

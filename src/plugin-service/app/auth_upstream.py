@@ -8,7 +8,7 @@ from http.client import HTTPConnection, HTTPSConnection
 from pathlib import Path
 from urllib.parse import urlsplit
 
-DEFAULT_AUTH_BASE = 'http://8.148.10.32'
+DEFAULT_AUTH_BASE = 'https://app.jomalls.com'
 PLUGIN_ID = 8800008003
 LOGIN_PATH = '/api/v1/auth/client/login'
 MAX_FIELD = 200

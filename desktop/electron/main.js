@@ -272,7 +272,7 @@ function currentAuthBase() {
   try {
     return readAuthBase(authConfigPath());
   } catch {
-    return 'http://8.148.10.32';
+    return 'https://app.jomalls.com';
   }
 }
 

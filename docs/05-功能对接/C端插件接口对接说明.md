@@ -1,6 +1,6 @@
 # C端插件接口对接说明
 
-日期：2026-12-09。测试环境：`http://8.148.10.32`。
+日期：2026-12-09。生产环境：`https://app.jomalls.com`。
 
 本文依据当前接口契约与实现整理。接口已部署测试环境，但完整有效登录及购买权益矩阵尚未全部验收。“订阅已过期”的独立原因和中文提示仍在修复，不能视为已发布。
 
@@ -128,7 +128,7 @@ Idempotency-Key: <本次退出请求的唯一UUID>
 示例：
 
 ```http
-GET http://8.148.10.32/api/v1/market/plugins/123/latest-version?deviceType=windows
+GET https://app.jomalls.com/api/v1/market/plugins/123/latest-version?deviceType=windows
 ```
 
 此接口公开只读，不要求登录或购买。`deviceType` 必填，仅允许 macos/windows。

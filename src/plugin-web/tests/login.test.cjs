@@ -63,5 +63,5 @@ test('login page names the workshop and posts the portal fields', () => {
   assert.match(html, /JOMALL 裁片工坊/);
   assert.equal(html.includes('JOMALL 应用市场'), false);
   assert.match(html, /src="\/app\/jomall-logo\.png"/);
-  assert.equal(config.baseUrl, 'http://8.148.10.32');
+  assert.equal(config.baseUrl, 'https://app.jomalls.com');
 });

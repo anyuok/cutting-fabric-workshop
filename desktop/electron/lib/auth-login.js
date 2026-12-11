@@ -6,7 +6,7 @@ const http = require('http');
 const https = require('https');
 const { URL } = require('url');
 
-const DEFAULT_AUTH_BASE = 'http://8.148.10.32';
+const DEFAULT_AUTH_BASE = 'https://app.jomalls.com';
 const PLUGIN_ID = 8800008003;
 const MAX_FIELD = 200;
 const LOGIN_PATH = '/api/v1/auth/client/login';

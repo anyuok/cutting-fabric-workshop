@@ -30,13 +30,13 @@ class _LoginHandler(BaseHTTPRequestHandler):
 class AuthUpstreamTests(unittest.TestCase):
     def test_env_overrides_the_packaged_default(self):
         self.assertEqual(resolve_auth_base(environ={'GARMENT_AUTH_BASE_URL': 'https://auth.example.com/'}), 'https://auth.example.com')
-        self.assertEqual(resolve_auth_base(environ={}, candidates=()), 'http://8.148.10.32')
+        self.assertEqual(resolve_auth_base(environ={}, candidates=()), 'https://app.jomalls.com')
 
     def test_base_url_rejects_credentials_and_paths(self):
         with self.assertRaises(Exception):
-            normalize_auth_base('http://user:pass@8.148.10.32')
+            normalize_auth_base('https://user:pass@app.jomalls.com')
         with self.assertRaises(Exception):
-            normalize_auth_base('http://8.148.10.32/auth')
+            normalize_auth_base('https://app.jomalls.com/auth')
 
     def test_forward_forces_plugin_id_and_returns_the_token(self):
         server = ThreadingHTTPServer(('127.0.0.1', 0), _LoginHandler)
