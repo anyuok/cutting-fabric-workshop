@@ -7,7 +7,7 @@ const https = require('https');
 const { URL } = require('url');
 
 const DEFAULT_AUTH_BASE = 'http://8.148.10.32';
-const PLUGIN_ID = 8800008003;
+const PLUGIN_ID = 'cutting-fabric-workshop';
 const MAX_FIELD = 200;
 const LOGIN_PATH = '/api/v1/auth/client/login';
 const SESSION_PATH = '/api/v1/auth/client/session';

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DEFAULT_AUTH_BASE = 'http://8.148.10.32'
-PLUGIN_ID = 8800008003
+PLUGIN_ID = 'cutting-fabric-workshop'
 LOGIN_PATH = '/api/v1/auth/client/login'
 MAX_FIELD = 200
 ALLOWED_DEVICE_TYPES = frozenset({'macos', 'windows'})
