@@ -260,7 +260,7 @@ def _merged_piece_alphas(alpha,min_area,pad=FIT_PAD):
         pieces.append((crop,x0,y0))
     return pieces
 
-def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True):
+def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True,far_pull_cap=3.):
     """Keep the finished pen on the user-visible white alpha, not the outer stroke.
 
     Pens are fitted to the opened/bridged alpha. Where a pattern tip is clipped
@@ -273,11 +273,16 @@ def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True):
     * a straight chord between two boundary anchors that bows 1-3 px outside a
       slightly concave/slop edge.
 
-    Stage 1 moves every outside anchor onto the nearest pixel of the original
-    white-alpha boundary (all contours, hole walls included) with zero-length
-    handles. Stage 2 inserts one extra boundary anchor on such short chords so
-    the pen hugs the edge; deviations above 3 px are deliberate bridges over
-    notches/ink caps and are left alone. Anchor count grows by <10%.
+    Stage 1 moves every outside anchor onto the original white-alpha boundary
+    (all contours, hole walls included) with zero-length handles. Near misses
+    (≤ ``far_pull_cap`` px) use the Euclidean-nearest boundary pixel. Farther
+    phantoms — e.g. a fitted hexagon corner that overshoots a flat top onto
+    empty canvas — prefer the nearest external ``approxPolyDP`` vertex so the
+    snap lands on the real corner instead of the adjacent slant (which would
+    inset the whole flat edge by ~8px). Stage 2 inserts one extra boundary
+    anchor on short outside-bowing chords so the pen hugs the edge; deviations
+    above 3 px are deliberate bridges over notches/ink caps and are left alone.
+    Anchor count grows by <10%.
     """
     # ``white`` may be a boolean mask or a 0/255 alpha; both must read as solid.
     binary=np.ascontiguousarray(np.asarray(white)>0,np.uint8)*255
@@ -300,6 +305,14 @@ def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True):
     edist,elabels=cv2.distanceTransformWithLabels(
         255-eband,cv2.DIST_L2,cv2.DIST_MASK_PRECISE,labelType=cv2.DIST_LABEL_PIXEL)
     eys,exs=np.nonzero(eband)
+    # Polygon vertices of the outer silhouette — flat-top hexagon corners that
+    # _sharp_corners misses (135° turns) still appear here.
+    vertices=np.zeros((0,2),float)
+    if ext:
+        ring=max(ext,key=cv2.contourArea)
+        coarse=cv2.approxPolyDP(ring.astype(np.float32),2.,True).reshape(-1,2)
+        if len(coarse):
+            vertices=np.asarray(coarse,float)-pad
 
     def clipxy(x,y):
         return (int(np.clip(round(float(x)),0,width-1)),
@@ -309,6 +322,15 @@ def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True):
         lab=int(labels[y,x])
         if 0<lab<=len(xs):return float(xs[lab-1]),float(ys[lab-1])
         return None
+
+    def vertex_target(ax,ay,search_r=None):
+        if vertices.size==0:return None
+        radius=float(FIT_PAD if search_r is None else search_r)
+        delta=vertices-np.asarray([ax,ay],float)
+        d2=(delta*delta).sum(axis=1)
+        k=int(np.argmin(d2))
+        if float(d2[k])>radius*radius:return None
+        return float(vertices[k,0]),float(vertices[k,1])
 
     def outer_target(x,y):
         lab=int(elabels[y+pad,x+pad])
@@ -320,10 +342,16 @@ def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True):
         nodes=[list(map(float,n)) for n in path]
         # Stage 1: every anchor outside the white alpha goes onto its edge.
         for n in nodes:
-            x,y=clipxy(n[0],n[1])
+            ax,ay=float(n[0]),float(n[1])
+            x,y=clipxy(ax,ay)
             if binary[y,x]==0 and float(dist[y,x])>max_gap:
                 tgt=pull_target(x,y)
-                if tgt:n[:]=[tgt[0],tgt[1],tgt[0],tgt[1],tgt[0],tgt[1]]
+                if tgt:
+                    near_d=float(np.hypot(tgt[0]-ax,tgt[1]-ay))
+                    if near_d>far_pull_cap:
+                        corner=vertex_target(ax,ay)
+                        if corner is not None:tgt=corner
+                    n[:]=[tgt[0],tgt[1],tgt[0],tgt[1],tgt[0],tgt[1]]
         # Stage 2: short chords that bow 1-3 px outside get one boundary knot.
         if refine and edist.size:
             for _ in range(2):
