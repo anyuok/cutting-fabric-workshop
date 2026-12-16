@@ -1,0 +1,10 @@
+{
+  "reviewId":"2026-12-16-p15-verify-plan",
+  "role":"proposer",
+  "identity":"p15dev",
+  "findings":[],
+  "responses":[
+    {"id":"F-01","status":"fixed","response":"方案补充明确父节点展平索引，test_same_flat_order_but_changed_parent 红测已复现，原组内已有路径对照通过。"},
+    {"id":"F-02","status":"fixed","response":"方案补充规定新资源长度按记录数精确计算并完整消费，test_trailing_resource_byte 红测已复现。"}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "reviewId": "2026-12-16-p15-verify-code",
+  "role": "critic",
+  "identity": "p15codecrit",
+  "target": {
+    "scope": "P-15 离线成品校验，首轮 batch_cut.py SHA256 FAD860869AA01978FBCC357C816F3E61A22B533FC4B0630D88A2F89E5BCC2B89",
+    "dimensions": [
+      "正确性：双份定点预期、闭合、锚点、前后柄、源索引和重名映射。身份漏检见 F-01。",
+      "数据及租户：本地文件，不新增平台数据入口或缓存。",
+      "并发和一致性：验错先于原件复核、排他发布，finally 清理。",
+      "契约：对照 psd_export 的路径记录、资源槽、载体顺序及归属。",
+      "安全：保持原路径边界和本地处理，无新增外呼。",
+      "兼容性：缩放、历史资源、槽满、重复导出和合并源层。",
+      "可测试性：独立运行 py -3 -B -X utf8 -m unittest discover -s output/tests/plugin-service -p 'test_batch_cut*.py' -v，24/24。方案 P2 的 test_same_flat_order_but_changed_parent、test_trailing_resource_byte 在旧实现红测，新实现通过，test_existing_source_vector_in_group 通过。"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "ruleId": "independent-source-identity",
+      "file": "src/plugin-service/app/batch_cut.py",
+      "line": 203,
+      "claim": "预期与写端共享两个名称生成器，仅比较完整字符串，未验证实际可解码的源索引和资源序号。同名映射错配可被发布。",
+      "evidence": "batch_cut.py:203、207、243、264。独立运行真实 process_one 后换行名称两件均 ok=True，但 parse_carrier_name 的索引都是 None。另注入两个写端名称函数都返回 1-index 后仍发布，载体顺序 L1、L0，资源 layer 1、0。 复核：p15codecrit 第 2 轮仅复核 P15 本项。最终源码 C8F09841AA4980982281D89CD49F0BD49F3F6861AE2AA37713F3577B6156CB58，batch_cut.py:203–212、249–250、270 独立期望和解析身份核对。对照 p15-readback-review-red.log 4 项失败，独立复跑 28/28，test_both_name_writers_swap_source_index、test_resource_writer_wrong_ordinal、test_resource_writer_wrong_source_index、test_unparseable_carrier_newline 均在 verifying 拒绝，既有目标和源未变、无新成品。首轮两层同时含换行的反例额外实测同样拒绝。不涉及 P-09。",
+      "repro": "将 output/tests/plugin-service 加入 sys.path，import test_batch_cut_readback as t，case=t.BatchReadbackTests()，case.setUp()，doc=t.PSDImage.open(case.source)，将两层名称设为 'pan\\nel'（中间 LF），doc.save(case.source)，doc,res=case.process()，检查 [t.export.parse_carrier_name(l.name) for l in t.carriers(doc)]，最后 case.doCleanups()。",
+      "suggestion": "从生成前的原始索引和枚举序号保存独立期望，核对实际载体和资源解析结果。保留完整名称校验，增加不可解码及共同错配的拒绝回归。",
+      "status": "fixed",
+      "verifiedBy": "p15codecrit"
+    }
+  ]
+}

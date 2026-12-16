@@ -1,0 +1,43 @@
+{
+  "reviewId": "2026-12-16-p15-verify-plan",
+  "role": "critic",
+  "identity": "p15plancrit",
+  "target": {
+    "scope": "P-15 离线成品回读方案第 1 轮，仅评方案",
+    "dimensions": [
+      "正确性：核对批处理源指纹、真实载体和资源三种旧漏检；8.24 定点编码已用 inspect 检查。",
+      "数据及租户：只读本地 PSD，无平台数据接缝。",
+      "并发与一致性：验错先于发布，保留原摘要、独占创建和临时文件清理，不评价既有发布的原子性。",
+      "契约：对照开发计划第 1 轮及 psd_export 的分组、命名、顺序及槽位分配。",
+      "安全：保留路径边界、无外部请求，解析尾部见 F-02。",
+      "兼容性：原资源、历史载体、槽满、多片共层、缩放；源层树见 F-01。",
+      "可测试性：检查三类 process_one 注入、同错、原五项及实际发现命令，测试结果留给代码评审。"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P2",
+      "ruleId": "source-parent-index",
+      "file": "output/tests/documents/tasks/p15-verify.md",
+      "line": 6,
+      "claim": "原图层仅记录展平顺序、名称、类型和蒙版，不能证明原层级相同。",
+      "evidence": "方案第 6–7 行仅对新增层明确核对父组。PSD批量裁片开发计划-v0.1.md 第 1 轮要求保留原图层结构。",
+      "repro": "将组中最后一层挪到该组之后，展平顺序仍为组、该层，层名、类型与路径都可相同。",
+      "suggestion": "给原层签名增加父层索引或深度，覆盖展平顺序相同的层级改变。",
+      "status": "open"
+    },
+    {
+      "id": "F-02",
+      "severity": "P2",
+      "ruleId": "path-complete-consumption",
+      "file": "output/tests/documents/tasks/p15-verify.md",
+      "line": 7,
+      "claim": "方案要求解析异常拒绝，但仅依赖 Path 解码器不保证检查不足一条记录的损坏尾部。",
+      "evidence": "py -3 -B -c \"import inspect,psd_tools.psd.vector as v;print(inspect.getsource(v.Path.read))\" 显示 while is_readable(fp,26) 后直接返回。psd_export.py 的 _set_path_resource 采用 padding=1。",
+      "repro": "对新资源的 data 追加一个字节，Path.read 仍返回相同记录。",
+      "suggestion": "确认新写入资源长度是 26 的整数倍并完整消费，原有资源按原签名核对。",
+      "status": "open"
+    }
+  ]
+}
