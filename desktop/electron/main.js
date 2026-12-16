@@ -3,7 +3,8 @@
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain, safeStorage } = require('electron');
+const { savedLogins } = require('./lib/saved-logins');
 const { startLocalBackend } = require('./lib/backend');
 const {
   readAuthBase,
@@ -486,9 +487,42 @@ function setupBatchIpc() {
   });
 }
 
-ipcMain.handle('auth:login', async (_event, body) => {
-  const result = await postLogin(currentAuthBase(), body);
+function loginStore(event, base) {
+  if (!backend || !mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
+    || !event.senderFrame || event.senderFrame !== event.sender.mainFrame
+    || event.senderFrame.url !== new URL('app/login.html', backend.baseUrl).href) {
+    throw new Error('仅允许桌面登录页访问');
+  }
+  if (!['win32', 'darwin'].includes(process.platform)) return null;
+  return savedLogins(app.getPath('userData'), base, safeStorage);
+}
+
+ipcMain.handle('auth:saved', event => {
+  try { return loginStore(event, currentAuthBase())?.list() || null; } catch { return null; }
+});
+ipcMain.handle('auth:forget', (event, id) => {
+  try { return loginStore(event, currentAuthBase())?.forget(id) || null; } catch { return null; }
+});
+
+ipcMain.handle('auth:login', async (event, body, options) => {
+  const base = currentAuthBase();
+  const store = loginStore(event, base);
+  if (options?.savedId) {
+    try {
+      body = store.fill(body, options.savedId);
+    } catch {
+      return { ok: false, status: 400, body: { message: '已保存的密码不可用，请重新输入。' } };
+    }
+  }
+  const result = await postLogin(base, body);
   if (result && result.ok) {
+    if (store && typeof options?.remember === 'boolean') {
+      try {
+        store.update(body, options.remember, result);
+      } catch {
+        dialog.showErrorBox('记住密码未生效', '无法更新本机记录，原有密码可能仍保留。请检查系统加密和存储权限。');
+      }
+    }
     rememberClientTokens(result.body);
     // Owner compare/clear happens in batch:resolveAfterLogin so we do not
     // overwrite the paused-batch owner before same/different-account checks.

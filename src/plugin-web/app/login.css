@@ -20,3 +20,20 @@ html, body { margin: 0; background: #053b34; }
 .login-err[hidden] { display: none; }
 .btn-login { width: 100%; height: 44px; border: none; border-radius: 9px; background: #0d7a66; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .btn-login:disabled { opacity: .55; cursor: not-allowed; }
+.accounts { position: relative; }
+.accounts label { display: block; font-size: 13px; color: #33413e; margin-bottom: 6px; }
+.accounts input { padding-right: 42px; }
+.accounts button { background: transparent; border: 0; color: #526661; cursor: pointer; font: inherit; }
+#showAccounts { position: absolute; bottom: 1px; right: 1px; width: 40px; height: 40px; }
+#showAccounts::after { content: ''; display: inline-block; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+#showAccounts[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+#savedAccounts { position: absolute; top: calc(100% + 5px); left: 0; right: 0; z-index: 2; background: white; padding: 5px; border: 1px solid #dce6e3; border-radius: 10px; box-shadow: 0 6px 20px #053b3426; max-height: 164px; overflow: auto; }
+#savedAccounts div { display: flex; border-radius: 7px; }
+#savedAccounts div:hover, #savedAccounts div:focus-within { background: #eef6f4; }
+#savedAccounts button:first-child { flex: 1; min-width: 0; text-align: left; padding: 8px; font-size: 14px; color: #0b2f29; }
+#savedAccounts strong, #savedAccounts small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#savedAccounts small { color: #5b6b68; margin-top: 2px; }
+#savedAccounts button:last-child { width: 40px; font-size: 19px; }
+#savedAccounts button:last-child:hover { color: #a11; }
+#rememberRow:not([hidden]) { display: flex; align-items: center; gap: 7px; margin: 0 0 16px; width: fit-content; color: #33413e; cursor: pointer; font-size: 13px; }
+#remember { margin: 0; width: 15px; height: 15px; accent-color: #0d7a66; }

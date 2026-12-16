@@ -6,8 +6,14 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('garmentDesktop', {
   shell: 'electron',
   localOnly: true,
-  login(body) {
-    return ipcRenderer.invoke('auth:login', body);
+  savedLogins() {
+    return ipcRenderer.invoke('auth:saved');
+  },
+  forgetLogin(id) {
+    return ipcRenderer.invoke('auth:forget', id);
+  },
+  login(body, options) {
+    return ipcRenderer.invoke('auth:login', body, options);
   },
   logout() {
     return ipcRenderer.invoke('auth:logout');

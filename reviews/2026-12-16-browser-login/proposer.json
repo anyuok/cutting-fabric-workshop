@@ -1,0 +1,11 @@
+{
+  "reviewId":"2026-12-16-browser-login",
+  "identity":"codex-browser-login-implementation",
+  "role":"proposer",
+  "findings":[],
+  "responses":[
+    {"id":"F-01","status":"fixed","response":"同一租户和账号复用记录 ID，提交期间记录已删除或密码已变时不覆盖。"},
+    {"id":"F-02","status":"fixed","response":"仅由 HTML 设置默认勾选，切换账号保留用户选择。"},
+    {"id":"F-03","status":"fixed","response":"初始化完成前禁用提交，五秒后提示并允许手动登录，忽略迟到的列表。"}
+  ]
+}

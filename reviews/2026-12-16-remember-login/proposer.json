@@ -1,0 +1,10 @@
+{
+  "reviewId": "2026-12-16-remember-login",
+  "role": "proposer",
+  "identity": "codex-remember-login-implementation",
+  "target": "Electron 本机加密记忆与桌面登录切换",
+  "findings": [],
+  "responses": [
+    {"id":"F-01","status":"fixed","response":"手动改租户或账号无条件清除勾选和已保存记录引用。已用 Electron 模拟先改密码再改账号并验证取消勾选。"}
+  ]
+}

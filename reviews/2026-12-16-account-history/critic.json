@@ -1,0 +1,32 @@
+{
+  "reviewId": "2026-12-16-account-history",
+  "role": "critic",
+  "identity": "accountcritic",
+  "target": {
+    "scope": "contracts/desktop-remember-login.md、desktop/electron/lib/saved-logins.js、src/plugin-web/app/login.js 中的成功登录账号历史、密码选择和默认勾选"
+  },
+  "checks": [
+    "正确性：核对登录成功、过期、无密码必填和身份编辑。",
+    "数据与租户：按服务隔离并以租户和账号组合匹配，代填核对记录 ID。",
+    "并发与一致性：浏览器锁内读改写，提交和删除互斥。",
+    "契约：两端列表返回 hasPassword，未勾选时重建记录并省略 password。",
+    "安全：加密存储、禁止重定向、列表不返回密码。",
+    "兼容性：从既有密码字段派生 hasPassword，存储不可用仍允许手动登录。",
+    "可测试性：检查 remember.cjs 与 browser-login.cjs 场景，独立执行 editIdentity 前缀复现。"
+  ],
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "manual-remember-opt-out",
+      "severity": "P1",
+      "file": "src/plugin-web/app/login.js",
+      "line": 761,
+      "claim": "逐字输入新账号经过已保存密码的账号前缀时，原逻辑会覆盖用户的明确取消。",
+      "evidence": "初版第 761 行 if (match || manualRemember === null) 在中途匹配时强制选中，离开匹配时未恢复 false。修订后直接用 Node 提取并运行 editIdentity，历史账号 ab、manualRemember=false，输出 a false、ab false、abc false，三个断言均通过。browser-login.cjs:97 另含相同前缀回归用例。",
+      "repro": "同租户有已保存密码的 ab，先取消勾选，再依次输入 a、ab、abc。",
+      "suggestion": "手动编辑身份时优先保留明确取消的选项。",
+      "status": "fixed",
+      "verifiedBy": "accountcritic"
+    }
+  ]
+}

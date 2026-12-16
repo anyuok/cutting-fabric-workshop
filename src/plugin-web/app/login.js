@@ -87,16 +87,28 @@
     }).catch(function () { return DEFAULT_BASE; });
   }
 
-  function requestLogin(body) {
+  function requestLogin(body, options) {
     if (typeof window !== 'undefined' && window.garmentDesktop && typeof window.garmentDesktop.login === 'function') {
-      return window.garmentDesktop.login(body);
+      return window.garmentDesktop.login(body, options);
     }
-    var payload = JSON.stringify(body);
-    return resolveBaseUrl().then(function (base) {
+    return resolveBaseUrl().then(async function (base) {
+      if (options && browserStore) {
+        if (base !== browserStore.base) {
+          return { ok: false, status: 400, body: { message: '认证服务已变化，请刷新页面。' } };
+        }
+        if (options.savedId) {
+          try {
+            body.password = await browserStore.password(options.savedId, body);
+          } catch {
+            return { ok: false, status: 400, body: { message: '账号记录不可用，请刷新页面或重新输入密码。' } };
+          }
+        }
+      }
       return fetch(base + LOGIN_PATH, {
         method: 'POST',
+        redirect: 'error',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: payload,
+        body: JSON.stringify(body),
       }).then(function (response) {
         return readJson(response).then(function (parsed) {
           return { ok: response.ok, status: response.status, body: parsed };
@@ -591,6 +603,95 @@
     }
   } catch (ignore) { /* keep the form visible */ }
 
+  async function openBrowserStore() {
+    if (!window.isSecureContext || !crypto.subtle || !navigator.locks || window.top !== window) {
+      throw new Error('浏览器加密不可用');
+    }
+    const base = await resolveBaseUrl();
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('jomall-workshop-logins', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('vaults');
+      request.onerror = request.onblocked = () => reject(new Error('无法打开账号记录'));
+      request.onsuccess = () => resolve(request.result);
+    });
+    db.onversionchange = () => db.close();
+    const encoder = new TextEncoder();
+    const additionalData = encoder.encode(base);
+
+    function transaction(record) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('vaults', record ? 'readwrite' : 'readonly');
+        const store = tx.objectStore('vaults');
+        const request = record ? store.put(record, base) : store.get(base);
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+
+    async function read(record) {
+      if (!record) return { entries: [], lastId: null };
+      const bytes = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: record.iv, additionalData }, record.key, record.ciphertext);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function list(data) {
+      return {
+        entries: data.entries.map(({ id, account, tenantName, password }) => ({
+          id, account, tenantName, hasPassword: Boolean(password),
+        })),
+        lastId: data.lastId,
+      };
+    }
+
+    function change(edit) {
+      return navigator.locks.request('jomall-workshop-logins', async () => {
+        const record = await transaction();
+        const data = await read(record);
+        edit(data);
+        const key = record ? record.key : await crypto.subtle.generateKey(
+          { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ciphertext = await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv, additionalData }, key, encoder.encode(JSON.stringify(data)));
+        await transaction({ key, iv, ciphertext });
+        return list(data);
+      });
+    }
+
+    function matches(item, body) {
+      return item.tenantName === body.tenantName && item.account === body.account;
+    }
+
+    return {
+      base,
+      async savedLogins() { return list(await read(await transaction())); },
+      async password(id, body) {
+        const data = await read(await transaction());
+        const entry = data.entries.find(item => item.id === id && matches(item, body));
+        if (!entry || !entry.password) throw new Error('保存记录已更改');
+        return entry.password;
+      },
+      forgetLogin(id) {
+        return change(data => {
+          data.entries = data.entries.filter(item => item.id !== id);
+          if (data.lastId === id) data.lastId = null;
+        });
+      },
+      update(body, options) {
+        return change(data => {
+          const previous = data.entries.find(item => matches(item, body));
+          if (options.savedId && (!previous || previous.id !== options.savedId || previous.password !== body.password)) return;
+          data.entries = data.entries.filter(item => !matches(item, body));
+          data.lastId = previous ? previous.id : crypto.randomUUID();
+          const entry = { id: data.lastId, tenantName: body.tenantName, account: body.account };
+          if (options.remember) entry.password = body.password;
+          data.entries.unshift(entry);
+        });
+      },
+    };
+  }
+
   var tenantInput = document.getElementById('tenantName');
   var accountInput = document.getElementById('account');
   var passwordInput = document.getElementById('password');
@@ -599,9 +700,24 @@
   var errorTitle = document.getElementById('errorTitle');
   var errorMessage = document.getElementById('errorMessage');
   var submitting = false;
+  var desktop = window.garmentDesktop;
+  var browserStore = null;
+  var loginStore = desktop;
+  var remember = document.getElementById('remember');
+  var rememberRow = document.getElementById('rememberRow');
+  var accounts = document.getElementById('accounts');
+  var menu = document.getElementById('savedAccounts');
+  var arrow = document.getElementById('showAccounts');
+  var savedId = null;
+  var historyEntries = [];
+  var selectedEntry = null;
+  var manualRemember = null;
+  var removing = false;
+  var loadingAccounts = !desktop || Boolean(desktop.savedLogins);
 
   function canSubmit() {
-    return tenantInput.value.trim().length > 0 && accountInput.value.trim().length > 0 && passwordInput.value.length > 0;
+    return !loadingAccounts && !removing && tenantInput.value.trim().length > 0 && accountInput.value.trim().length > 0
+      && (savedId !== null || passwordInput.value.length > 0);
   }
 
   function refreshButton() {
@@ -615,9 +731,34 @@
     errorBox.hidden = false;
   }
 
-  tenantInput.addEventListener('input', refreshButton);
-  accountInput.addEventListener('input', refreshButton);
-  passwordInput.addEventListener('input', refreshButton);
+  function setSaved(id) {
+    savedId = id;
+    passwordInput.required = !id;
+    passwordInput.placeholder = id ? '••••••••' : '登录密码';
+    togglePassword.hidden = Boolean(id);
+    refreshButton();
+  }
+
+  remember.addEventListener('change', function () {
+    manualRemember = remember.checked;
+  });
+
+  function editIdentity() {
+    var match = historyEntries.find(function (item) {
+      return item.tenantName === tenantInput.value.trim() && item.account === accountInput.value.trim();
+    });
+    if (selectedEntry !== match) {
+      selectedEntry = match;
+      remember.checked = manualRemember !== false && (!match || match.hasPassword);
+    }
+    setSaved(null);
+  }
+  tenantInput.addEventListener('input', editIdentity);
+  accountInput.addEventListener('input', editIdentity);
+  passwordInput.addEventListener('input', function () { setSaved(null); });
+  passwordInput.addEventListener('keydown', function (event) {
+    if (savedId && ['Backspace', 'Delete'].includes(event.key)) setSaved(null);
+  });
   refreshButton();
 
   var togglePassword = document.getElementById('togglePassword');
@@ -632,14 +773,131 @@
     });
   }
 
+  function openMenu(open) {
+    menu.hidden = !open;
+    arrow.setAttribute('aria-expanded', String(open));
+  }
+
+  function selectEntry(entry) {
+    if (submitting || removing) return;
+    tenantInput.value = entry.tenantName;
+    accountInput.value = entry.account;
+    passwordInput.value = '';
+    if (passwordInput.type === 'text') togglePassword.click();
+    errorBox.hidden = true;
+    if (!selectedEntry || selectedEntry.id !== entry.id) {
+      selectedEntry = entry;
+      manualRemember = null;
+      remember.checked = entry.hasPassword;
+    }
+    setSaved(entry.hasPassword ? entry.id : null);
+    openMenu(false);
+  }
+
+  async function forget(entry) {
+    if (submitting || removing) return;
+    removing = true;
+    refreshButton();
+    try {
+      var data = await loginStore.forgetLogin(entry.id);
+      if (!data) throw new Error();
+      if (selectedEntry && selectedEntry.id === entry.id) {
+        tenantInput.value = accountInput.value = passwordInput.value = '';
+        selectedEntry = null;
+        manualRemember = null;
+        remember.checked = true;
+        setSaved(null);
+      }
+      renderAccounts(data);
+    } catch {
+      showError({ title: '删除失败', message: '本机记录未能删除，请重试。' });
+    } finally {
+      removing = false;
+      openMenu(false);
+      refreshButton();
+    }
+  }
+
+  function renderAccounts(data) {
+    historyEntries = data.entries;
+    menu.replaceChildren();
+    arrow.hidden = !data.entries.length;
+    data.entries.forEach(function (entry) {
+      var row = document.createElement('div');
+      var choose = document.createElement('button');
+      var remove = document.createElement('button');
+      choose.type = remove.type = 'button';
+      choose.title = entry.account + ' · ' + entry.tenantName;
+      choose.appendChild(document.createElement('strong')).textContent = entry.account;
+      choose.appendChild(document.createElement('small')).textContent = entry.tenantName
+        + (entry.hasPassword ? '' : ' · 未记住密码');
+      choose.onclick = function () { selectEntry(entry); };
+      remove.textContent = '×';
+      remove.title = '删除已记住的账号 ' + choose.title;
+      remove.setAttribute('aria-label', remove.title);
+      remove.onclick = function () { forget(entry); };
+      row.append(choose, remove);
+      menu.append(row);
+    });
+  }
+
+  if (!desktop || desktop.savedLogins) {
+    arrow.onclick = function () { openMenu(menu.hidden); };
+    accounts.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !menu.hidden) { openMenu(false); arrow.focus(); }
+      if (event.key === 'ArrowDown' && event.target === accountInput && !arrow.hidden) {
+        event.preventDefault();
+        openMenu(true);
+        menu.querySelector('button').focus();
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (!accounts.contains(event.target)) openMenu(false);
+    });
+    accounts.addEventListener('focusout', function (event) {
+      if (event.relatedTarget && !accounts.contains(event.relatedTarget)) openMenu(false);
+    });
+    async function loadAccounts() {
+      if (!desktop) {
+        browserStore = await openBrowserStore();
+        loginStore = browserStore;
+      }
+      var data = await loginStore.savedLogins();
+      if (!data) throw new Error();
+      if (!loadingAccounts) return;
+      renderAccounts(data);
+      rememberRow.hidden = false;
+      var last = data.entries.find(function (item) { return item.id === data.lastId; });
+      if (last && !tenantInput.value && !accountInput.value && !passwordInput.value) {
+        selectEntry(last);
+      } else {
+        editIdentity();
+      }
+    }
+    var loadTimeout;
+    var deadline = new Promise(function (_, reject) {
+      loadTimeout = setTimeout(function () { reject(new Error('读取超时')); }, 5000);
+    });
+    Promise.race([loadAccounts(), deadline]).catch(function () {
+      showError({ title: '记住密码不可用', message: '无法读取本机加密记录，请手动登录。' });
+    }).finally(function () {
+      clearTimeout(loadTimeout);
+      loadingAccounts = false;
+      refreshButton();
+    });
+  }
+
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     if (!canSubmit() || submitting) return;
     var body = buildLoginBody(tenantInput.value, accountInput.value, passwordInput.value);
+    var options = rememberRow.hidden ? undefined : { savedId: savedId, remember: remember.checked };
+    openMenu(false);
     submitting = true;
+    [tenantInput, accountInput, passwordInput, remember, arrow].forEach(function (el) { el.disabled = true; });
     errorBox.hidden = true;
     refreshButton();
-    requestLogin(body).then(function (result) {
+    requestLogin(body, options).then(async function (result) {
       var payload = result && result.body || {};
       if (!result || !result.ok) {
         showError(mapLoginError({ status: result && result.status, code: payload.code, message: payload.message }));
@@ -652,6 +910,13 @@
       if (isPermissionExpired(pickPermissionExpiresAt(payload))) {
         showError({ title: '权限已过期', message: '当前账号权限已过期，请联系管理员续期后再登录。' });
         return;
+      }
+      if (browserStore && options) {
+        try {
+          await browserStore.update(body, options);
+        } catch {
+          window.alert('无法更新浏览器中的账号记录，原有密码可能仍保留。');
+        }
       }
       saveSession(payload, body.account, body.tenantName);
       if (typeof window !== 'undefined'
@@ -667,6 +932,7 @@
       showError({ title: '操作失败', message: '请稍后重试。' });
     }).then(function () {
       submitting = false;
+      [tenantInput, accountInput, passwordInput, remember, arrow].forEach(function (el) { el.disabled = false; });
       refreshButton();
     });
   });

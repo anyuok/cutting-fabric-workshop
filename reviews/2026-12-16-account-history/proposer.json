@@ -1,0 +1,9 @@
+{
+  "reviewId":"2026-12-16-account-history",
+  "identity":"codex-account-history",
+  "role":"proposer",
+  "findings":[],
+  "responses":[
+    {"id":"F-01","status":"fixed","response":"手动改身份时显式取消优先，包括输入中间匹配已存账号的情况。列表加载完成后核对已手填的身份。"}
+  ]
+}

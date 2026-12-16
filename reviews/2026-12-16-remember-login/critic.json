@@ -1,0 +1,33 @@
+{
+  "reviewId": "2026-12-16-remember-login",
+  "role": "critic",
+  "identity": "independent-critic-remember-login",
+  "target": {
+    "dimensions": [
+      "正确性：默认勾选、密码编辑及身份切换",
+      "数据与租户：按服务、租户、账号和记录 ID 匹配",
+      "并发与一致性：提交与删除的互斥和同步落盘",
+      "契约：认证成功、令牌、过期、取消记住",
+      "安全：主框架校验、加密存储、列表不返回密码",
+      "兼容性：浏览器与缺少加密支持的手动登录",
+      "可测试性：检查 output/tests/plugin-web/remember.cjs，原用例仅覆盖先编辑租户"
+    ],
+    "scope": "桌面登录记忆功能"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "remember-consent-per-identity",
+      "severity": "P1",
+      "file": "src/plugin-web/app/login.js",
+      "line": 645,
+      "claim": "先编辑密码再切换身份，另一身份会继承自动勾选，成功登录后保存其密码。",
+      "evidence": "login.js:682 自动勾选，653–655 先清除 savedId，645–648 仅在 savedId 非空时取消勾选，758 将残留勾选提交。main.js:519–521 调用 store.update。",
+      "repro": "恢复 A，先输入新密码，再修改租户或账号为 B，不点击记住密码，提交成功后检查列表。",
+      "suggestion": "身份变化时独立清除继承的勾选，并覆盖密码先改、身份后改的回归用例。",
+      "status": "fixed",
+      "verifiedBy": "independent-critic-remember-login",
+      "verification": "第二轮复核 login.js:644–649，租户或账号输入均无条件清除勾选及 savedId。output/tests/plugin-web/remember.cjs 已补充先输入密码再修改账号并断言 !remember.checked 的场景。"
+    }
+  ]
+}

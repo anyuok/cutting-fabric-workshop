@@ -1,0 +1,61 @@
+{
+  "reviewId": "2026-12-16-browser-login",
+  "role": "critic",
+  "identity": "independent-browsercritic",
+  "target": {
+    "scope": "桌面和浏览器记住密码，第二轮只复核 F-01 多页删除、F-02 取消勾选后切换及 F-03 初始化期间的提交。",
+    "dimensions": [
+      "正确性：默认勾选、选择、取消与删除",
+      "数据与租户：服务分区及租户和账号双匹配",
+      "并发与一致性：Web Locks、旧标签页和异步初始化",
+      "契约：令牌、有效期及成功后才持久化",
+      "安全：AES-GCM、不可导出密钥、禁止登录重定向、IPC 来源",
+      "兼容性：安全上下文、手工登录和桌面桥接",
+      "可测试性：审阅 browser-login.cjs 与 remember.cjs，第二轮核对新增的延迟初始化及多页并发用例和测试结果"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "line": 684,
+      "ruleId": "stale-login-id",
+      "claim": "浏览器重复登录轮换记录 ID，另一已打开标签页删除旧 ID 时凭据仍在。",
+      "evidence": "login.js:682–687 每次记住均重新生成 ID，674–678 删除按原 ID 过滤，782–785 未报告记录已变化。",
+      "repro": "两页同时恢复 A，第一页勾选登录成功，第二页点击删除 A，再打开登录页仍可使用 A。",
+      "suggestion": "复用同一组合的记录 ID，避免旧请求覆盖新密码，或明确提示记录已变化并刷新列表。",
+      "file": "src/plugin-web/app/login.js",
+      "status": "fixed",
+      "verifiedBy": "independent-browsercritic",
+      "verification": "login.js:689–696 复用已有 ID，按原 ID、密码防止覆盖变更。browser-login.cjs 多窗口测试在旧页删除后重开确认记录消失，结果 PASS。"
+    },
+    {
+      "id": "F-02",
+      "severity": "P2",
+      "line": 771,
+      "ruleId": "selection-remember",
+      "claim": "取消勾选后从菜单切换账号会重新勾选。",
+      "evidence": "login.js:766–772 selectEntry 无条件将 remember.checked 设为 true，853 行提交该状态。",
+      "repro": "手动取消记忆，选另一已保存账号，再查看复选框。",
+      "suggestion": "保留当前勾选状态，由 HTML 设置初始默认值。",
+      "file": "src/plugin-web/app/login.js",
+      "status": "fixed",
+      "verifiedBy": "independent-browsercritic",
+      "verification": "selectEntry 不再覆盖勾选，browser-login.cjs 取消后选中条目断言 !remember.checked，结果 PASS。"
+    },
+    {
+      "id": "F-03",
+      "severity": "P2",
+      "line": 853,
+      "ruleId": "pending-login-store",
+      "claim": "记忆选项加载期间快速提交会静默跳过保存。",
+      "evidence": "login.js:714–715 未检查存储就绪，834–840 等待异步加载后显示选项，853 行隐藏时传 undefined。",
+      "repro": "让首次 auth-config.json 或 IndexedDB 读取延迟，立即手填并提交，再打开登录页。",
+      "suggestion": "加载完成或明确降级后再允许提交，避免异常时阻断手动登录。",
+      "file": "src/plugin-web/app/login.js",
+      "status": "fixed",
+      "verifiedBy": "independent-browsercritic",
+      "verification": "login.js:721–725、848–864 等待初始化并设五秒超时，迟到结果被忽略。browser-login.cjs 挂起配置请求并检查提交禁用，恢复后可提交，结果 PASS。"
+    }
+  ]
+}
