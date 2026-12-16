@@ -7,7 +7,7 @@ from psd_tools.constants import ColorMode
 from psd_tools.api.utils import get_transparency_index,has_transparency
 from app.reference import layer_paths
 from app.engine import contours
-from app.curve_fit import mask_paths,prepare_pattern_alpha,snap_outlying_anchors,reinforce_corner_anchors,offset_paths_to_visible_outline
+from app.curve_fit import mask_paths,prepare_pattern_alpha,snap_outlying_anchors,reinforce_corner_anchors,merge_short_stair_anchors,offset_paths_to_visible_outline,simplify_diagonal_stairs,smooth_pixel_steps
 
 MAX_WORK_PIXELS=18000000
 # psd-tools default is 4GiB; 12k×10k layout composites peak around 6GiB+.
@@ -627,6 +627,7 @@ def read_regions(stream,include_preview=True):
                 area=int(np.count_nonzero(opaque))
                 light=_paper_light(pixels,opaque)
                 if area>=min_piece and min(raster.size)>=24 and area<w*h*.95 and _is_paper_pattern(l.name,light):
+                    source_alpha=alpha
                     alpha,notch_count=prepare_pattern_alpha(alpha,pixels[:,:,:3])
                     notch_total+=notch_count
                     # Visible dark stroke band inner edge from the file's own
@@ -657,6 +658,16 @@ def read_regions(stream,include_preview=True):
                             # Corner reinforcement runs after pruning, still in the
                             # alpha's own pixel frame, so the added knots survive.
                             piece_paths=reinforce_corner_anchors(piece_paths,piece_white)
+                            # H2: 删除台阶斜边密集短拐（alpha/部署帧，reinforce 之后、
+                            # inner_offset/offset 与 _scale_paths 之前）。
+                            # 判据来源见 Q54 / 方案文档；通过还原本行与 import 回退。
+                            piece_paths=merge_short_stair_anchors(piece_paths,piece_white)
+                            if inner_offset == 0:
+                                piece_paths=simplify_diagonal_stairs(piece_paths,piece_white)
+                                piece_paths=smooth_pixel_steps(piece_paths, piece_white, (
+                                    (y0 == 0, y0 + piece.shape[0] == opaque.shape[0]),
+                                    (x0 == 0, x0 + piece.shape[1] == opaque.shape[1])),
+                                    source_alpha[y0:y0+piece.shape[0],x0:x0+piece.shape[1]])
                             if inner_offset>0:
                                 # End-stage outward offset onto the visible
                                 # outline, still in the alpha frame (before
@@ -681,6 +692,8 @@ def read_regions(stream,include_preview=True):
                         paths=_pull_anchors_to_white_alpha(paths,crop_white)
                         paths=_prune_redundant_anchors(paths,crop_white)
                         paths=reinforce_corner_anchors(paths,crop_white)
+                        # H2: 同上，单片裁片路径在 alpha/部署帧合并短拐。
+                        paths=merge_short_stair_anchors(paths,crop_white)
                         if inner_offset>0:
                             union,out_doc=outline_ctx
                             exclude=union[y0:y1,x0:x1]|out_doc[y0:y1,x0:x1]

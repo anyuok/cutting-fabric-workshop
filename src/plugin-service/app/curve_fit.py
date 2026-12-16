@@ -1448,6 +1448,505 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
     return result
 
 
+def _chord_pixels(a, b):
+    """Cover every nearest-pixel cell, including both sides of exact half ties."""
+    cuts = [np.array([0., 1.])]
+    for lo, hi in zip(a, b):
+        if lo != hi:
+            lines = np.arange(np.floor(min(lo, hi)) + .5, max(lo, hi))
+            t = (lines - lo) / (hi - lo)
+            cuts.append(t[(t > 0) & (t < 1)])
+    cuts = np.sort(np.concatenate(cuts))
+    t = np.r_[cuts, (cuts[1:] + cuts[:-1]) / 2]
+    points = a + t[:, None] * (b - a)
+    # Cropping can change round-to-even tie breaking at a grid corner.
+    return np.floor(points[:, None] + .5 + np.array(
+        [[-1,-1], [-1,1], [1,-1], [1,1]]) * 1e-8).astype(int).reshape(-1, 2)
+
+
+def simplify_diagonal_stairs(paths, white):
+    """Simplify oscillating straight runs in a single merged island, in source pixels."""
+    if len(paths) != 1 or len(paths[0]) < 8:
+        return paths
+    nodes = np.asarray(paths[0], float)
+    p = nodes[:, :2]
+    if not np.isfinite(nodes).all() or not np.array_equal(nodes[:, 2:], np.tile(p, (1, 2))):
+        return paths  # No shortcuts across curved segments or other loops.
+    if (p < 0).any() or (p > np.asarray(white.shape[::-1]) - 1).any():
+        return paths
+    n = len(p)
+    edges = np.roll(p, -1, axis=0) - p
+    lengths = np.linalg.norm(edges, axis=1)
+    if lengths.min() < 1e-6:
+        return paths
+    unit = edges / lengths[:, None]
+    turns = (np.roll(unit, 1, axis=0) * unit).sum(axis=1)
+    prev = np.roll(lengths, 1)
+    protected = (turns < .5) & (prev >= 3) & (lengths >= 3)
+    # A short raster tooth can look like a vertex. Verify its longer tangents.
+    for i in np.flatnonzero(protected & (prev < 4) & (lengths < 4)):
+        points = []
+        for sign in (-1, 1):
+            seq = p[(i + sign * np.arange(n+1)) % n]
+            dist = np.r_[0., np.linalg.norm(np.diff(seq, axis=0), axis=1).cumsum()]
+            points.append(np.array([np.interp(16., dist, col) for col in seq.T]))
+        a, b = p[i] - points[0], points[1] - p[i]
+        norm = np.linalg.norm(a) * np.linalg.norm(b)
+        if norm > 0 and a @ b >= .95 * norm:
+            protected[i] = False
+
+    candidates = []
+    for count in range(3, min(32, n-5)+1):
+        idx = (np.arange(n)[:, None] + np.arange(count+1)) % n
+        delta = p[idx] - p[:, None]
+        chord = delta[:, -1]
+        size = np.linalg.norm(chord, axis=1)
+        ok = (size >= 30) & (np.abs(chord).min(axis=1) >= .25 * size)
+        ok &= ~protected[idx[:, 1:-1]].any(axis=1)
+        for i in np.flatnonzero(ok):
+            u = chord[i] / size[i]
+            normal = np.array([-u[1], u[0]])
+            h = delta[i] @ normal
+            if np.abs(h).max() > 2.5 or np.any(np.diff(delta[i] @ u) <= 0):
+                continue
+            dh = np.diff(h)
+            signs = np.sign(dh[np.abs(dh) > 1e-7])
+            variation = np.abs(dh).sum()
+            if variation >= 3 and np.count_nonzero(np.diff(signs)) >= 2:
+                candidates.append((variation, i, count, normal))
+    if not candidates:
+        return paths
+    solid = np.asarray(white, bool)
+    outside = cv2.distanceTransform((~solid).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+
+    follows_boundary, touches = _diagonal_guards(solid, outside)
+    removed = np.zeros(n, bool)
+    used = np.zeros(n, bool)
+    for _, i, count, normal in sorted(candidates, key=lambda x: -x[0]):
+        ring = (i + np.arange(n)) % n
+        if used[ring[:count]].any() or n - removed.sum() - count + 1 < 6:
+            continue
+        run = p[ring[:count+1]]
+        if not follows_boundary(run, normal):
+            continue
+        rest = ring[count+1:]
+        if any(touches(run[0], run[-1], p[r]) for r in (rest, rest[~removed[rest]])):
+            continue
+        used[ring[:count]] = True
+        removed[ring[1:count]] = True
+    return [nodes[~removed].tolist()] if removed.any() else paths
+
+
+def _diagonal_guards(solid, outside):
+    def samples(a, b, density=2):
+        return np.linspace(a, b, int(np.ceil(density*np.linalg.norm(b-a)))+1)
+
+    def follows_boundary(run, normal, mid=None):
+        a,b = run[0],run[-1]
+        if mid is None:
+            chord = samples(a, b)
+            strip = chord[:, None] + np.linspace(-3, 3, 13)[:, None] * normal
+            spans = [(a, b, run)]
+        else:
+            # Keep the entire joint in the white-boundary and trend checks.
+            # Split the pre-existing line at the same projected position.
+            d = b-a
+            t = (run-mid) @ d
+            k = np.argmax(t >= 0)
+            c = run[k-1] + (run[k]-run[k-1]) * (-t[k-1]/(t[k]-t[k-1]))
+            spans = [(a, mid, np.vstack([run[:k], c])), (mid, b, np.vstack([c, run[k:]]))]
+            strips = []
+            for x,y,_ in spans:
+                v = y-x
+                side = np.array([-v[1],v[0]]) / np.linalg.norm(v)
+                strips.append(samples(x,y)[:,None] + np.linspace(-3,3,13)[:,None]*side)
+            strip = np.vstack(strips)
+        strip = strip[6:-6]
+        xy = np.rint(strip).astype(int)
+        if (xy < 0).any() or (xy >= solid.shape[::-1]).any():
+            return False
+        white_strip = solid[xy[..., 1], xy[..., 0]]
+        if not (white_strip[:, 0].all() and not white_strip[:, -1].any() or
+                white_strip[:, -1].all() and not white_strip[:, 0].any()):
+            return False
+        # Compare averaged edge offsets with their endpoint trend to retain shallow arcs.
+        # A sustained offset from the chord can also cut into a gently bending edge.
+        offsets = (white_strip.sum(axis=1) - white_strip.shape[1] / 2) * .5
+        # On long chords a local ledge can disappear in a whole-block mean.
+        # Limit the mean offset over every 30 source pixels (60 half-pixel samples).
+        if len(offsets) >= 60:
+            total = np.r_[0., offsets.cumsum()]
+            if np.max(np.abs(total[60:] - total[:-60])) / 60 > 1:
+                return False
+        means = np.array([block.mean() for block in np.array_split(offsets, 10)])
+        if (np.max(np.abs(means)) > 1 or
+                np.max(np.abs(means - np.linspace(means[0], means[-1], 10))) > 1):
+            return False
+        for start,end,original in spans:
+            x, y = _chord_pixels(start,end).T
+            if (x < 0).any() or (y < 0).any() or x.max() >= solid.shape[1] or y.max() >= solid.shape[0]:
+                return False
+            escape = outside[y, x].max()
+            if escape > 2:
+                return False
+            if escape > .35:
+                old = np.vstack([samples(a, b, 4) for a, b in zip(original, original[1:])])
+                x, y = np.rint(old).astype(int).T
+                if escape > outside[y, x].max() + .35:
+                    return False
+        return True
+
+    def touches(a, b, rest):
+        # In chord coordinates, reject even tangencies and collinear overlaps.
+        v = b - a
+        t = (rest - a) @ v / (v @ v)
+        h = (rest - a) @ np.array([-v[1], v[0]])
+        on = np.abs(h) < 1e-7
+        if (on & (t >= 0) & (t <= 1)).any():
+            return True
+        if (on[:-1] & on[1:] & (np.minimum(t[:-1], t[1:]) < 0) &
+                (np.maximum(t[:-1], t[1:]) > 1)).any():
+            return True
+        cross = h[:-1] * h[1:] < 0
+        hit = t[:-1][cross] - h[:-1][cross] * np.diff(t)[cross] / np.diff(h)[cross]
+        return ((hit >= 0) & (hit <= 1)).any()
+
+    return follows_boundary, touches
+
+
+def smooth_pixel_steps(paths, white, layer_edges=None, source_alpha=None):
+    """Bridge alternating raster turns between two supported tangents, in source pixels."""
+    if len(paths) != 1 or len(paths[0]) < 8:
+        return paths
+    nodes = np.asarray(paths[0], float)
+    solid = np.asarray(white, bool)
+    if nodes.ndim != 2 or nodes.shape[1] != 6 or solid.ndim != 2:
+        return paths
+    p = nodes[:, :2]
+    if (not np.isfinite(nodes).all() or not np.array_equal(nodes[:, 2:], np.tile(p, (1, 2)))
+            or (p < 0).any() or (p > np.asarray(solid.shape[::-1])-1).any()):
+        return paths
+    if layer_edges is not None:
+        # Only beyond the actual raster layer is transparency known.
+        pad = np.asarray(layer_edges, int)*4
+        solid = np.pad(solid, pad)
+        p = p + pad[::-1, 0]
+    n = len(p)
+    edges = np.roll(p, -1, axis=0) - p
+    lengths = np.linalg.norm(edges, axis=1)
+    if lengths.min() < 1e-6:
+        return paths
+    unit = edges / lengths[:, None]
+    prev = np.roll(unit, 1, axis=0)
+    turns = np.arctan2(prev[:, 0]*unit[:, 1] - prev[:, 1]*unit[:, 0], (prev*unit).sum(1))
+    hot = (np.abs(turns) > np.deg2rad(9)) & (np.minimum(lengths, np.roll(lengths, 1)) <= 12)
+    if not hot.any():
+        return paths
+    outside = cv2.distanceTransform((~solid).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+    follows_boundary, touches = _diagonal_guards(solid, outside)
+
+    def cuts(length, fine=False):
+        return range(0, min(49, int(length-1.5)+1), 1 if fine else 2)
+
+    def monotone_coverage(a, b):
+        # A threshold island can look like a spike even though the integrated
+        # opacity moves monotonically along the surrounding sloped edge.
+        if source_alpha is None or source_alpha.shape != white.shape:
+            return False
+        if layer_edges is not None:
+            a,b = a-pad[::-1,0], b-pad[::-1,0]
+        raster = source_alpha
+        if abs(b[0]-a[0]) > abs(b[1]-a[1]):
+            raster = raster.T
+            a,b = a[::-1],b[::-1]
+        lo,hi = sorted(np.rint([a[1],b[1]]).astype(int))
+        x = round((a[0]+b[0])/2)
+        if lo < 8 or hi+8 >= len(raster) or x < 20 or x+20 >= raster.shape[1]:
+            return False
+        rows = raster[lo-8:hi+9,x-20:x+21]
+        if not ((rows[:,0]==0).all() and (rows[:,-1]==255).all() or
+                (rows[:,0]==255).all() and (rows[:,-1]==0).all()):
+            return False
+        local = rows[8:-8]
+        if not ((local>0)&(local<255)).any():
+            return False
+        edge = rows.sum(axis=1)/255.
+        t = np.arange(len(edge))
+        sides = (t<8)|(t>=len(edge)-8)
+        slope,intercept = np.polyfit(t[sides],edge[sides],1)
+        return (abs(slope) > .25 and (np.diff(edge[8:-8])*slope >= 0).all()
+                and np.max(abs(edge-intercept-slope*t))/np.hypot(1,slope) < 1)
+
+    def unsupported_or_repeated(i, j, h):
+        # A single excursion on the support line is protected unless the
+        # raster itself repeats the short pulse and recovers on both sides.
+        d = p[j]-p[i]
+        length = np.linalg.norm(d)
+        if length > 10 or length < 1:
+            return False
+        if monotone_coverage(p[i],p[j]):
+            return True
+        u = d/length
+        normal = np.array([-u[1],u[0]])
+        t = np.arange(-48, length+48, .5)
+        profile = p[i] + t[:,None]*u
+        xy = np.rint(profile[:,None] + np.arange(-4,4.1,.25)[:,None]*normal).astype(int)
+        if (xy < 0).any() or (xy >= solid.shape[::-1]).any():
+            return False
+        strip = solid[xy[:,:,1],xy[:,:,0]]
+        if not (strip[:,0].all() and not strip[:,-1].any() or
+                strip[:,-1].all() and not strip[:,0].any()):
+            return False
+        side = 1 if strip[0,0] else -1
+        offset = (strip.sum(1)-strip.shape[1]/2)*.25*side*np.sign(h[np.argmax(abs(h))])
+        if np.max(abs(offset[(t>=0) & (t<=length)])) < .75:
+            return True  # No corresponding peak in the raster.
+        peaks = np.flatnonzero(offset >= 1.25)
+        pulses = np.split(peaks, np.flatnonzero(np.diff(peaks)>1)+1)
+        centers = [t[g].mean() for g in pulses if 2 <= len(g) <= 7 and g[0] > 1
+                   and g[-1]+2 < len(t) and min(offset[g[0]-2:g[0]]) < 1
+                   and min(offset[g[-1]+1:g[-1]+3]) < 1]
+        return any(0 <= c <= length for c in centers) and any(c < 0 or c > length for c in centers)
+
+    # Classify both walls before looking for bridges. A nearby sloping edge
+    # can disguise the return from a notch, so also look past it along the arc.
+    def support(k, sign):
+        order = p[(k+sign*np.arange(n))%n]-p[k]
+        arc = np.r_[0.,np.linalg.norm(np.diff(order,axis=0),axis=1).cumsum()]
+        v = sign*np.array([np.interp(24,arc,col) for col in order.T])
+        return v/max(np.linalg.norm(v),1e-8)
+
+    preserve = np.zeros(n, bool)
+    for i in np.flatnonzero(hot):
+        for count in range(2,min(n-2,24)):
+            idx = (i+np.arange(count+1))%n
+            if lengths[idx[:-1]].sum() > 30:
+                break
+            j = idx[-1]
+            if not hot[j] or turns[i]*turns[j] <= 0:
+                continue
+            v = p[j]-p[i]
+            v /= max(np.linalg.norm(v),1e-8)
+            h = (p[idx]-p[i]) @ np.array([-v[1],v[0]])
+            slopes = np.diff(h)
+            if (np.max(abs(h)) < 1 or
+                    np.count_nonzero(np.diff(np.sign(slopes[abs(slopes)>1e-6]))) != 1):
+                continue
+            aligned = min(unit[i-1]@v,unit[j]@v)
+            walls = min(abs(h[1])/lengths[i],abs(h[-2])/lengths[j-1])
+            if walls < .25 or aligned < .98:
+                continue
+            if aligned < .997 and min(support(i,-1)@v,support(j,1)@v) < .997:
+                continue
+            if not unsupported_or_repeated(i,j,h):
+                preserve[idx] = True
+
+    # Work in the original cyclic ordering. Adjacent repairs may use disjoint
+    # parts of the same long edge, but never borrow each other's error budget.
+    candidates = []
+    for i in range(n):
+        # A short flank next to a true tip stays fixed, including both ends.
+        fixed_left = 2 <= lengths[i-1] < 4 and abs(turns[i-1]) > np.deg2rad(120)
+        if lengths[i-1] < 4 and not fixed_left:
+            continue
+        for count in range(1, min(n-3, 24)):
+            j = (i+count) % n
+            idx = (i+np.arange(count+1)) % n
+            if lengths[idx[:-1]].sum() > 80:
+                break
+            fixed_right = 2 <= lengths[j] < 4 and abs(turns[(j+1)%n]) > np.deg2rad(120)
+            if (lengths[j] < 4 and not fixed_right) or (fixed_left and fixed_right):
+                continue
+            if not (fixed_left or fixed_right) and unit[i-1] @ unit[j] < .94:
+                continue
+            noise = turns[idx][hot[idx]]
+            if len(noise) < 2 or noise.min() >= 0 or noise.max() <= 0:
+                continue
+            if (fixed_left or fixed_right) and len(noise)<4:
+                continue
+            # A local reversal of the contour is not a raster stair.
+            if preserve[idx].any() or np.any(np.abs(turns[idx]) > np.deg2rad(130)):
+                continue
+            for left in [0] if fixed_left else cuts(lengths[i-1], fixed_right):
+                a = p[i]-left*unit[i-1]
+                for right in [0] if fixed_right else cuts(lengths[j], fixed_left):
+                    b = p[j]+right*unit[j]
+                    length = np.linalg.norm(b-a)
+                    if length < 12:
+                        continue
+                    u = (b-a)/length
+                    if ((fixed_left and u@unit[i-1] < np.cos(turns[i])) or
+                            (fixed_right and u@unit[j] < np.cos(turns[j]))):
+                        continue
+                    join = min(1 if fixed_left else u @ unit[i-1], 1 if fixed_right else u @ unit[j])
+                    if join < .97:
+                        continue
+                    normal = np.array([-u[1], u[0]])
+                    delta = p[idx]-a
+                    projection = delta @ u
+                    # The bend may depart by up to 2 px from this temporary
+                    # chord. The actual replacement is checked against 2.5.
+                    if (np.max(abs(delta @ normal)) > 4.5 or np.min(np.diff(projection)) < -1
+                            or projection.min() < -1e-6 or projection.max() > length+1e-6):
+                        continue
+                    score = (-len(noise), 1-join + length*.00002, tuple(a), tuple(b))
+                    candidates.append((score, idx, left, right, a, b, normal))
+    def bends(a, b, normal, idx):
+        length = np.linalg.norm(b-a)
+        if length < 22:
+            return
+        s = (p[idx]-a) @ (b-a) / length**2
+        h = (p[idx]-a) @ normal
+        options = []
+        for t in (.5,.4,.6,.33,.67,.3,.7):
+            if min(t,1-t)*length < 11:
+                continue
+            for offset in (-.5,.5,-1,1,-1.5,1.5,-2,2):
+                mid = a+t*(b-a)+offset*normal
+                v = (mid-a)/np.linalg.norm(mid-a)
+                w = (b-mid)/np.linalg.norm(b-mid)
+                continuity = min(v@w,v@unit[idx[0]-1],w@unit[idx[-1]])
+                if continuity < .97:
+                    continue
+                if np.max(abs(h-np.interp(s,[0,t,1],[0,offset,0]))) <= 2.5:
+                    options.append((continuity,mid))
+        for _,mid in sorted(options,key=lambda pair: -pair[0]):
+            yield mid
+
+    choices = sorted(candidates, key=lambda c: c[0])
+    taken = np.zeros(n, bool)
+    bridges = []
+    for bend in (False,True):
+        for _, idx, left, right, a, b, normal in choices:
+            i, j = idx[0], idx[-1]
+            if not bend and taken[idx].any():
+                continue
+            if bend and not (hot[idx] & ~taken[idx]).any():
+                continue
+            # A bend may replace whole previously chosen bridges only. Always
+            # check it against the original contour, never the first pass.
+            hit = np.zeros(n, bool)
+            hit[idx] = True
+            retain = [r for r in bridges if not hit[r[0]].any()]
+            if any(hit[r[0]].any() and not hit[r[0]].all() for r in bridges):
+                continue
+            if any((ids[-1]==(i-1)%n and dr+left>lengths[i-1]-1.5) or
+                   (ids[0]==(j+1)%n and dl+right>lengths[j]-1.5)
+                   for ids,dl,dr,line in retain):
+                continue
+            nout = n + sum(len(line)-len(ids) for ids,dl,dr,line in retain)
+            if nout-len(idx)+2+int(bend) < 6:
+                continue
+            run = np.vstack([a, p[idx], b])
+            if not bend and np.max(abs((p[idx]-a)@normal)) > 2.5:
+                continue
+            rest = p[(j+1+np.arange(n-len(idx))) % n]
+            for mid in bends(a,b,normal,idx) if bend else [None]:
+                if not follows_boundary(run, normal, mid):
+                    continue
+                line = np.array([a,b] if mid is None else [a,mid,b])
+                if any(touches(x,y,rest) or any(touches(x,y,r[3]) for r in retain)
+                       for x,y in zip(line,line[1:])):
+                    continue
+                bridges = retain + [(idx,left,right,line)]
+                taken[idx] = True
+                break
+    if not bridges:
+        return paths
+    output = [[point] for point in p]
+    for idx,_,_,line in bridges:
+        for k in idx:
+            output[k] = []
+        output[idx[0]] = line
+    result = np.vstack([part for part in output if len(part)])
+    if layer_edges is not None:
+        result -= pad[::-1, 0]
+    return [np.tile(result, (1, 3)).tolist()]
+
+
+def merge_short_stair_anchors(paths,white,max_leg=4.0,min_collinear=0.90,
+                              max_sharp=0.05,cap_fraction=0.15,min_anchors=6,
+                              escape_slack=0.35,pad=8,max_passes=8):
+    """删除 reinforce_corner_anchors 在 alpha 台阶斜边上插入的密集短拐锚点。
+
+    当且仅当同时满足下列判据才删除某个锚点（判据来源见 Q54 / 方案文档
+    ``output/tests/documents/replies/2026-12-15-钢笔线斜边锯齿-提议者方案.md`` 第 2 节）：
+      1. 零 handle：in/out handle 均与锚点重合（<=1e-4），带 Bezier handle 的跳过；
+      2. 两边都短：max(|vin|,|vout|) < max_leg（alpha/部署像素帧，_scale_paths 之前）；
+      3. 落入两个伪影角区间之一：cos(turn) > min_collinear（近共线抖动）或
+         cos(turn) < max_sharp（锯齿尖角）；cos∈[max_sharp,min_collinear] 的锚点全保留；
+      4. 白 Alpha 外扩护栏：escape(a,b) <= max(escape(a,v),escape(v,b)) + escape_slack，
+         escape 沿弦 13 点采样 distanceTransform(255-pad(white))，+pad 外扩；
+      5. 排序键分支分离：近共线支按 -abs(cos)（最共线优先），尖角支按 abs(cos) 升序
+         （cos~0 优先）；尖角支先处理，避免被每片删除上限截断；
+      6. 塌陷防护：每 pass 最多删 cap_fraction×原锚点数，保留 >=min_anchors，
+         同 pass 不删环上相邻候选（双向 (i-s)%n / (s-i)%n 均判）。
+
+    运行顺序：紧接 reinforce_corner_anchors 之后、offset_paths_to_visible_outline
+    与 _scale_paths 之前，锚点与 white 同处 alpha/部署像素帧。返回同结构的新 paths，
+    不改 white、不改 handle；通过还原调用点包装与 import 回退。
+    """
+    def round5(p):
+        return [[round(float(v),5) for v in n] for n in p]
+
+    if not paths:
+        return []
+    raw=np.asarray(white)
+    solid=raw if raw.dtype==np.bool_ else raw>127
+    binary=np.ascontiguousarray(solid,np.uint8)*255
+    outside=None
+    if binary.any():
+        pb=np.pad(binary,pad)
+        outside=cv2.distanceTransform(255-pb,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+
+    def escape(a,b):
+        if outside is None:return 0.
+        s=np.linspace(np.asarray(a,float),np.asarray(b,float),13)+pad
+        xs=np.clip(np.rint(s[:,0]).astype(int),0,outside.shape[1]-1)
+        ys=np.clip(np.rint(s[:,1]).astype(int),0,outside.shape[0]-1)
+        return float(outside[ys,xs].max())
+
+    result=[]
+    for path in paths:
+        p=np.asarray(path,float).copy()
+        n0=len(p)
+        if n0<min_anchors:
+            result.append(round5(p));continue
+        pts=p[:,:2]
+        flat=((np.linalg.norm(p[:,2:4]-pts,axis=1)<=1e-4)&
+              (np.linalg.norm(p[:,4:6]-pts,axis=1)<=1e-4))
+        cap=max(1,int(n0*cap_fraction));deleted=0
+        for _ in range(max_passes):
+            n=len(p)
+            if n<min_anchors:break
+            vin=pts-np.roll(pts,1,axis=0)
+            vout=np.roll(pts,-1,axis=0)-pts
+            with np.errstate(divide='ignore',invalid='ignore'):
+                cos=np.sum(vin*vout,axis=1)/(np.linalg.norm(vin,axis=1)*np.linalg.norm(vout,axis=1)+1e-12)
+            Lmax=np.maximum(np.linalg.norm(vin,axis=1),np.linalg.norm(vout,axis=1))
+            col=[int(i) for i in np.where((Lmax<max_leg)&flat&(cos>min_collinear))[0]]
+            shp=[int(i) for i in np.where((Lmax<max_leg)&flat&(cos<max_sharp))[0]]
+            col.sort(key=lambda i:-abs(cos[i]))   # 近共线支：最共线优先
+            shp.sort(key=lambda i: abs(cos[i]))   # 尖角支：cos~0 优先（返工5）
+            order=shp+col                          # 尖角支先处理，避免被 cap 截断
+            sel=[]
+            for i in order:
+                if n-len(sel)<=min_anchors:break
+                if len(sel)>=cap-deleted:break
+                # 双向相邻判断：环上 i=0,s=n-1 也判为相邻（返工7）
+                if not all((i-s)%n not in(0,1) and (s-i)%n not in(0,1) for s in sel):continue
+                a=p[(i-1)%n,:2];b=p[(i+1)%n,:2];v=p[i,:2]
+                if escape(a,b)<=max(escape(a,v),escape(v,b))+escape_slack:
+                    sel.append(i)
+            if not sel:break
+            p=np.delete(p,sel,axis=0);deleted+=len(sel)
+            pts=p[:,:2]
+            flat=((np.linalg.norm(p[:,2:4]-pts,axis=1)<=1e-4)&
+                  (np.linalg.norm(p[:,4:6]-pts,axis=1)<=1e-4))
+        result.append(round5(p))
+    return result
+
+
 # --------------------------------------------------------------------------
 # Visible-outline offset stage (v2 plan §1.2, reviewed 2026-12-05 R1-R3).
 # The visible dark stroke band inner edge (d == inner_offset isosurface of the
