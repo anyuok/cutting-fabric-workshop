@@ -1,0 +1,1 @@
+{"reviewId":"2026-12-17-double-retrace","role":"proposer","identity":"doubledev","findings":[],"responses":[],"summary":"以实际候选原始逐像素边的唯一往返、根部和尖端邻接证明单线拓扑，保留主版。原稿实测见 style3_double_spur_local.py。"}

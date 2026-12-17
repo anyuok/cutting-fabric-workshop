@@ -1,0 +1,33 @@
+{
+  "reviewId": "2026-12-17-double-plan",
+  "role": "critic",
+  "identity": "doublecrit",
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "hole",
+      "severity": "P1",
+      "file": "output/tests/documents/tasks/style3-double.md",
+      "line": 7,
+      "claim": "同外缘偏心大孔被整层抑制",
+      "evidence": "实测两个100×100岛，外边Alpha200，内255，各挖72×80偏心孔，四壁2/26/10/10，RETR_CCOMP输出每岛外9801孔5911，396/396外边完全同值，符合任务书全部几何条件。",
+      "repro": "实测两个100×100岛，外边Alpha200，内255，各挖72×80偏心孔，四壁2/26/10/10，RETR_CCOMP输出每岛外9801孔5911，396/396外边完全同值，符合任务书全部几何条件。",
+      "suggestion": "验证所有岛均为同宽薄线，明显偏心、局部宽块拒绝。",
+      "status": "fixed",
+      "verifiedBy": "doublecrit"
+    },
+    {
+      "id": "F-02",
+      "ruleId": "area",
+      "severity": "P1",
+      "file": "output/tests/documents/tasks/style3-double.md",
+      "line": 7,
+      "claim": "额外生产岛可能因面积口径不一致被漏掉",
+      "evidence": "psd_import.py:244-245 按像素数筛选，16×16岛有256格而外轮廓面积225，min_piece=256时生产保留但任务书忽略。",
+      "repro": "psd_import.py:244-245 按像素数筛选，16×16岛有256格而外轮廓面积225，min_piece=256时生产保留但任务书忽略。",
+      "suggestion": "额外岛同时按原生产连通像素数兜底。",
+      "status": "fixed",
+      "verifiedBy": "doublecrit"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "reviewId": "2026-12-17-double-code",
+  "role": "critic",
+  "identity": "doublecode",
+  "target": {
+    "scope": "款式3整版描边副本筛除与暗墨例外"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "status": "fixed",
+      "ruleId": "vector-mask-fallback",
+      "file": "src/plugin-service/app/psd_import.py",
+      "line": 738,
+      "claim": "两锚点矢量蒙版被当作普通像素层，组内层可能整体丢失。",
+      "evidence": "reference.py:23–32 仅提取三锚以上。实测 read_regions 返回 skipped_layers=['paper']、仅3片，预期保留6片。",
+      "repro": "见 findings.md 的合成 PSD 入口复现。",
+      "suggestion": "根层与组内层均须排除存在矢量蒙版和剪贴依赖的像素层，增加入口回归。",
+      "verifiedBy": "doublecode"
+    }
+  ]
+}

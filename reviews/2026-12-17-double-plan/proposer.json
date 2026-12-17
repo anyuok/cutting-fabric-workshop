@@ -1,0 +1,10 @@
+{
+  "reviewId":"2026-12-17-double-plan",
+  "role":"proposer",
+  "identity":"doubledev",
+  "findings":[],
+  "responses":[
+    {"id":"F-01","status":"fixed","response":"任务书增加全版大孔逐点壁厚极差、跨岛一致性和带内深度检查。实测52岛透明孔边距离8.39至10.79px，偏心壁厚2/26和局部深凹拒绝。"},
+    {"id":"F-02","status":"fixed","response":"原始及prepared生产连通岛均按实际像素面积额外兜底，16×16及细长额外生产岛拒绝。"}
+  ]
+}

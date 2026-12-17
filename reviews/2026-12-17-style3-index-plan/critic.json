@@ -1,0 +1,25 @@
+{
+  "reviewId": "2026-12-17-style3-index-plan",
+  "role": "critic",
+  "identity": "independent-index-plan-critic",
+  "target": {
+    "task": "output/tests/documents/tasks/style3-index.md",
+    "scope": "款式3 index 越界最小修复方案"
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "ruleId": "single-piece-entry-acceptance",
+      "severity": "P1",
+      "file": "output/tests/documents/tasks/style3-index.md",
+      "line": 15,
+      "claim": "“同一单件实际入口”未明确为用户的导入和导出接口，可能仅用批量 process_one 验收，漏掉用户报错的单件流程。",
+      "evidence": "src/plugin-web/app/interaction.js:82 调用 POST /api/psd/import；src/plugin-service/server.py:318 用 include_preview=True 的 read_regions；src/plugin-web/app/main.js:68 与 src/plugin-service/server.py:327-337 执行实际导出。src/plugin-service/app/batch_cut.py:328、419 的 process_one 则是独立的无预览批量入口。任务书第15、20行没有指明这两条 HTTP 调用及其各自结果。",
+      "repro": "只运行 process_one(source, output_root, relative) 并回读产物即可满足现有“单件实际入口”字面要求，但不会执行 /api/psd/import → /api/psd 的用户链路。",
+      "suggestion": "任务书明确要求两份原稿各经 POST /api/psd/import（含预览）和其返回 source_id 对应的 POST /api/psd 生成并回读 PSD；批量 process_one 单列为共用 read_regions 的回归，并区分两种入口的裁片数与路径结果。",
+      "status": "fixed",
+      "verifiedBy": "independent-index-plan-critic",
+      "verificationEvidence": "第二轮核对任务书第15-16行：两份原稿均须经 HTTP /api/psd/import（include_preview=True）及 /api/psd 导出并回读；batch_cut.process_one 独立验收且不可替代用户链路。"
+    }
+  ]
+}

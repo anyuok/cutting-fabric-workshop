@@ -1304,7 +1304,7 @@ def reinforce_corner_anchors(paths,white,corner_radius=28.,min_peak=1.5,max_peak
             _near=1e9
             _arr=np.asarray([nd[:2] for nd in nodes],float)+pad
             for _k in range(n):
-                _a=_arr[_k];_b=_arr[(_k+1)%_n]
+                _a=_arr[_k];_b=_arr[(_k+1)%n]
                 _v=_b-_a;_l2=float(_v@_v)
                 _t=float(np.clip(((c-_a)@_v/_l2),0.,1.)) if _l2>1e-9 else 0.
                 _near=min(_near,float(np.linalg.norm(_a+_t*_v-c)))

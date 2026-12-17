@@ -260,6 +260,113 @@ def _merged_piece_alphas(alpha,min_area,pad=FIT_PAD):
         pieces.append((crop,x0,y0))
     return pieces
 
+def _sheet_edges(alpha,min_area,pieces,*,outline):
+    """Match complete nests in native layer coordinates, before path fitting."""
+    binary=(alpha>127).astype(np.uint8)
+    curves,h=cv2.findContours(binary,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
+    edges={}
+    low,high,deep=np.inf,0.,0.
+    for i,c in enumerate(curves):
+        area=cv2.contourArea(c)
+        if h[0,i,3]!=-1 or area<min_area:continue
+        box=cv2.boundingRect(c)
+        if box in edges:return None
+        # A hole can be valid far below the minimum production island size.
+        holes=[curves[j] for j in np.flatnonzero(h[0,:,3]==i)
+               if cv2.contourArea(curves[j])>=max(16.,area*.0005)
+               and min(cv2.boundingRect(curves[j])[2:])>=6]
+        if len(holes)!=int(outline):return None
+        if outline:
+            if cv2.contourArea(holes[0])<=area/2:return None
+            x,y,w,height=box
+            filled=np.zeros((height+2,w+2),np.uint8)
+            cv2.drawContours(filled,[c],0,1,-1,offset=(1-x,1-y))
+            depth=cv2.distanceTransform(filled,cv2.DIST_L2,5)[1:-1,1:-1]
+            band=binary[y:y+height,x:x+w]
+            voids=cv2.findContours(((filled[1:-1,1:-1]>0)&(band==0)).astype(np.uint8),
+                                   cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+            if not voids:return None
+            xx,yy=max(voids,key=cv2.contourArea)[:,0,:].T
+            widths=depth[yy,xx]
+            low=min(low,widths.min())
+            high=max(high,widths.max())
+            local=depth[band>0].max()
+            deep=max(deep,local)
+            if high-low>2*np.sqrt(2) or local>min(w,height)/10:return None
+        xx,yy=c[:,0,:].T
+        edges[box]=(c,alpha[yy,xx],local if outline else None)
+    if len(edges)<2 or deep>high:return None
+    # contourArea misses thin pieces, e.g. a 16x16 island has 256 cells but area 225.
+    stats=cv2.connectedComponentsWithStats(binary,8)[2][1:]
+    raw=[tuple(row[:4]) for row in stats if row[4]>=min_area]
+    prepared=[]
+    for crop,left,top in pieces:
+        x,y,w,height=cv2.boundingRect(crop)
+        prepared.append((left+x,top+y,w,height))
+    for boxes in (raw,prepared):
+        if len(boxes)!=len(set(boxes)) or not set(boxes)<=edges.keys():return None
+        if not outline and len(boxes)!=len(edges):return None
+    return edges
+
+def _single_ink_spur(points,inside,pixels,dark,remote,depth):
+    """Prove the raw chain retraces a single pixel branch, including its tip."""
+    ids=np.flatnonzero(inside)
+    if not len(ids) or not len(remote):return False
+    gaps=np.diff(np.r_[ids,ids[0]+len(points)])
+    if np.count_nonzero(gaps==gaps.max())!=1:return False
+    start=ids[(gaps.argmax()+1)%len(ids)]
+    run=points[(start+np.arange(len(points)-gaps.max()+1))%len(points),0,:]
+    x,y=run.T
+    rgba=pixels[y,x]
+    if not (dark[y,x].all() and (rgba[:,:3]==255).all() and
+            (rgba[:,3]>127).all() and (rgba[:,3]<255).all()):return False
+    if len(run)%2==0:
+        # A diagonal entry may add one connector at the root, never at the tip.
+        if np.array_equal(run[1:],run[:0:-1]):
+            extra,run=run[0],run[1:]
+        else:
+            extra,run=run[-1],run[:-1]
+        if np.max(np.abs(extra-run[0]))!=1 or np.any(np.all(run==extra,axis=1)):return False
+    if len(run)<3 or not np.array_equal(run,run[::-1]):return False
+    arm=run[:len(run)//2+1]
+    if len(np.unique(arm,axis=0))!=len(arm):return False
+    for i,(px,py) in enumerate(arm[1:],1):
+        patch=pixels[max(0,py-1):py+2,max(0,px-1):px+2,3]
+        if np.count_nonzero(patch>127)!=(2 if i==len(arm)-1 else 3):return False
+    return all(np.min(np.linalg.norm(arm-p,axis=1))<=2*depth for p in remote)
+
+def _is_outline_copy(pixels,min_area,pieces,reference):
+    alpha=pixels[:,:,3]
+    edges,packed,ink=reference
+    other=_sheet_edges(alpha,min_area,pieces,outline=True)
+    if not other or other.keys()!=edges.keys():return False
+    exact=0
+    kernel=np.ones((3,3),np.uint8)
+    solid=np.unpackbits(packed,axis=1,count=alpha.shape[1])
+    for box,(c,values,depth) in other.items():
+        main,original,_=edges[box]
+        if np.array_equal(c,main) and np.array_equal(values,original):
+            exact+=1
+            if np.count_nonzero(values<255)<=len(values)/2:return False
+            continue
+        y,x=c[:,0,1],c[:,0,0]
+        # Compare corresponding pixels even when contour traversal differs.
+        left,top,w,height=box
+        same=np.zeros((height,w),np.uint8)
+        same[main[:,0,1]-top,main[:,0,0]-left]=original
+        matched=same[y-top,x-left]==values
+        if np.mean(matched)<=.99 or np.mean(matched&(values<255))<=.5:return False
+        mx,my=main[:,0,:].T
+        if np.mean(alpha[my,mx]==original)<=.99:return False
+        far=cv2.dilate((alpha>127).astype(np.uint8),kernel)[my,mx]==0
+        inside=cv2.erode(solid,kernel,borderType=cv2.BORDER_CONSTANT,borderValue=0)[y,x]>0
+        if far.any() or inside.any():
+            dark=np.unpackbits(ink,axis=1,count=alpha.shape[1])
+            if not dark[my[far],mx[far]].all():return False
+            if not _single_ink_spur(c,inside,pixels,dark,main[far,0,:],depth):return False
+    if exact<max(2,len(edges)-1):return False
+    return not np.any((alpha>127)&(cv2.dilate(solid,kernel)==0))
+
 def _pull_anchors_to_white_alpha(paths,white,max_gap=0.5,refine=True,far_pull_cap=3.):
     """Keep the finished pen on the user-visible white alpha, not the outer stroke.
 
@@ -590,6 +697,9 @@ def read_regions(stream,include_preview=True):
         if source.size!=size:source=source.resize(size,Image.Resampling.LANCZOS)
     regions=[];auto_count=0;skipped=[];notch_total=0;merged_splits=0
     own_stroke_layers=[]
+    solid_sheets={}
+    nested_boxes={layer.bbox for layer in psd.descendants() if layer.kind=='pixel'
+                  and layer.parent is not psd and layer.is_visible()}
     min_piece=max(256,int(w*h*.0008))
     # An exported document states its pieces on carrier layers; the source
     # layers must not be auto-traced again or every piece would appear twice.
@@ -644,6 +754,20 @@ def read_regions(stream,include_preview=True):
                     part_notches=_part_bridges_notches(l.name)
                     pieces=_merged_piece_alphas(alpha,min_piece,pad=FIT_PAD+pad_extra)
                     if len(pieces)>1:
+                        plain=(l.bbox in nested_boxes and l.kind=='pixel' and l.mask is None
+                               and l.vector_mask is None and not l.clipping
+                               and l.opacity==255 and not l.effects and not inner_offset)
+                        parent=l.parent
+                        while plain and parent is not psd:
+                            plain=(parent.mask is None and parent.vector_mask is None and not parent.clipping and
+                                   parent.opacity==255 and not parent.effects)
+                            parent=parent.parent
+                        if (plain and l.parent is not psd and solid_sheets.get(l.bbox) and
+                                _is_outline_copy(pixels,min_piece,pieces,solid_sheets[l.bbox])):
+                            skipped.append(l.name)
+                            notch_total-=notch_count
+                            continue
+                        first=len(regions)
                         # One raster layer holding the whole nest — emit one region per island.
                         # The pen hugs the visible dark stroke band inner edge;
                         # the PSD stroke effect stays a render effect beyond that.
@@ -681,6 +805,14 @@ def read_regions(stream,include_preview=True):
                             if not piece_paths:continue
                             _append_region(regions,f'{l.name}-{i}',layer_index,'alpha',0,piece_paths)
                             auto_count+=1;merged_splits+=1
+                        if (plain and l.parent is psd and len(regions)-first==len(pieces)
+                                and all(len(r['paths'])==1 for r in regions[first:])):
+                            edges=_sheet_edges(source_alpha,min_piece,pieces,outline=False)
+                            if edges:
+                                # Ambiguous root sheets must never suppress another layer.
+                                dark=cv2.inRange(pixels,(0,0,0,128),(127,127,127,255))
+                                solid_sheets[l.bbox]=None if l.bbox in solid_sheets else (
+                                    edges,np.packbits(opaque,axis=1),np.packbits(dark,axis=1))
                         continue
                     x,y,bw,bh=cv2.boundingRect((np.asarray(alpha)>127).astype(np.uint8))
                     if bw:

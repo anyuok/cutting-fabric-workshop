@@ -1,0 +1,30 @@
+{
+  "reviewId": "2026-12-17-style3-index-code",
+  "role": "critic",
+  "identity": "index_code_critic_independent",
+  "target": {
+    "scope": "仅评审 curve_fit.py:1307 的 %_n→%n、test_style3_corner_index.py 及本轮真实入口验证；工作树其他历史几何改动不纳入本次通过范围",
+    "checks": [
+      "Stage A0 节点数与闭环索引一致，未改变其他循环",
+      "_n>n 越界与 _n<n 错边均有修前失败、修后通过的回归",
+      "款式3 2XL、3XL 单件 HTTP 与批量入口均生成36片并回读实际 PSD",
+      "独立解析闭环、锚点、前后控制柄与源层映射",
+      "款式2 psalpha 隔离基线成品逐字节一致",
+      "25项受影响回归通过；P-09 F-01 保持原 BLOCK"
+    ],
+    "evidence": [
+      "output/tests/documents/replies/style3-index-one-line.patch",
+      "output/tests/artifacts/logs/style3-index-before.log",
+      "output/tests/artifacts/logs/style3-index-trace-before.log",
+      "output/tests/artifacts/logs/style3-index-trace-after.log",
+      "output/tests/artifacts/logs/style3-2XL-http.log",
+      "output/tests/artifacts/logs/style3-3XL-http.log",
+      "output/tests/artifacts/logs/style3-2XL-batch.log",
+      "output/tests/artifacts/logs/style3-3XL-batch.log",
+      "output/tests/artifacts/logs/style3-vector-audit.log",
+      "output/tests/artifacts/logs/style2-psalpha-indexfix.log",
+      "output/tests/artifacts/logs/style3-final-tests.log"
+    ]
+  },
+  "findings": []
+}

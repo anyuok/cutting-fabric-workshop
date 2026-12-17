@@ -1,0 +1,1 @@
+{"reviewId":"2026-12-17-double-code","role":"proposer","identity":"doubledev","findings":[],"responses":[{"id":"F-01","status":"fixed","response":"主层、候选层及所有祖先组存在矢量蒙版（含两锚）或剪贴时均不得参与副本判断；LayerGuardTests 覆盖六种根层、候选及组依赖，独立矩阵见 findings.md。"}]}
